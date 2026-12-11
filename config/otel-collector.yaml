@@ -1,0 +1,26 @@
+# Network mode: default bridge (podman compose default).
+# host.containers.internal resolves to the host only on the bridge network.
+# otel-tui and otel-mcp are host tools by design, not compose services.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  otlp:
+    endpoint: host.containers.internal:4317
+    tls:
+      insecure: true
+  otlphttp:
+    endpoint: http://host.containers.internal:4318
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [otlp, otlphttp, debug]
