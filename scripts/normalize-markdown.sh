@@ -1,34 +1,32 @@
 #!/usr/bin/env bash
 # Linting: shellcheck scripts/normalize-markdown.sh
-# Testing: bash -n scripts/normalize-markdown.sh; manuell
+# Testing: bash -n scripts/normalize-markdown.sh; manual
 # Frameworks: bash
 #
-# Korrigiert die Einrueckung von Markdown-Dateien auf die Regel aus
-# .editorconfig: Die fuehrenden Leerzeichen jeder Zeile muessen ein
-# Vielfaches von indent_size sein. Der EditorConfig-Checker weist jede
-# andere Zeile zurueck.
+# Corrects the indentation of Markdown files according to the rule in
+# .editorconfig: the leading spaces of every line must be a multiple of
+# indent_size. The EditorConfig checker rejects every other line.
 #
-# Das Skript aendert ausschliesslich die Einrueckung und nur ausserhalb
-# von Codebloecken. Inhalt in Codebloecken bleibt unangetastet, weil eine
-# Verschiebung um ein Leerzeichen ASCII-Diagramme und Einrueckung im
-# Codebeispiel zerstoeren wuerde. Der EditorConfig-Checker prueft
-# Codebloecke trotzdem: Sie sind so zu schreiben, dass die fuehrenden
-# Leerzeichen jeder Zeile gerade sind.
+# The script changes indentation only, and only outside of code blocks.
+# Content inside code blocks is left untouched, because shifting by one
+# space would destroy ASCII diagrams and indentation in code examples. The
+# EditorConfig checker still checks code blocks: they must be written so
+# that the leading spaces of every line are even.
 #
-# Aufruf:  scripts/normalize-markdown.sh <pfad> [<pfad> ...]
+# Usage:  scripts/normalize-markdown.sh <path> [<path> ...]
 #
-# Ohne Argument werden alle versionierten Markdown-Dateien ausserhalb von
-# .agents/ und backlog/ verarbeitet.
+# Without arguments all versioned Markdown files outside .agents/ and
+# backlog/ are processed.
 #
-# Hintergrund: Agenten, die Voten oder Nachweise schreiben, ruecken
-# Fortsetzungszeilen unter nummerierten Listen haeufig mit drei oder fuenf
-# Leerzeichen ein. Bei indent_size = 2 ist das ein Gate-Befund. Statt jeden
-# Agenten erneut zu erinnern, normalisiert dieses Skript vor dem Commit.
+# Background: agents writing votes or evidence frequently indent
+# continuation lines under numbered lists with three or five spaces. With
+# indent_size = 2 that is a gate finding. Instead of reminding every agent
+# again, this script normalizes indentation before the commit.
 
 set -euo pipefail
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[normalize-markdown] FEHLER: Bash 4 oder neuer wird benoetigt." >&2
+  echo "[normalize-markdown] ERROR: Bash 4 or newer is required." >&2
   exit 1
 fi
 
@@ -45,7 +43,7 @@ if [ "$#" -gt 0 ]; then
     elif [ -f "$arg" ]; then
       targets+=("$arg")
     else
-      echo "[normalize-markdown] FEHLER: $arg ist weder Datei noch Verzeichnis." >&2
+      echo "[normalize-markdown] ERROR: $arg is neither file nor directory." >&2
       exit 1
     fi
   done
@@ -61,7 +59,7 @@ else
 fi
 
 if [ "${#targets[@]}" -eq 0 ]; then
-  echo "[normalize-markdown] Keine Markdown-Dateien zu verarbeiten."
+  echo "[normalize-markdown] No Markdown files to process."
   exit 0
 fi
 
@@ -111,9 +109,9 @@ PY
   if [ "$files" = "1" ]; then
     changed_files=$((changed_files + 1))
     changed_lines=$((changed_lines + lines))
-    echo "[normalize-markdown] $file: $lines Zeilen angepasst"
+    echo "[normalize-markdown] $file: $lines lines adjusted"
   fi
 done
 
-echo "[normalize-markdown] Ergebnis: ${changed_files} Datei(en), ${changed_lines} Zeile(n) angepasst."
+echo "[normalize-markdown] Result: ${changed_files} file(s), ${changed_lines} line(s) adjusted."
 exit 0
