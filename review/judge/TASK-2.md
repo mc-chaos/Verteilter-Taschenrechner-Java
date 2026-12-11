@@ -52,7 +52,7 @@ Nur Vollständigkeit und Konsistenz geprüft, nicht Stil oder Sicherheit.
 Hinweis ohne Auflage: Die in der Judge-Skill referenzierte Vorlage
 `docs/templates/votum.md` existiert im Projekt nicht (`glob **/votum.md`
 ohne Treffer); das Format folgt daher den vorhandenen Voten in
-`review/judge/` (z. B. `review/judge/PR-41.md:1-7`).
+`review/judge/` (z. B. `review/judge/TASK-3.md:1-7`).
 
 ## Auflagen
 

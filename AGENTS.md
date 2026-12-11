@@ -140,7 +140,6 @@ Vorlagen und Werkzeuge der Umgebung liegen können.
     `<Projekt-Root>` gilt nicht fort.
 - Solange der Bezug nicht feststeht, verteilt der Orchestrator keine Arbeit.
 
-
 ### Die Rollen
 
 Die verbindliche Rollentabelle — Rolle, Schreibrecht und Agent — steht in
@@ -344,8 +343,7 @@ Details: [docs/security.md](docs/security.md).
   Diese Datei wiederholt sie nicht; eine zweite Liste wäre eine zweite
   Wahrheit.
 - SemVer ist für jedes Projekt verbindlich. Die Versionsquelle ist die erste
-  vorhandene Datei aus `pyproject.toml`, `package.json` und `VERSION`, in
-  dieser Reihenfolge.
+  vorhandene Zeile in `VERSION`. `pre-push/020` liest diese Quelle.
 - Die Gate-Kette lautet Test → Judge → Devil → Review → Merge. Der
   Validator-Agent führt Testprüfungen aus; der Judge-Skill prüft
   Abnahmekriterien und Nachweise. Devil ist vor der Umsetzung der Agent

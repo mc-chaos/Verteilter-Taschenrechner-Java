@@ -149,13 +149,11 @@ SemVer und Release gelten für jedes Projekt.
 - Versionierung nach [Semantic Versioning](https://semver.org/lang/de/):
   `MAJOR.MINOR.PATCH`.
 - Versionsquelle ist die erste vorhandene Datei in dieser Reihenfolge:
-  `[project].version` in `pyproject.toml`, `version` in `package.json`, dann
-  die erste nichtleere Zeile in `VERSION`.
+  `version` in `package.json`, dann die erste nichtleere Zeile in `VERSION`.
 - Pre-Release-Suffixe sind zulässig, wenn sie in der Versionsquelle stehen.
   Ein Tag muss exakt `v` plus dem vollständigen Quellwert entsprechen.
 - Tags: `v{{major}}.{{minor}}.{{patch}}` (`tag_format = "v$version"`).
-- Tool: commitizen (`cz`) mit `cz_conventional_commits`; Konfiguration in
-  `pyproject.toml` unter `[tool.commitizen]`.
+- Tool: commitizen (`cz`) mit `cz_conventional_commits`.
 - Zuordnung: `feat` → MINOR, `fix` → PATCH, `BREAKING CHANGE` → MAJOR.
 - Vor dem ersten Release ist ein Baseline-Tag erforderlich, damit `cz bump` die
   nächste Version berechnen kann.
@@ -222,8 +220,6 @@ git worktree list
 ```
 
 - Hooks gelten automatisch (gemeinsames `.git/hooks`).
-- Wenn ein `uv.lock` vorhanden ist, synchronisiert `post-checkout` die Umgebung
-  mit `uv sync --frozen`; ohne Lockfile ist dieser Hook ein No-Op.
 - Ein Worktree pro Task; keine parallelen Änderungen im selben Worktree.
 - Anlage ist idempotent: existiert Branch oder Worktree, wird er
   weiterverwendet, nicht neu erzeugt.
@@ -249,7 +245,7 @@ werden per Task angefordert.
 | --- | --- | --- |
 | `orchestrator` | `AGENTS.md` | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `.agents/` | `chronicler`, `documenter` |
-| `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml` | `smith` |
+| `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `Cargo.toml`, `Cargo.lock`, `package.json`, `tsconfig.json`, `tests/Cargo.toml` | `smith` |
 | `prover` | `tests/` | `prover` |
 | `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
@@ -258,7 +254,7 @@ Diese Tabelle ist die verbindliche Rollen- und Pfadzuordnung. Der Hook
 `.githooks/hooks/pre-commit/060-role-write-scope` lehnt einen Commit ab, wenn
 gestagte Pfade außerhalb der zugehörigen Schreibhoheit liegen. Zusätzlich darf
 `prover` unter `tests/` keine Manifest-Dateien schreiben. Der Hook prüft dafür
-die Basisnamen `pyproject.toml`, `uv.lock`, `Cargo.toml`, `Cargo.lock`,
+die Basisnamen `Cargo.toml`, `Cargo.lock`,
 `package.json`, `package-lock.json`, `pnpm-lock.yaml` und `tsconfig.json`;
 enthält ein Commit von `prover` eine solche Datei unter `tests/`, wird er
 abgelehnt.

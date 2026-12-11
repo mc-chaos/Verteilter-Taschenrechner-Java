@@ -27,7 +27,7 @@ Index und auf `docs/PROJECT.md`.
 | Observability | [observability.md](observability.md) | Logs, Metriken und Traces |
 | Language Server | [lsp.md](lsp.md) | OpenCode-Konfiguration und Language Server |
 | Werkzeuge und Bezugsquellen | [tools.md](tools.md) | Bezugsquellen und projektlokale Beschaffung der Werkzeuge |
-| Testautomatisierung (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot-Framework-Beispiel unter `examples/atdd-pricing/` |
+| Testautomatisierung (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot-Framework-ATDD (Beispiel entfernt) |
 | Projektrichtlinien | [../AGENTS.md](../AGENTS.md) | Agenten-Regeln und Workflow |
 | Judge-Skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Prüfung im Judge-Gate |
 
