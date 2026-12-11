@@ -1,141 +1,194 @@
-# {{projektname}} — Projektübersicht
+# Verteilter-Taschenrechner-Java — Project Overview
 
 [README](../README.md) → [docs/index.md](index.md) → **PROJECT.md**
 
-> Grundgerüst für die Projektbeschreibung. Alle Platzhalter im Format
-> `{{name}}` sind zu ersetzen. Diese Datei dient als Startpunkt und wird im
-> Projektverlauf gepflegt.
+## 1. Short description
 
-## 1. Kurzbeschreibung
+Distributed Calculator: a browser UI, two Spring Boot services, a database
+and a message queue, computing whole-number arithmetic distributively.
 
-{{kurzbeschreibung-des-projekts}}
+| Field | Value |
+|-------|-------|
+| Project name | `Verteilter-Taschenrechner-Java` |
+| Product name | Distributed Calculator |
+| Status | active (concept approved by the human on 2026-12-11) |
+| Owner | `mc-chaos` |
+| Repository | `https://github.com/mc-chaos/Verteilter-Taschenrechner-Java` (planned, not yet created) |
+| Start date | 2026-12-11 |
+| Target date | none |
 
-| Feld | Wert |
-|------|------|
-| Projektname | `{{projektname}}` |
-| Status | `{{status}}` |
-| Verantwortlich | `{{verantwortlich}}` |
-| Repository | `{{repository}}` |
-| Startdatum | `{{startdatum}}` |
-| Zieltermin | `{{zieltermin}}` |
+## 2. Purpose and vision
 
-## 2. Zweck und Vision
+- **Problem:** There is no compact demo that shows a calculation flowing
+  through a browser UI, REST, SOAP, JMS, a database and a message queue
+  end to end.
+- **Vision:** A single local demo application where one calculation travels
+  across several services and the result and history are shown separately.
+- **Benefit:** A reusable, observable reference for distributed
+  calculation across services, runnable locally and in CI.
 
-- **Problem:** `{{problem}}`
-- **Vision:** `{{vision}}`
-- **Nutzen:** `{{nutzen}}`
+## 3. Goals and non-goals
 
-## 3. Ziele und Nicht-Ziele
+### Goals
 
-### Ziele
+- Demo of a distributed calculation with a WebUI.
+- REST between WebUI and frontend.
+- SOAP between frontend and backend.
+- JMS request-reply for the current result.
+- H2 database for calculation history.
+- ActiveMQ Artemis as message broker.
+- Observability via OpenTelemetry.
 
-- `{{ziel-1}}`
-- `{{ziel-2}}`
+### Non-goals
 
-### Nicht-Ziele
-
-- `{{nicht-ziel-1}}`
+- Multi-user support.
+- Authentication or authorization.
+- Persistence beyond the demo.
+- Microservices before milestone M3.
 
 ## 4. Scope
 
-### Im Scope
+### In scope
 
-- `{{im-scope-1}}`
+- WebUI as static HTML plus vanilla JavaScript, served by nginx.
+- Frontend and backend as Spring Boot services.
+- H2 in TCP server mode.
+- ActiveMQ Artemis.
+- OTel Collector exporting to `otel-tui` and `otel-mcp`.
+- Unit, integration, E2E and observability tests.
+- CI via GitHub Actions.
+- Containers via `podman compose`.
 
-### Außerhalb des Scope
+### Out of scope
 
-- `{{out-of-scope-1}}`
+- Authentication and authorization.
+- Multi-user or per-client reply queues.
+- Production-grade persistence.
+- Per-operator microservices before M3.
 
-## 5. Stakeholder und Rollen
+## 5. Stakeholders and roles
 
-| Rolle | Name | Verantwortung |
-|-------|------|---------------|
-| Auftraggeber | `{{name}}` | `{{verantwortung}}` |
-| Projektleitung | `{{name}}` | `{{verantwortung}}` |
-| Entwicklung | `{{name}}` | `{{verantwortung}}` |
-| Betrieb | `{{name}}` | `{{verantwortung}}` |
+| Role | Name | Responsibility |
+|------|------|----------------|
+| Owner / developer | `mc-chaos` | Project owner and sole developer |
+| Agent team | AI agent team | Implementation, review, documentation |
 
-## 6. Architektur (Überblick)
+## 6. Architecture (overview)
 
-{{kurzbeschreibung-der-architektur}}
+nginx is the only entry point. It serves the static WebUI, proxies `/api/`
+to the frontend and `/otlp/` to the OTel Collector, and injects a
+server-generated trace tag into the initial HTML response. The frontend
+exposes REST to the WebUI, validates input, sends the calculation one-way
+over SOAP to the backend with a correlation ID, and reads history from H2
+plus the current result from Artemis. The backend computes, writes to H2
+and Artemis, and exposes a dispatch seam for M3.
 
-### Komponenten
+### Components
 
-| Komponente | Aufgabe | Technologie |
-|------------|---------|-------------|
-| `{{komponente}}` | `{{aufgabe}}` | `{{technologie}}` |
+| Component | Responsibility | Technology |
+|-----------|----------------|------------|
+| nginx | Single entry point; serves WebUI; proxies `/api/` and `/otlp/`; injects trace tag | nginx |
+| Frontend | REST endpoint; input validation; SOAP send; reads history and result | Spring Boot |
+| Backend | SOAP endpoint `calculate(a, b, operator)`; computation; writes H2 and Artemis; dispatch seam | Spring Boot |
+| H2 | Calculation history in TCP server mode | H2 |
+| Artemis | Message broker for the current result | ActiveMQ Artemis |
+| OTel Collector | Receives OTLP via nginx; exports to `otel-tui` and `otel-mcp` | OpenTelemetry Collector |
 
-### Architekturdiagramm
+### Architecture diagram
 
 ```text
-{{diagramm-oder-link}}
+browser -> nginx -> frontend (REST)
+frontend -> backend (SOAP one-way + correlation ID)
+backend -> H2 + Artemis
+frontend <- H2 (last 10) + Artemis (current result)
+frontend -> nginx -> browser
+nginx -> OTel Collector (/otlp/) -> otel-tui / otel-mcp
 ```
 
-## 7. Technologie-Stack
+## 7. Technology stack
 
-| Bereich | Technologie | Version |
-|---------|-------------|---------|
-| Sprache | `{{sprache}}` | `{{version}}` |
-| Framework | `{{framework}}` | `{{version}}` |
-| Datenbank | `{{datenbank}}` | `{{version}}` |
-| CI/CD | `{{tooling}}` | `{{version}}` |
+| Area | Technology | Version | Source |
+|------|------------|---------|--------|
+| Language | Java | 25 (LTS) | concept.md section 4 |
+| Build | Maven Wrapper | 3.10.3 | ADR-007 |
+| Framework | Spring Boot | 4.2.0 | concept.md section 4 |
+| Web services | Spring Web Services | 5.1.0 | concept.md section 4 |
+| Message broker | ActiveMQ Artemis | 2.57.0 | concept.md section 4 |
+| Database | H2 | 2.5.252 | concept.md section 4 |
+| Containers | podman + podman compose | 6.2.1 | concept.md section 4 |
+| Observability | OTel Collector, otel-tui, otel-mcp | latest | concept.md section 4 |
+| Unit tests | JUnit 5 | 5 | concept.md section 4 |
+| E2E tests | Robot Framework + Browser Library + RESTinstance | latest | concept.md section 4 |
+| CI | GitHub Actions | latest | concept.md section 4 |
 
-## 8. Daten und Schnittstellen
+## 8. Data and interfaces
 
-- **Datenquellen:** `{{datenquellen}}`
-- **Interne Schnittstellen:** `{{interne-schnittstellen}}`
-- **Externe Systeme:** `{{externe-systeme}}`
+- **Data source:** H2 stores every calculation; display uses
+  `ORDER BY id DESC LIMIT 10`.
+- **Internal interfaces:** REST between WebUI and frontend; SOAP one-way
+  between frontend and backend; JMS request-reply with correlation ID
+  between frontend and Artemis.
+- **External systems:** OTel Collector exporting to `otel-tui` and
+  `otel-mcp` on the host.
 
-## 9. Sicherheit und Compliance
+## 9. Security
 
-- **Authentifizierung/Autorisierung:** `{{authentifizierung-und-autorisierung}}`
-- **Datenklassifizierung:** `{{datenklassifizierung}}`
-- **Compliance-Anforderungen:** `{{compliance-anforderungen}}`
-- **Secret-Management:** Sensible Werte nur in lokaler Konfiguration, die in der
-  `.gitignore` steht — niemals im Repository.
+- No authentication or authorization by design; single user only.
+- Credentials are used for H2 and Artemis.
+- nginx is the only entry point; frontend and other services are not
+  directly reachable.
+- Content-Security-Policy is shipped with the page.
+- Sensitive values only in local configuration, never in the repository.
 
-## 10. Qualitätssicherung
+## 10. Quality assurance
 
-- **Linting/Format:** `{{werkzeuge-oder-keine}}` (optional, Details in `AGENTS.md`)
-- **Tests:** `{{testwerkzeuge-oder-keine}}` (optional)
-- **Reviews:** Pull Request ist Pflicht (siehe `AGENTS.md`)
+- **Linting/format:** markdownlint for Markdown; project hooks (see
+  `AGENTS.md`).
+- **Tests:** JUnit 5 plus AssertJ for unit tests; integration tests for
+  SOAP and queue; Robot Framework E2E against a fresh compose stack;
+  observability tests via MCP.
+- **Reviews:** pull request is mandatory (see `AGENTS.md`).
 
-## 11. Meilensteine
+## 11. Milestones
 
-| Kennung | Meilenstein | Zieltermin | Status |
-|---------|-------------|------------|--------|
-| `{{kennung}}` | `{{meilenstein}}` | `{{zieltermin}}` | `{{status}}` |
-| `{{kennung}}` | `{{meilenstein}}` | `{{zieltermin}}` | `{{status}}` |
+| ID | Milestone | Target date | Status |
+|----|-----------|-------------|--------|
+| M0 | Infrastructure, tools, backlog, spec, concept | none | active |
+| M1 | Development | none | planned |
+| M2 | Demo | none | planned |
+| M3 | Backend as router for per-operation microservices | none | planned |
 
-Die Kennung folgt dem Muster `M<Zahl>` oder `M<Zahl>.<Zahl>` (zum Beispiel
-`M1` oder `M1.1`). Zulässige Statuswerte sind `geplant`, `aktiv`,
-`abgeschlossen` und `abgebrochen`. Die Regeln für Meilensteine stehen in
-[docs/task-management.md](task-management.md) und
-[docs/project-start.md](project-start.md).
+## 12. Risks and assumptions
 
-## 12. Risiken und Annahmen
+| Risk | Impact | Mitigation |
+|------|--------|------------|
+| `scratch` + `jlink` feasibility unknown | Blocks container hardening | Spike in M0 with pass/fail criteria; owner `warden` |
+| H2 TCP mode as shared service | Coupling between services | Dedicated compose service with own credentials |
+| Single-user assumption | No concurrency isolation | Per-client reply queues precondition for multi-user |
+| No remote repository yet | No GitHub upload until M0 | Create repository after M0 |
+| `/otlp/` unauthenticated | Trace flooding possible | Accepted risk for a local single-user demo |
+| Tooling gaps in skills | Workflow friction | Document and adapt as needed |
 
-| Risiko | Auswirkung | Maßnahme |
-|--------|------------|----------|
-| `{{risiko}}` | `{{auswirkung}}` | `{{massnahme}}` |
+### Assumptions
 
-### Annahmen
+- Local JDK 25 and Maven are already installed; no further global installs.
+- The human approves the concept before development starts.
+- The GitHub repository is created after M0.
 
-- `{{annahme-1}}`
+## 13. Open questions
 
-## 13. Offene Fragen
+- [ ] None blocking. The GitHub repository is created after M0.
 
-- [ ] `{{frage-1}}`
-- [ ] `{{frage-2}}`
+## 14. References
 
-## 14. Referenzen
+- `README.md` — entry point and setup
+- `AGENTS.md` — project rules and workflow
+- `docs/concept.md` — approved concept
+- `docs/adr/README.md` — architecture decision records
+- `docs/` — further documentation
 
-- `README.md` — Einstieg und Setup
-- `AGENTS.md` — Projektrichtlinien und Workflow
-- `docs/` — weiterführende Dokumentation
+## 15. Change history
 
-## 15. Änderungshistorie
-
-| Datum | Version | Änderung | Autor |
-|-------|---------|----------|-------|
-| `{{datum}}` | `{{version}}` | Initiales Grundgerüst | `{{autor}}` |
+| Date | Version | Change | Author |
+|------|---------|--------|--------|
+| 2026-12-11 | v0.1.0 | Initial document | `mc-chaos` |
