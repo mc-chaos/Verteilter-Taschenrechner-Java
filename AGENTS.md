@@ -147,7 +147,7 @@ Die verbindliche Rollentabelle — Rolle, Schreibrecht und Agent — steht in
 wiederholt: Eine zweite Liste wäre eine zweite Wahrheit, und die Tabelle hier
 war bereits von ihr abgewichen.
 
-Der Hook `.githooks/hooks/pre-commit/060-role-write-scope` setzt genau diese
+Der Hook `.githooks/hooks/commit-msg/020-role-write-scope` setzt genau diese
 Tabelle technisch durch. Ändert sich die Schreibhoheit einer Rolle, wird
 zuerst die Tabelle in `docs/workflow.md` angepasst und danach der Hook.
 
@@ -172,7 +172,7 @@ zuerst die Tabelle in `docs/workflow.md` angepasst und danach der Hook.
 Eine Regel, die nur in einer Markdown-Datei steht, wird nicht eingehalten.
 Deshalb wird sie an drei Stellen erzwungen:
 
-1. **Hook:** `.githooks/hooks/pre-commit/060-role-write-scope` liest den
+1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` liest den
     `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
     Pfade außerhalb der Schreibhoheit dieser Rolle liegen. Für
     `Role: orchestrator` ist genau eine Datei erlaubt: `AGENTS.md`.
