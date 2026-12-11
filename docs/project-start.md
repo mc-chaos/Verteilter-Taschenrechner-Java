@@ -46,7 +46,7 @@ Stellen festgehalten: in der Technologietabelle von
 [docs/PROJECT.md](PROJECT.md), als Annahmen in Abschnitt 8 von
 [docs/SPECS.md](SPECS.md) und bei Entscheidungen mit Alternativen als ADR unter
 `docs/adr/`. Versionen gehören in die Abhängigkeitsdatei des Projekts
-(`engines` in `package.json`, `.nvmrc`, `requires-python` in `pyproject.toml`),
+(`engines` in `package.json`, `.nvmrc`),
 nicht in [docs/tools.md](tools.md), das bewusst versionsfrei bleibt.
 
 **Blockade:** Eine offene Frage blockiert den Start. „Vorläufig“ zu entscheiden
@@ -277,8 +277,7 @@ scripts/doctor.sh
 ```
 
 Prüft Hook-Installation (einschließlich `core.hooksPath` und Symlink-Ziel),
-Ausführbarkeit der Hook-Skripte sowie `uv`/`python3`, wenn `pyproject.toml`
-oder `uv.lock` vorhanden ist. `skills-lock.json` wird mit `jq`, ersatzweise
+Ausführbarkeit der Hook-Skripte. `skills-lock.json` wird mit `jq`, ersatzweise
 mit `python3`, validiert; ohne beide Werkzeuge gibt es eine Warnung. Ein
 fehlendes `backlog/` wird ebenfalls als Warnung gemeldet. Exit 1 gibt es nur
 bei echten Fehlern.

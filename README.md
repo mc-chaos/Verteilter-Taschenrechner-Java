@@ -61,7 +61,7 @@ in das neue Projekt wandern. Nach `git init` beginnt die Historie leer.
 | `src/` | {{Quellcode}} |
 | `tests/` | {{Tests}} |
 | `docs/` | {{Dokumentation}} |
-| `examples/` | Optionale, eigenständige Beispiele (z. B. `atdd-pricing/`) |
+| `examples/` | Optionale, eigenständige Beispiele |
 | `AGENTS.md` | Regeln für Agenten und Mitwirkende |
 
 ## Dokumentation
@@ -95,7 +95,7 @@ Details: [docs/task-management.md](docs/task-management.md).
 ## Versionierung
 
 Semantic Versioning (SemVer) ist für jedes Projekt verbindlich. Die
-Versionsquelle ist die erste vorhandene Datei aus `pyproject.toml`,
+Versionsquelle ist die erste vorhandene Datei aus
 `package.json` und `VERSION`, in dieser Reihenfolge. Versions-Tags haben das
 Format `v` gefolgt von der Version, zum Beispiel `v{{version}}`.
 
@@ -179,7 +179,6 @@ Wirkung sind:
 
 | Hook | Prüfung | Ergebnis bei Fehler oder fehlendem Werkzeug |
 | --- | --- | --- |
-| `pre-commit/010` | Python nur bei vorhandenem `pyproject.toml` und installiertem `ruff` | Bei fehlender Voraussetzung Hinweis, Exit 0; aktive Prüfung blockiert bei Fehler |
 | `pre-commit/010` | YAML mit `yamllint` auf gestagten `*.yml`- und `*.yaml`-Dateien | Fehlendes Werkzeug: Hinweis, kein Blocker; aktive Prüfung blockiert bei Fehler |
 | `pre-commit/010` | JSON mit `python3 -m json.tool` auf gestagten `*.json`, ausgenommen `tsconfig*.json` und `*.jsonc` | Fehlendes `python3`: Hinweis; ungültiges JSON blockiert |
 | `pre-commit/010` | Markdown mit `markdownlint` | Nur Hinweis, kein Blocker |
@@ -189,11 +188,9 @@ Wirkung sind:
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Extensions mit `typos` | Nur Hinweis, kein Blocker; fehlendes Werkzeug wird gemeldet |
 | `pre-commit/050-markdown-links` | Markdown-Links mit lokalem `lychee`, dann Podman-Image `docker.io/lycheeverse/lychee:0.24.2` | Wenn beides fehlt: klare Meldung „übersprungen“, Exit 0 |
 | `pre-push/010` | Push-Ziel gegen `main` und den dynamisch ermittelten Default-Branch; zusätzlich Branch-Bindung an Tasks, sobald `backlog/` existiert | Blockiert geschützte Branches; `PROTECTED_BRANCHES` ergänzt weitere, `main` bleibt immer geschützt. Ein Branch, der nicht dem Muster entspricht, blockiert; `BRANCH_PATTERN` ersetzt das Muster, `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung |
-| `pre-push/020` | Gepushte Tags gegen die Projektversion vergleichen; Quelle ist die erste vorhandene Datei aus `pyproject.toml`, `package.json`, `VERSION` | Läuft nur bei Tag-Pushes. Der Tag muss exakt `v` plus Version sein. Fehlt die Quelle oder das nötige Werkzeug: Hinweis, Exit 0 |
-| `pre-push/030` | `uv lock --check` | Wird ohne `uv.lock` oder `uv` übersprungen |
+| `pre-push/020` | Gepushte Tags gegen die Projektversion vergleichen; Quelle ist die erste vorhandene Datei aus `package.json`, `VERSION` | Läuft nur bei Tag-Pushes. Der Tag muss exakt `v` plus Version sein. Fehlt die Quelle oder das nötige Werkzeug: Hinweis, Exit 0 |
 | `pre-push/040` | Tatsächlich gepushte Refs gegen `origin/<default-branch>` prüfen | Fehlender Remote-Default-Branch oder fehlendes `cz`/`uvx`: Hinweis, Exit 0 |
 | `commit-msg/010` | Conventional-Commit-Format: `conventional-pre-commit`, dann `uvx` mit gepinnter Version, dann eingebaute Bash-Regel | Formatverstöße blockieren auch ohne externe Abhängigkeit |
-| `post-merge/010`, `post-checkout/010` | `uv sync --frozen` | No-Op ohne `uv.lock` oder `uv` |
 
 Das Branch-Muster lautet
 `^M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?$`; Beispiele sind
@@ -235,24 +232,6 @@ Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
 Startprobe meldet dann fünf fehlende Hooks und endet mit Exit 1 — das ist
 erwartet. Nach `bash .githooks/autohook.sh install` läuft sie fehlerfrei.
 
-## Python und Code-Qualität
-
-> **Optional.** Nur behalten, wenn das Projekt `pyproject.toml` und/oder
-> `uv.lock` verwendet. Prüfschritte an die tatsächliche Konfiguration anpassen.
-
-Ein `uv.lock` kann Abhängigkeiten fixieren. Wenn Projekt und Lockfile vorhanden
-sind, richtet `uv sync --frozen` die Umgebung daran aus:
-
-```bash
-uv sync --frozen
-```
-
-Die Python-Prüfung im `pre-commit`-Hook läuft nur, wenn `pyproject.toml`
-vorhanden und `ruff` installiert ist. Ohne diese Voraussetzungen gibt sie einen
-Hinweis aus und beendet sich erfolgreich. `pre-push` prüft ein vorhandenes
-Lockfile mit `uv lock --check`; Lifecycle-Hooks führen `uv sync --frozen` nur
-bei vorhandenem Lockfile und `uv` aus.
-
 ## Konfiguration und Secrets
 
 > **Optional.** Löschen, wenn das Projekt keine lokale Konfiguration braucht.
@@ -270,22 +249,6 @@ Markdown-Dateien oder ins Git. Die Vorlage enthält nur Platzhalter und
 Kommentare; sie ist die einzige Datei mit Umgebungsvariablen, die versioniert
 wird.
 
-## Testautomatisierung (ATDD)
-
-> **Optional.** Löschen, wenn das Projekt keine Akzeptanztests mit Robot
-> Framework braucht.
-
-Ein lauffähiges ATDD-Beispiel liegt unter
-`examples/atdd-pricing/`: fachliche Szenarien, Keywords, Glue-Library und ein
-minimales Demo-Testobjekt, mit eigener `pyproject.toml` und `uv.lock`.
-Dokumentation: **[docs/robotframework-atdd.md](docs/robotframework-atdd.md)**
-
-```bash
-cd examples/atdd-pricing
-uv sync
-uv run robot --pythonpath src -d reports tests/acceptance
-```
-
 ## Architektur der Template-Komponenten
 
 > **Optional.** Löschen, wenn das Projekt diese Komponenten nicht übernimmt.
@@ -297,7 +260,6 @@ uv run robot --pythonpath src -d reports tests/acceptance
 | Editor-Konfiguration | `.editorconfig` | Vereinheitlicht Editor-Einstellungen |
 | MegaLinter-Konfiguration | `.megalinter.yaml` | Konfiguriert MegaLinter, sofern das Projekt ihn nutzt |
 | OpenCode-Konfiguration | `opencode.jsonc` | Aktiviert die Language Server; siehe [docs/lsp.md](docs/lsp.md) |
-| Python-Projektkonfiguration | `pyproject.toml` (optional) | Projektmetadaten und gegebenenfalls Python-Werkzeuge |
 | Skill-Lockdatei | `skills-lock.json` | Hält Skill-Metadaten fest, sofern verwendet |
 | Agent Skills | `.agents/skills/` | Ablage portabler Agent Skills |
 | Judge-Skill | `.agents/skills/judge/SKILL.md` | Prüft Task-Abnahmekriterien und Nachweise, nicht die Codequalität |

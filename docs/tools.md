@@ -14,7 +14,7 @@ projektlokal beschafft wird — nicht, in welcher Version. Versionsangaben in
 einer Dokumentation veralten schneller, als sie gepflegt werden, und führen
 dazu, dass veraltete Versionen installiert werden. Wo eine Version festgehalten
 werden muss, gehört sie in die Abhängigkeitsdatei des Projekts
-(`package.json`, `pyproject.toml`) oder in `skills-lock.json`, das Commits
+(`package.json`) oder in `skills-lock.json`, das Commits
 pinnt. Die Hooks pinnen ihre Container-Images im Code; auch diese Datei nennt
 nur die Quelle.
 
@@ -79,7 +79,7 @@ prüft den Start deshalb mit einem Testaufruf, bevor es sich darauf verlässt.
 
 ### Bekannte Lücke bei den Hook-Werkzeugen
 
-`markdownlint` löst der Hook projektlokal auf. `ruff`, `yamllint`, `typos` und
+`markdownlint` löst der Hook projektlokal auf. `yamllint`, `typos` und
 `megalinter` ruft er dagegen weiterhin über den `PATH` auf: Eine projektlokale
 Installation dieser vier Werkzeuge wird vom Hook erst erkannt, wenn sie im
 `PATH` liegt. Die Regel aus [AGENTS.md](../AGENTS.md) Abschnitt 5 ist für sie
@@ -89,7 +89,6 @@ Projektlokal beschaffen lassen sie sich so:
 
 | Werkzeug | Projektlokale Beschaffung | Aufruf |
 | --- | --- | --- |
-| `ruff` | `uv add --dev ruff` | `uv run ruff` |
 | `yamllint` | `uv add --dev yamllint` | `uv run yamllint` |
 | `typos` | Release-Binary nach `.tools/typos` legen | `.tools/typos` |
 | `megalinter` | `uv add --dev megalinter` | `uv run megalinter run --runtimes auto` |

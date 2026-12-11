@@ -41,7 +41,8 @@ im Projekt belegte erwartete Last.
 
 ## Ergebnis und Ablage
 
-Lege das Votum unter `review/{{gate}}/{{task-id}}.md` ab. Verwende ausschließlich
+Lege das Votum als Kommentar in den Backlog-Task ab; ein längerer Bericht kann
+zusätzlich unter `docs/nachweise/{{task-id}}.md` liegen. Verwende ausschließlich
 das Projektschema:
 
 - `pass` — keine blockierenden Befunde.
