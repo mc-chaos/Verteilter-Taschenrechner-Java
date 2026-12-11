@@ -21,7 +21,7 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 
 ### Changed
 
-- Hooks gehärtet: Bash-4.4-Gate für `020-hygiene` und `060-role-write-scope`,
+- Hooks gehärtet: Bash-4.4-Gate für `020-hygiene` und `commit-msg/020-role-write-scope`,
   temporäre Dateien unter `.tmp/`, Sicherung fremder Hooks vor dem Ersetzen,
   Ableitung der Hook-Typen aus vorhandenen Verzeichnissen und Prüfung der
   installierten Einträge.
