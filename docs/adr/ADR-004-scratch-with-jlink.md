@@ -11,7 +11,10 @@
 
 ## Status
 
-`proposed`
+`accepted`
+
+Accepted after the M0 spike (TASK-9) passed on 2026-12-11; evidence in
+`docs/architecture.md` (section 'jlink spike').
 
 ## Context
 
@@ -25,7 +28,9 @@ Build Java services on `scratch` with a jlink runtime. Validate with a
 spike in M0 owned by `warden`. Pass criteria: boots, serves HTTP, CA
 certs work, timezone correct, `/tmp` writable, runs non-root. If the spike
 fails, switching to a JRE base image is allowed and must be recorded in
-this ADR.
+this ADR. The module set includes `jdk.localedata` for German locales;
+host `/lib64` and `/etc/crypto-policies` are copied into the image at
+build time by `scripts/build-jlink-runtime.sh`.
 
 ## Consequences
 
