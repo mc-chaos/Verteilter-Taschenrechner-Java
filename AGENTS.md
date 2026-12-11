@@ -377,6 +377,10 @@ Details: [docs/security.md](docs/security.md).
   `skeptic` (falls verfügbar), danach übernimmt `paladin`; ohne `skeptic`
   übernimmt der Orchestrator die Gegenposition. Review führt `paladin` mit
   der Review-Methode aus. Der Orchestrator merged erst nach grünen Gates.
+- **Meilenstein-Reihenfolge:** Ein neuer Meilenstein (> 1) wird erst
+  begonnen, wenn der vorherige vollständig abgeschlossen ist. Offene Tasks,
+  Auflagen oder Gates des vorherigen Meilensteins blockieren den Start des
+  nächsten.
 - **Der Orchestrator ändert genau eine Datei: `AGENTS.md`.** Für jeden
   anderen Pfad im Repository hat er kein Schreibrecht. Details:
   [Abschnitt 0](#0-der-orchestrator-macht-nichts-selbst) und
