@@ -1,9 +1,9 @@
 #!/bin/bash
 # Linting: shellcheck scripts/doctor.sh
 # Testing: bash -n scripts/doctor.sh; manuell
-# Frameworks: git, jq, uv, python3
+# Frameworks: git, jq, python3
 
-set -uo pipefail
+set -euo pipefail
 
 oks=0
 failures=0
@@ -118,37 +118,29 @@ if [ -d .githooks/hooks ]; then
   fi
 fi
 
-echo "== Python (optional) =="
+echo "== Java =="
 
-# uv/python3 nur prüfen, wenn das Projekt Python-Dateien enthält.
-has_python=0
-if [ -f pyproject.toml ] || [ -f uv.lock ]; then
-  has_python=1
+# Java-Umgebung prüfen.
+if command -v java >/dev/null 2>&1; then
+  ok "java vorhanden ($(java -version 2>&1 | head -n1))"
+else
+  warn "java nicht auf PATH"
 fi
 
-if [ "$has_python" -eq 1 ]; then
-  if command -v uv >/dev/null 2>&1; then
-    ok "uv vorhanden"
-    if [ -f uv.lock ]; then
-      if uv lock --check >/dev/null 2>&1; then
-        ok "uv.lock konsistent"
-      else
-        fail "uv.lock passt nicht zu pyproject.toml"
-      fi
-    else
-      warn "uv.lock fehlt"
-    fi
-  else
-    warn "uv nicht installiert (pyproject.toml/uv.lock vorhanden)"
-  fi
+if command -v javac >/dev/null 2>&1; then
+  ok "javac vorhanden"
+else
+  warn "javac nicht auf PATH"
+fi
 
-  if command -v python3 >/dev/null 2>&1; then
-    ok "python3 vorhanden"
+if [ -f ./mvnw ]; then
+  if [ -x ./mvnw ]; then
+    ok "mvnw ausführbar"
   else
-    warn "python3 nicht installiert (pyproject.toml/uv.lock vorhanden)"
+    warn "mvnw vorhanden, aber nicht ausführbar"
   fi
 else
-  na "uv/python3: nicht anwendbar (kein pyproject.toml/uv.lock)"
+  na "mvnw: nicht vorhanden"
 fi
 
 echo "== Versionsquelle =="
@@ -156,9 +148,7 @@ echo "== Versionsquelle =="
 # Sprachneutral: die erste vorhandene Quelle gewinnt, analog zu
 # .githooks/hooks/pre-push/020-tag-version-consistency.
 version_source=""
-if [ -f pyproject.toml ]; then
-  version_source="pyproject.toml ([project].version)"
-elif [ -f package.json ]; then
+if [ -f package.json ]; then
   version_source="package.json (.version)"
 elif [ -f VERSION ]; then
   version_source="VERSION"
@@ -167,7 +157,7 @@ fi
 if [ -n "$version_source" ]; then
   ok "Versionsquelle: $version_source"
 else
-  warn "keine Versionsquelle (pyproject.toml, package.json oder VERSION) – SemVer-Pflicht: eine Quelle anlegen"
+  warn "keine Versionsquelle (package.json oder VERSION) – SemVer-Pflicht: eine Quelle anlegen"
 fi
 
 echo "== Branch-Muster =="
@@ -177,7 +167,11 @@ if [ ! -d backlog ]; then
 elif [ "${BRANCH_CHECK:-}" = "off" ]; then
   ok "Branch-Muster: BRANCH_CHECK=off"
 else
-  branch_pattern="${BRANCH_PATTERN:-^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$}"
+  if [ -n "${BRANCH_PATTERN:-}" ]; then
+    branch_pattern="$BRANCH_PATTERN"
+  else
+    branch_pattern='^(M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?|backlog/[0-9]{4}-[0-9]{2}-[0-9]{2})$'
+  fi
   current_branch=""
   if [ -n "$repo_root" ]; then
     current_branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
