@@ -203,6 +203,25 @@ Verbindlich:
 Weiterzuarbeiten, bis der Kontext erschoepft ist, und das erst danach zu
 melden, ist ein Verstoss gegen diese Regel.
 
+### Compact an Epic- und Meilenstein-Grenzen
+
+Der Orchestrator fuehrt an jeder Epic- und jeder Meilenstein-Grenze einen
+Compact durch, um den Kontext wieder zu senken. Das ist planmaessig und kein
+Zeichen eines Problems.
+
+Verbindlich:
+
+- Vor dem Compact schreibt der Orchestrator einen Checkpoint: Stand je Task,
+  gesetzte Commits, offene Befunde, naechster Schritt. `docs/uebergabe.md`
+  ist zu diesem Zeitpunkt aktuell.
+- Der Compact wird an der Grenze ausgeloest, bevor die naechste Einheit
+  beginnt - nicht mitten in einer laufenden Lane.
+- Nach dem Compact nimmt der Orchestrator die Arbeit aus dem Checkpoint
+  wieder auf.
+- Ein Compact ersetzt die Uebergabe bei Kontextverlust nicht: Ist der Kontext
+  schon vor der naechsten Grenze erschoepft, gilt der Abschnitt
+  „Projekt-Übergabe bei Kontextverlust".
+
 ### Status-Übergabe
 
 Es gibt keine Übergabedatei und kein Votum-Verzeichnis. Ein Backlog-Task
