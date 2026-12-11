@@ -112,13 +112,13 @@ governance)
   role_paths="docs/ README.md CHANGELOG.md .agents/"
   ;;
 smith)
-  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
+  role_paths="src/ crates/ backend/ frontend/ contract/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
   ;;
 prover)
   role_paths="tests/"
   ;;
 warden)
-  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/"
+  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/ *.example"
   ;;
 backlog)
   role_paths="backlog/"
