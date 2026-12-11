@@ -1,6 +1,6 @@
 #!/bin/bash
 # Linting: shellcheck scripts/doctor.sh
-# Testing: bash -n scripts/doctor.sh; manuell
+# Testing: bash -n scripts/doctor.sh; manual
 # Frameworks: git, jq, python3
 
 set -euo pipefail
@@ -27,24 +27,24 @@ fail() {
   failures=$((failures + 1))
 }
 
-# Immer vom Repository-Root aus arbeiten, damit die Ergebnisse nicht von
-# dem Verzeichnis abhängen, aus dem das Skript aufgerufen wurde.
+# Always work from the repository root so results do not depend on the
+# directory the script was called from.
 repo_root=""
 if git rev-parse --git-dir >/dev/null 2>&1; then
   repo_root="$(git rev-parse --show-toplevel)"
-  cd "$repo_root" || echo "[warn] Wechsel ins Repository-Root fehlgeschlagen"
+  cd "$repo_root" || echo "[warn] Failed to change to repository root"
 fi
 
-echo "== Startprobe =="
+echo "== Start probe =="
 
 if [ -n "$repo_root" ]; then
-  ok "Git-Repository ($repo_root)"
+  ok "Git repository ($repo_root)"
 else
-  fail "kein Git-Repository"
+  fail "no Git repository"
 fi
 
-# Tatsächlichen Hook-Pfad bestimmen: core.hooksPath hat Vorrang vor
-# dem Standard .git/hooks.
+# Determine the actual hook path: core.hooksPath takes precedence over the
+# default .git/hooks.
 hooks_path=""
 if [ -n "$repo_root" ]; then
   configured_hooks="$(git config --get core.hooksPath 2>/dev/null || true)"
@@ -53,7 +53,7 @@ if [ -n "$repo_root" ]; then
     /*) hooks_path="$configured_hooks" ;;
     *) hooks_path="$repo_root/$configured_hooks" ;;
     esac
-    ok "core.hooksPath gesetzt ($configured_hooks)"
+    ok "core.hooksPath set ($configured_hooks)"
   else
     hooks_path="$(git rev-parse --git-path hooks)"
     case "$hooks_path" in
@@ -63,8 +63,8 @@ if [ -n "$repo_root" ]; then
   fi
 fi
 
-# Erwartete Hook-Typen aus den vorhandenen Verzeichnissen ableiten.
-# Dadurch werden auch die post-Hooks (post-checkout, post-merge) geprüft.
+# Derive expected hook types from the existing directories. This also
+# checks the post hooks (post-checkout, post-merge).
 expected_hooks=()
 if [ -d .githooks/hooks ]; then
   for hook_dir in .githooks/hooks/*/; do
@@ -72,7 +72,7 @@ if [ -d .githooks/hooks ]; then
     expected_hooks+=("$(basename "$hook_dir")")
   done
 else
-  warn ".githooks/hooks/ fehlt"
+  warn ".githooks/hooks/ missing"
 fi
 
 echo "== Hooks =="
@@ -81,9 +81,9 @@ if [ -n "$hooks_path" ] && [ "${#expected_hooks[@]}" -gt 0 ]; then
   for hook in "${expected_hooks[@]}"; do
     hook_link="$hooks_path/$hook"
     if [ -e "$hook_link" ] || [ -L "$hook_link" ]; then
-      ok "Hook ${hook} installiert"
+      ok "Hook ${hook} installed"
     else
-      fail "Hook ${hook} fehlt (bash .githooks/autohook.sh install)"
+      fail "Hook ${hook} missing (bash .githooks/autohook.sh install)"
     fi
   done
 
@@ -96,62 +96,62 @@ if [ -n "$hooks_path" ] && [ "${#expected_hooks[@]}" -gt 0 ]; then
       *) resolved_target="$hooks_path/$hook_target" ;;
       esac
       if [ "$(basename "$hook_target")" != "autohook.sh" ]; then
-        fail "Hook ${hook} verweist nicht auf autohook.sh (-> ${hook_target})"
+        fail "Hook ${hook} does not point to autohook.sh (-> ${hook_target})"
       elif [ ! -e "$resolved_target" ]; then
-        fail "Hook ${hook} zeigt auf nicht existierendes Ziel (-> ${hook_target})"
+        fail "Hook ${hook} points to a non-existent target (-> ${hook_target})"
       else
-        ok "Hook ${hook} verweist auf autohook.sh"
+        ok "Hook ${hook} points to autohook.sh"
       fi
     elif [ -e "$hook_link" ]; then
-      fail "Hook ${hook} ist kein Symlink auf autohook.sh"
+      fail "Hook ${hook} is not a symlink to autohook.sh"
     fi
   done
 elif [ "${#expected_hooks[@]}" -eq 0 ]; then
-  warn "keine Hook-Typen unter .githooks/hooks/ gefunden"
+  warn "no hook types found under .githooks/hooks/"
 fi
 
-# Alle Hook-Skripte müssen ausführbar sein.
+# All hook scripts must be executable.
 if [ -d .githooks/hooks ]; then
   not_executable=0
   while IFS= read -r -d '' hook_script; do
     if [ ! -x "$hook_script" ]; then
-      fail "Hook-Skript nicht ausführbar: $hook_script"
+      fail "Hook script not executable: $hook_script"
       not_executable=1
     fi
   done < <(find .githooks/hooks -type f -print0)
   if [ "$not_executable" -eq 0 ]; then
-    ok "alle Hook-Skripte ausführbar"
+    ok "all hook scripts executable"
   fi
 fi
 
 echo "== Java =="
 
-# Java-Umgebung prüfen.
+# Check the Java environment.
 if command -v java >/dev/null 2>&1; then
-  ok "java vorhanden ($(java -version 2>&1 | head -n1))"
+  ok "java available ($(java -version 2>&1 | head -n1))"
 else
-  warn "java nicht auf PATH"
+  warn "java not on PATH"
 fi
 
 if command -v javac >/dev/null 2>&1; then
-  ok "javac vorhanden"
+  ok "javac available"
 else
-  warn "javac nicht auf PATH"
+  warn "javac not on PATH"
 fi
 
 if [ -f ./mvnw ]; then
   if [ -x ./mvnw ]; then
-    ok "mvnw ausführbar"
+    ok "mvnw executable"
   else
-    warn "mvnw vorhanden, aber nicht ausführbar"
+    warn "mvnw present but not executable"
   fi
 else
-  na "mvnw: nicht vorhanden"
+  na "mvnw: not present"
 fi
 
-echo "== Versionsquelle =="
+echo "== Version source =="
 
-# Sprachneutral: die erste vorhandene Quelle gewinnt, analog zu
+# Language-neutral: the first available source wins, analogous to
 # .githooks/hooks/pre-push/020-tag-version-consistency.
 version_source=""
 if [ -f package.json ]; then
@@ -161,17 +161,17 @@ elif [ -f VERSION ]; then
 fi
 
 if [ -n "$version_source" ]; then
-  ok "Versionsquelle: $version_source"
+  ok "Version source: $version_source"
 else
-  warn "keine Versionsquelle (package.json oder VERSION) – SemVer-Pflicht: eine Quelle anlegen"
+  warn "no version source (package.json or VERSION) – SemVer requirement: create one"
 fi
 
-echo "== Branch-Muster =="
+echo "== Branch pattern =="
 
 if [ ! -d backlog ]; then
-  na "Branch-Muster: backlog/ fehlt (Pre-Projekt)"
+  na "Branch pattern: backlog/ missing (pre-project)"
 elif [ "${BRANCH_CHECK:-}" = "off" ]; then
-  ok "Branch-Muster: BRANCH_CHECK=off"
+  ok "Branch pattern: BRANCH_CHECK=off"
 else
   if [ -n "${BRANCH_PATTERN:-}" ]; then
     branch_pattern="$BRANCH_PATTERN"
@@ -183,43 +183,43 @@ else
     current_branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
   fi
   if [ -z "$current_branch" ]; then
-    warn "Branch-Muster: aktueller Branch nicht ermittelbar (Detached HEAD?)"
+    warn "Branch pattern: current branch not determinable (Detached HEAD?)"
   elif [ "$current_branch" = "main" ]; then
-    na "Branch-Muster: '$current_branch' ist geschützt und wird nicht geprüft"
+    na "Branch pattern: '$current_branch' is protected and not checked"
   elif [[ "$current_branch" =~ $branch_pattern ]]; then
-    ok "Branch-Muster: '$current_branch' entspricht dem Muster"
+    ok "Branch pattern: '$current_branch' matches the pattern"
   else
-    warn "Branch-Muster: '$current_branch' entspricht nicht '$branch_pattern' (Overrides: BRANCH_PATTERN, BRANCH_CHECK=off)"
+    warn "Branch pattern: '$current_branch' does not match '$branch_pattern' (Overrides: BRANCH_PATTERN, BRANCH_CHECK=off)"
   fi
 fi
 
-echo "== Dateien =="
+echo "== Files =="
 
 if [ ! -f skills-lock.json ]; then
-  warn "skills-lock.json fehlt"
+  warn "skills-lock.json missing"
 elif command -v jq >/dev/null 2>&1; then
   if jq empty skills-lock.json >/dev/null 2>&1; then
-    ok "skills-lock.json gültig"
+    ok "skills-lock.json valid"
   else
-    fail "skills-lock.json ungültig"
+    fail "skills-lock.json invalid"
   fi
 elif command -v python3 >/dev/null 2>&1; then
   if python3 -m json.tool skills-lock.json >/dev/null 2>&1; then
-    ok "skills-lock.json gültig"
+    ok "skills-lock.json valid"
   else
-    fail "skills-lock.json ungültig"
+    fail "skills-lock.json invalid"
   fi
 else
-  warn "skills-lock.json nicht prüfbar (jq und python3 fehlen)"
+  warn "skills-lock.json not checkable (jq and python3 missing)"
 fi
 
-# Lokale Lockfile-Eintraege (skillPathScope "project") muessen auf eine
-# existierende Datei zeigen. Eintraege mit Scope "upstream" verweisen auf das
-# Upstream-Repository und werden hier nicht geprueft.
+# Local lockfile entries (skillPathScope "project") must point to an existing
+# file. Entries with scope "upstream" refer to the upstream repository and are
+# not checked here.
 if [ -f skills-lock.json ] && command -v jq >/dev/null 2>&1; then
   local_paths=$(jq -r '.skills // {} | to_entries[] | select(.value.skillPathScope == "project") | .value.skillPath' skills-lock.json 2>/dev/null || true)
   if [ -z "$local_paths" ]; then
-    na "skills-lock.json: keine lokalen Einträge"
+    na "skills-lock.json: no local entries"
   else
     missing_paths=""
     while IFS= read -r skill_path; do
@@ -227,20 +227,20 @@ if [ -f skills-lock.json ] && command -v jq >/dev/null 2>&1; then
       [ -f "$skill_path" ] || missing_paths="${missing_paths}${missing_paths:+, }${skill_path}"
     done <<<"$local_paths"
     if [ -n "$missing_paths" ]; then
-      warn "skills-lock.json: lokale Einträge ohne Datei: $missing_paths"
+      warn "skills-lock.json: local entries without file: $missing_paths"
     else
-      ok "skills-lock.json: lokale Einträge vorhanden"
+      ok "skills-lock.json: local entries present"
     fi
   fi
 fi
 
-# Die Projektkonfiguration muss den Einschraenkungsblock fuer den Orchestrator
-# enthalten. Ohne ihn faellt das Projekt auf die Grundregel des Plugins zurueck,
-# die jede nicht abgedeckte Aktion erlaubt. opencode.jsonc ist JSONC und wird
-# deshalb vor dem Parsen von Zeilen- und Blockkommentaren befreit. Fehlt
-# python3, greift eine grobe Textpruefung als Ersatz.
+# The project configuration must contain the restriction block for the
+# orchestrator. Without it the project falls back to the plugin's default rule,
+# which permits every uncovered action. opencode.jsonc is JSONC and is therefore
+# stripped of line and block comments before parsing. If python3 is missing, a
+# rough text check is used as a fallback.
 if [ ! -f opencode.jsonc ]; then
-  fail "opencode.jsonc fehlt"
+  fail "opencode.jsonc missing"
 elif command -v python3 >/dev/null 2>&1; then
   if python3 -c 'import json,re,sys
 src = open("opencode.jsonc", encoding="utf-8").read()
@@ -248,32 +248,32 @@ src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
 src = re.sub(r"(?m)^\s*//.*$", "", src)
 perm = json.loads(src).get("agent", {}).get("orchestrator", {}).get("permission")
 sys.exit(0 if isinstance(perm, dict) else 1)' >/dev/null 2>&1; then
-    ok "opencode.jsonc: Einschränkungsblock für den Orchestrator vorhanden"
+    ok "opencode.jsonc: restriction block for the orchestrator present"
   else
-    fail "opencode.jsonc: agent.orchestrator.permission fehlt oder ist kein Objekt"
+    fail "opencode.jsonc: agent.orchestrator.permission missing or not an object"
   fi
 elif grep -q '"orchestrator"' opencode.jsonc && grep -q '"permission"' opencode.jsonc; then
-  ok "opencode.jsonc: Einschränkungsblock für den Orchestrator vorhanden (Textprüfung)"
+  ok "opencode.jsonc: restriction block for the orchestrator present (text check)"
 else
-  fail "opencode.jsonc: agent.orchestrator.permission fehlt"
+  fail "opencode.jsonc: agent.orchestrator.permission missing"
 fi
 
 if [ -n "$repo_root" ]; then
   worktree_count=$(git worktree list | wc -l)
   if [ "$worktree_count" -gt 1 ]; then
-    ok "Worktrees: $((worktree_count - 1)) zusätzlich"
+    ok "Worktrees: $((worktree_count - 1)) additional"
   else
-    ok "keine zusätzlichen Worktrees"
+    ok "no additional worktrees"
   fi
 fi
 
 if [ -d backlog ]; then
-  ok "Backlog initialisiert"
+  ok "Backlog initialized"
 else
-  warn "Backlog nicht initialisiert (backlog init ausführen)"
+  warn "Backlog not initialized (run backlog init)"
 fi
 
-echo "== Ergebnis: ${oks} ok, ${warnings} Warnungen, ${failures} Fehler, ${skipped} nicht anwendbar =="
+echo "== Result: ${oks} ok, ${warnings} warnings, ${failures} errors, ${skipped} not applicable =="
 if [ "$failures" -ne 0 ]; then
   exit 1
 fi
