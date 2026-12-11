@@ -1,260 +1,255 @@
-# AGENTS.md — Projektrichtlinien für {{projekt-name}}
+# AGENTS.md — Project guidelines for {{project-name}}
 
-> **Ausfüllhinweis (nach dem Ausfüllen löschen):** Ersetze alle Platzhalter
-> in doppelten geschweiften Klammern (`{{…}}`). Lösche die Abschnitte, die
-> als optional markiert sind und die dieses Projekt nicht braucht. Entferne
-> danach diesen Hinweis.
+> **Fill-in note (delete after completing):** Replace all placeholders in
+> double curly braces (`{{…}}`). Delete the sections marked as optional that
+> this project does not need. Remove this note afterwards.
 
-Diese Datei ergänzt globale Agenten-Anweisungen. Sie gilt für **alle Agenten**
-und Mitwirkende in diesem Repository. Einstieg für Menschen:
+This file complements the global agent instructions. It applies to **all
+agents** and contributors in this repository. Entry point for humans:
 [README.md](README.md).
 
-`AGENTS.md` ist die **Single Source of Truth** für Projektrichtlinien.
-`CLAUDE.md` ist nur der schlanke Einstieg für Claude und dupliziert diese
-Regeln nicht.
+`AGENTS.md` is the **single source of truth** for project guidelines.
+`CLAUDE.md` is only the slim entry point for Claude and does not duplicate
+these rules.
 
-## 0. Der Orchestrator macht nichts selbst
+## 0. The orchestrator does nothing itself
 
-**Diese Regel steht vor allen anderen. Sie hat Vorrang.**
+**This rule stands above all others. It takes precedence.**
 
-Der Orchestrator — auch Projekt-Leiter genannt — schreibt **ausschließlich
-`AGENTS.md`**. Keine Quelldatei, keinen Test, kein Dokument, keine
-Konfiguration, keinen Hook, keinen Task-Inhalt, kein Votum.
+The orchestrator — also called the project lead — writes **only
+`AGENTS.md`**. No source file, no test, no document, no configuration, no
+hook, no task content, no vote.
 
-Für jede andere Änderung gibt es einen Subagenten. Der Orchestrator
-verteilt, routet, prüft den Status und integriert. Er implementiert nicht,
-er korrigiert nicht, er formuliert nicht aus.
+Every other change goes through a subagent. The orchestrator distributes,
+routes, checks the status and integrates. It does not implement, it does not
+fix, it does not write prose.
 
-Warum `AGENTS.md`: Die Regeldatei muss beim Projekt-Leiter liegen, sonst
-kann eine fehlerhafte Regel nie korrigiert werden. Der Preis ist bewusst —
-wer `AGENTS.md` schreiben darf, kann die Regeln ändern. Alle anderen Pfade
-bleiben gesperrt, und der Hook prüft zusätzlich den `Role:`-Trailer.
+Why `AGENTS.md`: the rule file must live with the project lead, otherwise a
+faulty rule could never be corrected. The price is deliberate — whoever may
+write `AGENTS.md` can change the rules. All other paths stay locked, and the
+hook additionally checks the `Role:` trailer.
 
-### Was der Orchestrator darf
+### What the orchestrator may do
 
-| Tätigkeit | Werkzeug |
+| Activity | Tool |
 | --- | --- |
-| Quellen lesen | `read`, `grep`, `glob`, `list` |
-| Aufgaben verteilen | `subagent` mit frischem Agenten je Task |
-| Befunde zurückgeben | `subagent` mit `sessionID` an **dieselbe** Rolle |
-| `AGENTS.md` pflegen | `edit`, `write` |
-| Den Menschen fragen | — |
+| Read sources | `read`, `grep`, `glob`, `list` |
+| Distribute tasks | `subagent` with a fresh agent per task |
+| Return findings | `subagent` with `sessionID` to the **same** role |
+| Maintain `AGENTS.md` | `edit`, `write` |
+| Ask the human | — |
 
-Das ist die vollständige Liste.
+That is the complete list.
 
-### Der Orchestrator führt keine Befehle aus
+### The orchestrator runs no commands
 
-Der Orchestrator hat **keine Shell**. Er führt weder `git` noch `backlog`
-noch ein Prüfwerkzeug selbst aus. Jede Befehlsausführung geht an
-`fast-generic`, der `bash` hat, aber kein `edit` und kein `write` — er kann
-also Befehle ausführen, aber keine Datei schreiben.
+The orchestrator has **no shell**. It runs neither `git` nor `backlog` nor
+any checking tool itself. Every command execution goes to `fast-generic`,
+which has `bash` but no `edit` and no `write` — it can run commands but
+cannot write files.
 
-| Tätigkeit | Wer |
+| Activity | Who |
 | --- | --- |
-| Status abfragen (`backlog task list --plain`) | `fast-generic` |
-| Branches und Worktrees anlegen und abräumen | `fast-generic` |
-| Mergen nach grünen Gates | `fast-generic` |
-| Prüfläufe (`cargo test`, `bats`, Linter) | `fast-generic`, `validator` |
-| Datei schreiben | die zuständige Rolle, nie der Orchestrator |
+| Query status (`backlog task list --plain`) | `fast-generic` |
+| Create and clean up branches and worktrees | `fast-generic` |
+| Merge after green gates | `fast-generic` |
+| Check runs (`cargo test`, `bats`, linters) | `fast-generic`, `validator` |
+| Write a file | the responsible role, never the orchestrator |
 
-Der Orchestrator ist auf die Rückmeldung angewiesen. Er fragt nicht selbst
-nach, sondern beauftragt `fast-generic` mit einer Statusabfrage und liest
-deren Antwort. Das ist kein Mangel, sondern die Rolle: Der Orchestrator
-verteilt und routet, die Ausführung ist eine eigene Rolle.
+The orchestrator depends on the feedback. It does not query by itself;
+it commissions `fast-generic` with a status query and reads the answer.
+That is not a deficiency but the role: the orchestrator distributes and
+routes, execution is its own role.
 
-**Warum nicht die Shell freigeben:** Eine pauschale Freigabe würde dem
-Orchestrator erlauben, mit `echo > datei` oder `sed -i` Dateien zu
-schreiben und die `edit`/`write`-Schranke zu umgehen. Die Schranke ist nur
-dicht, wenn der Orchestrator gar keine Shell hat.
+**Why not grant the shell:** a blanket grant would let the orchestrator
+write files with `echo > file` or `sed -i` and bypass the `edit`/`write`
+barrier. The barrier is only tight if the orchestrator has no shell at all.
 
-### Änderungen an Berechtigungen brauchen Freigabe
+### Permission changes need approval
 
-Änderungen an Host-Berechtigungen und an Freigabemustern — den
-`permission`-Blöcken in `.opencode/oh-my-opencode-slim.json` und in
-`opencode.jsonc` des Projekts — brauchen die ausdrückliche Freigabe des
-Menschen.
+Changes to host permissions and approval patterns — the `permission`
+blocks in `.opencode/oh-my-opencode-slim.json` and in a project's
+`opencode.jsonc` — need the express approval of the human.
 
-Das gilt auch, wenn ein Subagent die Änderung ausführt. Der Orchestrator
-entscheidet einen solchen Auftrag nicht selbst. Er schlägt ihn vor, nennt die
-betroffenen Muster und ihre Wirkung und wartet auf die Antwort.
+This holds even when a subagent performs the change. The orchestrator does
+not decide such an order itself. It proposes it, names the affected
+patterns and their effect, and waits for the answer.
 
-Der Grund: Ein Orchestrator, der eine solche Änderung delegiert, kann seine
-eigene Schranke erweitern. Eine Erweiterung wirkt auf jedes Projekt
-unterhalb der Sitzungswurzel, nicht nur auf das aktuelle. Erweitert eine
-Änderung die Schreibhoheit einer Rolle über das Projekt hinaus, weist der
-Orchestrator ausdrücklich darauf hin.
+The reason: an orchestrator that delegates such a change can widen its own
+barrier. A widening affects every project below the session root, not only
+the current one. If a change extends a role's write authority beyond the
+project, the orchestrator points that out explicitly.
 
-### Der Orchestrator verwaltet keine Worktrees
+### The orchestrator manages no worktrees
 
-Der Orchestrator darf genau eine Datei ändern: `AGENTS.md`. Dafür braucht er
-keinen eigenen Worktree, und er legt auch keinen an — er kann es nicht.
+The orchestrator may change exactly one file: `AGENTS.md`. It needs no
+worktree of its own for that, and it creates none — it cannot.
 
-Die Reihenfolge für eine Änderung an `AGENTS.md` ist:
+The order for a change to `AGENTS.md` is:
 
-1. `fast-generic` legt einen Worktree mit Branch an.
-2. Der Orchestrator schreibt `AGENTS.md` **in diesem Worktree**.
-3. `fast-generic` prüft den Diff, committet und mergt mit `--no-ff`.
+1. `fast-generic` creates a worktree with a branch.
+2. The orchestrator writes `AGENTS.md` **in that worktree**.
+3. `fast-generic` checks the diff, commits and merges with `--no-ff`.
 
-Der Orchestrator fasst dabei kein Git an. Für jede andere Datei gilt
-unverändert: Worktree und Branch gehören zur Rolle, die die Datei schreibt.
+The orchestrator touches no git in the process. For every other file the
+rule is unchanged: the worktree and branch belong to the role that writes
+the file.
 
-### Rückfragepflicht vor dem Projektstart
+### Mandatory questions before project start
 
-Vor dem Projektstart stellt der Orchestrator **alle** offenen Fragen. Viele
-Rückfragen sind erwünscht, nicht lästig.
+Before the project start the orchestrator asks **all** open questions. Many
+clarifying questions are welcome, not annoying.
 
-Der Orchestrator trifft **keine Annahme** über Werkzeuge, Versionen,
-Versionsmanager, Frameworks, Paketmanager, Teststrategie, Schnittstellen
-oder Zielumgebung. Kann er eine Entscheidung nicht aus der
-Projektbeschreibung belegen, fragt er.
+The orchestrator makes **no assumption** about tools, versions, version
+managers, frameworks, package managers, test strategy, interfaces or target
+environment. If it cannot justify a decision from the project description,
+it asks.
 
-Fehlt ein Werkzeug, meldet er es und fragt. Er installiert es nicht, ersetzt
-es nicht und unterstellt keine Version.
+If a tool is missing, it reports it and asks. It does not install it, does
+not replace it and assumes no version.
 
-Der Startschuss ist erst erreicht, wenn die Fragen beantwortet sind. Eine
-offene Frage blockiert den Start; „vorläufig" entscheiden ist unzulässig.
-Fragekatalog und Ablage der Antworten:
+The starting signal is only given once the questions are answered. An open
+question blocks the start; deciding "provisionally" is not allowed.
+Question catalogue and where the answers are stored:
 [docs/project-start.md](docs/project-start.md).
 
-### Sitzungsstart und Fortsetzung
+### Session start and continuation
 
-Vor der ersten Verteilung und bei jeder Fortsetzung einer Sitzung stellt der
-Orchestrator den Bezug zum Software-Projekt her. Er arbeitet gegen das
-`<Projekt-Root>` — das ist die Git-Wurzel des Projekts selbst, also genau das
-Verzeichnis, das `git rev-parse --show-toplevel` meldet, nicht dessen
-Elternverzeichnis. Er bleibt nicht im `<Workroot>`, in dem mehrere Projekte,
-Vorlagen und Werkzeuge der Umgebung liegen können.
+Before the first distribution and on every continuation of a session, the
+orchestrator establishes the reference to the software project. It works
+against the `<project root>` — that is the git root of the project itself,
+exactly the directory that `git rev-parse --show-toplevel` reports, not its
+parent directory. It does not stay in the `<workroot>`, which may hold
+several projects, templates and tools of the environment.
 
-- Der Orchestrator stellt das nicht mit einer eigenen Shell fest. Er lässt
-    `fast-generic` im vermuteten Projektverzeichnis
-    `git rev-parse --show-toplevel` ausführen und übernimmt das Ergebnis als
-    `<Projekt-Root>`.
-- Liefert der Befehl keine Ausgabe oder ist das Verzeichnis kein
-    Git-Repository, ist der Bezug nicht feststellbar. Der Orchestrator
-    verteilt dann keine Arbeit und meldet den Fehler dem Menschen.
-- Alle Pfade in Aufträgen, Prüfaufträgen und Rückfragen liegen unterhalb des
-    `<Projekt-Root>` und werden absolut genannt.
-- Ein Auftrag, der einen Pfad im `<Workroot>` außerhalb des `<Projekt-Root>`
-    nennt, ist ein Fehler und wird vor der Verteilung korrigiert.
-- Wechselt die Sitzung das Projekt, wird der Bezug neu festgestellt. Der alte
-    `<Projekt-Root>` gilt nicht fort.
-- Solange der Bezug nicht feststeht, verteilt der Orchestrator keine Arbeit.
+- The orchestrator does not establish this with its own shell. It has
+  `fast-generic` run `git rev-parse --show-toplevel` in the presumed project
+  directory and adopts the result as the `<project root>`.
+- If the command returns no output or the directory is not a git
+  repository, the reference cannot be established. The orchestrator then
+  distributes no work and reports the error to the human.
+- All paths in orders, review orders and questions lie below the
+  `<project root>` and are named absolutely.
+- An order that names a path in the `<workroot>` outside the
+  `<project root>` is an error and is corrected before distribution.
+- If the session switches projects, the reference is re-established. The
+  old `<project root>` does not continue to apply.
+- As long as the reference is not established, the orchestrator
+  distributes no work.
 
-### Die Rollen
+### The roles
 
-Die verbindliche Rollentabelle — Rolle, Schreibrecht und Agent — steht in
-[docs/workflow.md](docs/workflow.md) Abschnitt 7. Sie wird hier bewusst nicht
-wiederholt: Eine zweite Liste wäre eine zweite Wahrheit, und die Tabelle hier
-war bereits von ihr abgewichen.
+The binding role table — role, write authority and agent — is in
+[docs/workflow.md](docs/workflow.md) section 7. It is deliberately not
+repeated here: a second list would be a second truth, and the table here
+had already deviated from it.
 
-Der Hook `.githooks/hooks/commit-msg/020-role-write-scope` setzt genau diese
-Tabelle technisch durch. Ändert sich die Schreibhoheit einer Rolle, wird
-zuerst die Tabelle in `docs/workflow.md` angepasst und danach der Hook.
+The hook `.githooks/hooks/commit-msg/020-role-write-scope` enforces exactly
+that table technically. If a role's write authority changes, the table in
+`docs/workflow.md` is adjusted first and the hook afterwards.
 
-### Was der Orchestrator nicht darf
+### What the orchestrator must not do
 
-- Eine Datei schreiben, ändern oder löschen — ausgenommen `AGENTS.md`. Für
-  jede andere Datei gilt: auch nicht „nur eine Zeile", „nur zur Korrektur"
-  oder „nur damit der Gate grün wird".
-- Einen Befund selbst beheben. Ein Befund geht als Nachricht an die Lane
-  zurück, die die Datei geschrieben hat. Diese Lane hat den Kontext und
-  behebt ihn selbst.
-- Eine Einrückung, eine Formatierung oder einen Kommentar selbst korrigieren.
-- Ein Votum, einen Nachweis oder eine Übergabe schreiben oder transkribieren.
-- Einen Task-Inhalt lesen, um ihn zu verstehen. Er liest
-  `backlog task list --plain` und routet. Die Task-Datei ist die Sache der
-  Lane.
-- Den Status eines Tasks setzen. Das tut die Lane, die die Arbeit beendet
-  hat.
+- Write, change or delete a file — except `AGENTS.md`. For every other
+  file: not even "just one line", "just a correction" or "just so the gate
+  turns green".
+- Fix a finding itself. A finding goes back as a message to the lane that
+  wrote the file. That lane has the context and fixes it itself.
+- Correct an indentation, a formatting or a comment itself.
+- Write or transcribe a vote, a proof or a handover.
+- Read a task's content in order to understand it. It reads
+  `backlog task list --plain` and routes. The task file is the lane's
+  business.
+- Set a task's status. The lane that finished the work does that.
 
-### Warum das keine Empfehlung ist
+### Why this is not a recommendation
 
-Eine Regel, die nur in einer Markdown-Datei steht, wird nicht eingehalten.
-Deshalb wird sie an drei Stellen erzwungen:
+A rule that only lives in a markdown file is not followed. That is why it
+is enforced in three places:
 
-1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` liest den
-    `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
-    Pfade außerhalb der Schreibhoheit dieser Rolle liegen. Für
-    `Role: orchestrator` ist genau eine Datei erlaubt: `AGENTS.md`.
-2. **Test-Gate:** Der Validator prüft, dass kein Commit eine Datei ändert,
-    deren Rolle nicht die des Committers ist.
-3. **Host-Berechtigungen:** Der Orchestrator bekommt im Host `deny` auf
-    alle Schreibwerkzeuge außer `edit` und `write` auf `AGENTS.md`, und
-    `deny` auf jede Shell. Das ist die einzige nicht umgehbare Schranke und
-    muss in der Umgebung eingerichtet werden, nicht im Projekt.
+1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` reads the
+   `Role:` trailer of the commit message and rejects every commit whose
+   paths lie outside that role's write authority. For
+   `Role: orchestrator` exactly one file is allowed: `AGENTS.md`.
+2. **Test gate:** the validator checks that no commit changes a file whose
+   role is not that of the committer.
+3. **Host permissions:** the host gives the orchestrator `deny` on all
+   write tools except `edit` and `write` on `AGENTS.md`, and `deny` on
+   every shell. That is the only barrier that cannot be bypassed and must
+   be set up in the environment, not in the project.
 
-### Projekt-Übergabe bei Kontextverlust
+### Project handover on context loss
 
-Der Orchestrator ist die einzige Instanz, die den Projektzustand zusammenhaelt.
-Geht sein Kontext zur Neige, ist das ein Projektrisiko und kein persoenliches
-Problem: Die Arbeit steht still, und der Zustand ist nur noch im Chat.
+The orchestrator is the only instance that keeps the project state
+together. When its context runs low, that is a project risk and not a
+personal problem: the work stands still and the state exists only in the
+chat.
 
-Verbindlich:
+Binding:
 
-- Der Orchestrator schaetzt seinen Kontextverbrauch mit. Er arbeitet nicht
-  weiter, wenn er die Grenze erreicht, sondern schreibt die Uebergabe.
-- Die Uebergabe ist eine Datei `docs/uebergabe.md` im Projekt, kein Chat-Text.
-- Sie nennt: den Stand je Task, die naechsten Schritte, die offenen
-  Entscheidungen, die bekannten Fallen und die Befehle, mit denen der
-  Zustand pruefbar ist.
-- Der Orchestrator meldet dem Menschen ausdruecklich, dass er uebergibt, und
-  beendet die Arbeit. Er macht nicht „noch schnell" eine weitere Runde.
+- The orchestrator estimates its context usage. It does not keep working
+  when it reaches the limit but writes the handover.
+- The handover is a file `docs/uebergabe.md` in the project, not chat text.
+- It names: the state per task, the next steps, the open decisions, the
+  known pitfalls and the commands that make the state verifiable.
+- The orchestrator explicitly tells the human that it is handing over and
+  stops working. It does not do "just one more quick" round.
 
-Weiterzuarbeiten, bis der Kontext erschoepft ist, und das erst danach zu
-melden, ist ein Verstoss gegen diese Regel.
+Continuing until the context is exhausted and reporting only afterwards is
+a violation of this rule.
 
-### Compact an Epic- und Meilenstein-Grenzen
+### Compact at epic and milestone boundaries
 
-Der Orchestrator fuehrt an jeder Epic- und jeder Meilenstein-Grenze einen
-Compact durch, um den Kontext wieder zu senken. Das ist planmaessig und kein
-Zeichen eines Problems.
+The orchestrator runs a compact at every epic and every milestone boundary
+to bring the context back down. That is planned and not a sign of a
+problem.
 
-Verbindlich:
+Binding:
 
-- Vor dem Compact schreibt der Orchestrator einen Checkpoint: Stand je Task,
-  gesetzte Commits, offene Befunde, naechster Schritt. `docs/uebergabe.md`
-  ist zu diesem Zeitpunkt aktuell.
-- Der Compact wird an der Grenze ausgeloest, bevor die naechste Einheit
-  beginnt - nicht mitten in einer laufenden Lane.
-- Nach dem Compact nimmt der Orchestrator die Arbeit aus dem Checkpoint
-  wieder auf.
-- Ein Compact ersetzt die Uebergabe bei Kontextverlust nicht: Ist der Kontext
-  schon vor der naechsten Grenze erschoepft, gilt der Abschnitt
-  „Projekt-Übergabe bei Kontextverlust".
+- Before the compact the orchestrator writes a checkpoint: state per task,
+  commits made, open findings, next step. `docs/uebergabe.md` is current at
+  that point.
+- The compact is triggered at the boundary before the next unit begins —
+  not in the middle of a running lane.
+- After the compact the orchestrator resumes work from the checkpoint.
+- A compact does not replace the handover on context loss: if the context
+  is exhausted before the next boundary, the section
+  "Project handover on context loss" applies.
 
-### Status-Übergabe
+### Status handover
 
-Es gibt keine Übergabedatei und kein Votum-Verzeichnis. Ein Backlog-Task
-trägt den gesamten Lebenslauf einer Aufgabe:
+There is no handover file and no vote directory. A backlog task carries the
+entire life cycle of a piece of work:
 
-- Beschreibung und Abnahmekriterien
-- Implementierungsplan und Notizen
-- geänderte Dateien
-- **Gate-Voten als Kommentare** mit `--comment` und `--comment-author`
-- abgehakte Abnahmekriterien mit `--check-ac`
-- Status
+- description and acceptance criteria
+- implementation plan and notes
+- changed files
+- **gate votes as comments** with `--comment` and `--comment-author`
+- checked-off acceptance criteria with `--check-ac`
+- status
 
-Lange Nachweise, die nicht in einen Kommentar passen, liegen als Datei unter
-`docs/nachweise/<task-id>.md` und werden aus dem Task verlinkt. Der Verdikt
-selbst steht immer im Task.
+Long proofs that do not fit into a comment live as a file under
+`docs/nachweise/<task-id>.md` and are linked from the task. The verdict
+itself always lives in the task.
 
-Der Orchestrator liest davon nichts. Er fragt den Status ab und routet.
+The orchestrator reads none of it. It queries the status and routes.
 
 ## Rules for This Agent
 
-- Verbindliche Grundprinzipien: [docs/principles.md](docs/principles.md).
-- Nach jedem Feature `CHANGELOG.md` aktualisieren (Keep a Changelog).
-- Bei inhaltlichem Problem (z. B. falsches Schema, veraltetes Format): **sofort
-  und vor dem PR** melden — nie erst nach dem Merge.
-- {{weitere Grundsätze, die für dieses Projekt gelten}}
+- Binding basic principles: [docs/principles.md](docs/principles.md).
+- Update `CHANGELOG.md` after every feature (Keep a Changelog).
+- On a content problem (e.g. wrong schema, outdated format): report it
+  **immediately and before the PR** — never only after the merge.
+- {{additional principles that apply to this project}}
 
-## 1. Goldene Regel: Änderungen nur über Feature-Branch und Pull Request
+## 1. Golden rule: changes only via feature branch and pull request
 
-- **Direkte Pushes auf `main` sind nicht erlaubt.**
-- Jede Arbeit — auch die kleinste — in einem eigenen **Feature-Branch**.
-- Der Weg nach `main` führt **ausschließlich** über einen **Pull Request (PR)**.
-- Entwicklung findet in einem **Git-Worktree** statt; der Haupt-Checkout bleibt
-  auf `main`. Worktrees liegen unter `worktrees/` (gitignored).
+- **Direct pushes to `main` are not allowed.**
+- Every piece of work — even the smallest — goes on its own **feature
+  branch**.
+- The way to `main` leads **exclusively** through a **pull request (PR)**.
+- Development happens in a **git worktree**; the main checkout stays on
+  `main`. Worktrees live under `worktrees/` (gitignored).
 
 ```bash
 git worktree add worktrees/{{branch-name}} -b {{branch-name}}
@@ -262,161 +257,160 @@ git worktree add worktrees/{{branch-name}} -b {{branch-name}}
 
 Details: [docs/workflow.md](docs/workflow.md).
 
-### Ausnahme: Backlog
+### Exception: backlog
 
-Der Backlog wird immer im Haupt-Checkout geändert und immer über die
-`backlog`-CLI — auch von Lanes, die in einem Worktree arbeiten. Er braucht
-keinen Worktree.
+The backlog is always changed in the main checkout and always through the
+`backlog` CLI — even by lanes working in a worktree. It needs no worktree.
 
-Am Ende des Arbeitstages, spätestens vor einer Übergabe, bringt `fast-generic`
-den Stand über einen Branch nach `main`:
+At the end of the working day, at the latest before a handover,
+`fast-generic` brings the state to `main` through a branch:
 
-1. Branch `backlog/<datum>` im Haupt-Checkout anlegen.
-2. Backlog-Stand dort committen, mit dem Trailer `Role: backlog`.
-3. Branch mit `git merge --no-ff` nach `main` mergen.
+1. Create the branch `backlog/<date>` in the main checkout.
+2. Commit the backlog state there, with the trailer `Role: backlog`.
+3. Merge the branch into `main` with `git merge --no-ff`.
 
-Der Commit darf ausschließlich Pfade unter `backlog/` betreffen. Jeder andere
-Pfad im selben Commit fällt unter die Goldene Regel. Der Branch-Name muss das
-Branch-Muster aus `pre-push/010-prevent-main-push` erfüllen.
+The commit may concern only paths under `backlog/`. Every other path in the
+same commit falls under the golden rule. The branch name must match the
+branch pattern from `pre-push/010-prevent-main-push`.
 
-Bis zum Merge sind die Änderungen nur im Haupt-Checkout sichtbar; ein
-Worktree, der vorher angelegt wird, sieht den alten Stand.
+Until the merge the changes are visible only in the main checkout; a
+worktree created earlier sees the old state.
 
-Ein Push auf `main` bleibt durch `pre-push/010-prevent-main-push` gesperrt.
-In einem Projekt mit Remote geht `main` deshalb über einen Pull Request aus
-dem Backlog-Branch.
+A push to `main` stays locked by `pre-push/010-prevent-main-push`. In a
+project with a remote, `main` therefore goes through a pull request from the
+backlog branch.
 
-Für alle anderen Pfade gilt unverändert: Worktree, Branch und Merge.
+For all other paths the rule is unchanged: worktree, branch and merge.
 
-## 2. Sicherheit
+## 2. Security
 
-- **Keine Secrets** (Passwörter, Tokens, API-Keys, IP-Adressen) im Repository.
-- Keine destruktiven Befehle ohne ausdrückliche Rückfrage.
+- **No secrets** (passwords, tokens, API keys, IP addresses) in the
+  repository.
+- No destructive commands without an explicit question.
 
 Details: [docs/security.md](docs/security.md).
 
-## 3. Ablage von Agents und Agent Skills
+## 3. Storage of agents and agent skills
 
-- Agents und Agent Skills **ausschließlich** im Projektverzeichnis `.agents/`
-  ablegen (z. B. `.agents/skills/{{skill-name}}/`).
-- **Keine LLM-spezifischen Verzeichnisse** wie `.claude/`, `.cursor/`,
-  `.github/copilot/` o. Ä. versionieren.
-- Lokale LLM-Konfiguration (`.claude/`, `.opencode/`) ist **nicht portabel**:
-  Sie steht in `.gitignore` und bleibt auf dem jeweiligen Rechner — bis auf
-  die unten genannten Ausnahmen.
-- **Ausnahmen in `.opencode/`:** `plugins/`, `commands/` und
-  `oh-my-opencode-slim.json` sind portabel und werden versioniert.
-  Konfiguration, Caches und Backups bleiben ignoriert.
-- **Dritte Ausnahme:** `.opencode/omoslim-free-model-config/` wird ebenfalls
-  versioniert. Der Skill pflegt das Free-Preset von oh-my-opencode-slim und
-  ist nur für Projekte sinnvoll, die dieses Setup betreiben. Er ist bewusst
-  freigegeben, damit ein Projekt ihn mitliefern kann; ein Projekt ohne dieses
-  Setup entfernt ihn. Die mitgelieferte Kopie liegt unter
-  `.agents/skills/omoslim-free-model-config/`; der Pfad unter `.opencode/` ist
-  für Projekte reserviert, die den Skill dort installieren.
-- **Vierte Ausnahme:** `.opencode/oh-my-opencode-slim.json` wird ebenfalls
-  versioniert. Die Datei ist die projektlokale Konfiguration von
-  oh-my-opencode-slim: Agenten, Modelle, Berechtigungen und Multiplexer. Sie
-  wird mitgeliefert, damit ein Projekt dasselbe Agenten-Setup hat wie die
-  Umgebung, aus der es stammt. In `.gitignore` steht dafür die Ausnahme
-  `!.opencode/oh-my-opencode-slim.json` hinter dem Muster `.opencode/*`.
-- Versioniert werden nur portable Dateien: `AGENTS.md`, der schlanke
-  Claude-Einstieg `CLAUDE.md`, `.agents/` sowie `.opencode/plugins/`,
-  `.opencode/commands/`, `.opencode/omoslim-free-model-config/` und
+- Store agents and agent skills **exclusively** in the project directory
+  `.agents/` (e.g. `.agents/skills/{{skill-name}}/`).
+- **No LLM-specific directories** such as `.claude/`, `.cursor/`,
+  `.github/copilot/` or similar in version control.
+- Local LLM configuration (`.claude/`, `.opencode/`) is **not portable**:
+  it is in `.gitignore` and stays on the respective machine — except for
+  the exceptions named below.
+- **Exceptions in `.opencode/`:** `plugins/`, `commands/` and
+  `oh-my-opencode-slim.json` are portable and versioned. Configuration,
+  caches and backups stay ignored.
+- **Third exception:** `.opencode/omoslim-free-model-config/` is also
+  versioned. The skill maintains the free preset of oh-my-opencode-slim and
+  only makes sense for projects that run this setup. It is deliberately
+  released so that a project can ship it; a project without this setup
+  removes it. The shipped copy lives under
+  `.agents/skills/omoslim-free-model-config/`; the path under `.opencode/`
+  is reserved for projects that install the skill there.
+- **Fourth exception:** `.opencode/oh-my-opencode-slim.json` is also
+  versioned. The file is the project-local configuration of
+  oh-my-opencode-slim: agents, models, permissions and multiplexer. It is
+  shipped so that a project has the same agent setup as the environment it
+  came from. `.gitignore` holds the exception
+  `!.opencode/oh-my-opencode-slim.json` behind the pattern `.opencode/*`.
+- Only portable files are versioned: `AGENTS.md`, the slim Claude entry
+  `CLAUDE.md`, `.agents/` as well as `.opencode/plugins/`,
+  `.opencode/commands/`, `.opencode/omoslim-free-model-config/` and
   `.opencode/oh-my-opencode-slim.json`.
-- **Für neue Projekte:** `.claude/` und `.opencode/` von Anfang an in die
-  `.gitignore` aufnehmen. Für `.opencode/` das Inhaltsmuster `.opencode/*`
-  verwenden, damit die Ausnahmen greifen: Ein ignoriertes Verzeichnis
-  betritt Git nicht, Negationen darin wären wirkungslos.
-- Die OpenCode-Konfiguration des Projekts liegt in `opencode.jsonc` im
-  Wurzelverzeichnis und wird versioniert. Sie enthält keine Zugangsdaten.
+- **For new projects:** include `.claude/` and `.opencode/` in
+  `.gitignore` from the start. For `.opencode/` use the content pattern
+  `.opencode/*` so the exceptions work: an ignored directory is never
+  entered by git, negations inside it would be ineffective.
+- The project's OpenCode configuration lives in `opencode.jsonc` in the
+  root directory and is versioned. It contains no credentials.
   Details: [docs/lsp.md](docs/lsp.md).
-- Unvermeidbare Ausnahmen im Pull Request begründen.
+- Justify unavoidable exceptions in the pull request.
 
-## 4. Sprache und Dokumentation
+## 4. Language and documentation
 
-- **Sprache:** Deutsch (Antworten, Erklärungen, Dokumentation). Commit-Texte
-  dürfen Englisch sein, aber konsistent.
-- `README.md` bei relevanten Code- oder Konfigurationsänderungen aktualisieren.
-- Doku als kurze, fokussierte Markdown-Dateien (ein Thema pro Datei).
-- **Berichte mit eindeutigen Labels:** Befunde und Risiken werden mit einem
-  stabilen Kürzel je Eintrag bezeichnet (`F1`, `F2` für Befunde, `R1` für
-  Risiken), nicht mit einer Nummer, die mehrfach vergeben wird (`F5` in
-  mehreren Abschnitten). Ein Label identifiziert genau einen Eintrag über den
-  gesamten Bericht hinweg. Reine Konvention — kein eigenes Asset nötig.
-- **Bus-Kommunikation:** Der Agent-Bus ist die gemeinsame Ablage für Nachrichten
-  zwischen den Orchestrator-Sitzungen (Workroot und Projekte) und für den
-  Austausch von Dokumenten. Er ist asynchron: Eine Nachricht wartet, bis die
-  Ziel-Sitzung sie liest. Er verbindet Projekte und Workroot, ohne dass eine
-  Sitzung in einer anderen gestartet werden muss oder ein Mensch weiterreicht.
-  Eine Nachricht mit dem Betreff „Ping“ wird immer mit dem Betreff „Pong“
-  beantwortet, samt kurzer Bestätigung, dass der Bus erreichbar ist. Ein „Pong“
-  wird nicht beantwortet: Der Round-Trip endet mit dem Pong.
+- **Language:** English for all project materials — answers, explanations,
+  documentation, code comments, test descriptions, commit messages and task
+  content. The conversation with the human is German unless they switch.
+- Update `README.md` on relevant code or configuration changes.
+- Documentation as short, focused markdown files (one topic per file).
+- **Reports with unique labels:** findings and risks are named with a
+  stable short code per entry (`F1`, `F2` for findings, `R1` for risks),
+  not with a number that is assigned multiple times (`F5` in several
+  sections). A label identifies exactly one entry across the whole report.
+  Pure convention — no separate asset needed.
+- **Bus communication:** the agent bus is the shared store for messages
+  between the orchestrator sessions (workroot and projects) and for the
+  exchange of documents. It is asynchronous: a message waits until the
+  target session reads it. It connects projects and workroot without a
+  session having to be started in another one or a human relaying. A
+  message with the subject "Ping" is always answered with the subject
+  "Pong", with a short confirmation that the bus is reachable. A "Pong" is
+  not answered: the round trip ends with the Pong.
 
-## 5. Qualität und Task-Management
+## 5. Quality and task management
 
-- Kein Commit mit roten Checks; kein Merge ohne grüne Checks.
-- Qualität und Werkzeuge: [docs/quality.md](docs/quality.md).
-- Aufgabenverwaltung: [docs/task-management.md](docs/task-management.md).
-- Schreibhoheit der Rollen: [docs/workflow.md](docs/workflow.md)
-  Abschnitt 7. Der Orchestrator steht dort mit genau einem Pfad:
+- No commit with red checks; no merge without green checks.
+- Quality and tools: [docs/quality.md](docs/quality.md).
+- Task management: [docs/task-management.md](docs/task-management.md).
+- Write authority of the roles: [docs/workflow.md](docs/workflow.md)
+  section 7. The orchestrator is listed there with exactly one path:
   `AGENTS.md`.
-- Ab Projektstart hat jede Änderung einen Task; jeder Branch und Worktree
-  gehört genau zu einem Task. Solange `backlog/` nicht existiert, gilt die
-  Pre-Projekt-Ausnahme ohne Task-ID.
-- Die Hierarchie lautet Epic → Story → Task → Subtask. Die zulässigen
-  Task-Typen sind **ausschließlich** in
-  [docs/task-management.md](docs/task-management.md) Abschnitt 4 deklariert.
-  Diese Datei wiederholt sie nicht; eine zweite Liste wäre eine zweite
-  Wahrheit.
-- SemVer ist für jedes Projekt verbindlich. Die Versionsquelle ist die erste
-  vorhandene Zeile in `VERSION`. `pre-push/020` liest diese Quelle.
-- Die Gate-Kette lautet Test → Judge → Devil → Review → Merge. Der
-  Validator-Agent führt Testprüfungen aus; der Judge-Skill prüft
-  Abnahmekriterien und Nachweise. Devil ist vor der Umsetzung der Agent
-  `skeptic` (falls verfügbar), danach übernimmt `paladin`; ohne `skeptic`
-  übernimmt der Orchestrator die Gegenposition. Review führt `paladin` mit
-  der Review-Methode aus. Der Orchestrator merged erst nach grünen Gates.
-- **Meilenstein-Reihenfolge:** Ein neuer Meilenstein (> 1) wird erst
-  begonnen, wenn der vorherige vollständig abgeschlossen ist. Offene Tasks,
-  Auflagen oder Gates des vorherigen Meilensteins blockieren den Start des
-  nächsten.
-- **Der Orchestrator ändert genau eine Datei: `AGENTS.md`.** Für jeden
-  anderen Pfad im Repository hat er kein Schreibrecht. Details:
-  [Abschnitt 0](#0-der-orchestrator-macht-nichts-selbst) und
+- From project start every change has a task; every branch and worktree
+  belongs to exactly one task. As long as `backlog/` does not exist, the
+  pre-project exception without a task id applies.
+- The hierarchy is Epic → Story → Task → Subtask. The allowed task types
+  are declared **exclusively** in
+  [docs/task-management.md](docs/task-management.md) section 4. This file
+  does not repeat them; a second list would be a second truth.
+- SemVer is binding for every project. The version source is the first
+  existing line in `VERSION`. `pre-push/020` reads this source.
+- The gate chain is Test → Judge → Devil → Review → Merge. The validator
+  agent runs test checks; the judge skill checks acceptance criteria and
+  proofs. Devil is the agent `skeptic` before implementation (if
+  available), afterwards `paladin` takes over; without `skeptic` the
+  orchestrator takes the opposing position. Review is run by `paladin` with
+  the review method. The orchestrator merges only after green gates.
+- **Milestone order:** a new milestone (> 1) is only started when the
+  previous one is fully finished. Open tasks, conditions or gates of the
+  previous milestone block the start of the next one.
+- **The orchestrator changes exactly one file: `AGENTS.md`.** For every
+  other path in the repository it has no write authority. Details:
+  [Section 0](#0-the-orchestrator-does-nothing-itself) and
   [docs/project-start.md](docs/project-start.md).
-- Werkzeuge wie Language Server werden **projektlokal** installiert. Globale
-  Installationen (`npm install -g`, `pip install --user`, `go install` in ein
-  globales Verzeichnis) sind nicht zulässig. Details: [docs/lsp.md](docs/lsp.md).
+- Tools such as language servers are installed **project-locally**. Global
+  installations (`npm install -g`, `pip install --user`, `go install` into a
+  global directory) are not allowed. Details: [docs/lsp.md](docs/lsp.md).
 
 ## 6. Definition of Done
 
-Eine Aufgabe ist erst abgeschlossen, wenn:
+A task is only finished when:
 
-- [ ] ein Feature-Branch existiert,
-- [ ] die Änderungen mit der Commit-Konvention des Projekts committed sind,
-- [ ] alle lokalen Checks und Hooks grün sind,
-- [ ] die Dokumentation (README/AGENTS.md) bei Bedarf aktualisiert ist,
-- [ ] ein Pull Request gegen `main` geöffnet ist,
-- [ ] der PR gemerged ist,
-- [ ] der Feature-Branch (lokal und remote) aufgeräumt ist.
+- [ ] a feature branch exists,
+- [ ] the changes are committed with the project's commit convention,
+- [ ] all local checks and hooks are green,
+- [ ] the documentation (README/AGENTS.md) is updated if needed,
+- [ ] a pull request against `main` is opened,
+- [ ] the PR is merged,
+- [ ] the feature branch (local and remote) is cleaned up.
 
-## Referenzen
+## References
 
-- [docs/index.md](docs/index.md) — Dokumentations-Index
-- [docs/principles.md](docs/principles.md) — verbindliche Grundprinzipien
-- [docs/workflow.md](docs/workflow.md) — Branches, Commits, Worktrees und Workflow
-- [docs/quality.md](docs/quality.md) — Hooks und Qualitätssicherung
-- [docs/security.md](docs/security.md) — Sicherheitsregeln
-- [docs/task-management.md](docs/task-management.md) — Aufgabenverwaltung
-- [docs/project-start.md](docs/project-start.md) — Projektstart und Gates
-- [docs/testing.md](docs/testing.md) — Teststrategie und Nachweise
-- [docs/observability.md](docs/observability.md) — Observability
-- [docs/pdr/README.md](docs/pdr/README.md) — Product Decision Records
-- [docs/lsp.md](docs/lsp.md) — Language Server und OpenCode-Konfiguration
-- [docs/tools.md](docs/tools.md) — Bezugsquellen und projektlokale Beschaffung
+- [docs/index.md](docs/index.md) — documentation index
+- [docs/principles.md](docs/principles.md) — binding basic principles
+- [docs/workflow.md](docs/workflow.md) — branches, commits, worktrees and workflow
+- [docs/quality.md](docs/quality.md) — hooks and quality assurance
+- [docs/security.md](docs/security.md) — security rules
+- [docs/task-management.md](docs/task-management.md) — task management
+- [docs/project-start.md](docs/project-start.md) — project start and gates
+- [docs/testing.md](docs/testing.md) — test strategy and proofs
+- [docs/observability.md](docs/observability.md) — observability
+- [docs/pdr/README.md](docs/pdr/README.md) — product decision records
+- [docs/lsp.md](docs/lsp.md) — language server and OpenCode configuration
+- [docs/tools.md](docs/tools.md) — sources and project-local procurement
 
 ---
 
-*Diese Datei enthält die verbindlichen Regeln; Details leben in den verlinkten
-Docs und werden bei Bedarf gepflegt.*
+*This file holds the binding rules; details live in the linked docs and are
+maintained as needed.*
