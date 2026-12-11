@@ -7,11 +7,21 @@ import io.github.mcchaos.distributedcalculator.backend.reply.ReplyPublisher;
 import io.github.mcchaos.distributedcalculator.contract.CalculationContract;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
+import io.opentelemetry.context.propagation.TextMapGetter;
+import io.opentelemetry.context.propagation.TextMapPropagator;
+import java.util.Iterator;
+import java.util.Map;
+import javax.xml.namespace.QName;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.ws.context.MessageContext;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
 import org.springframework.ws.server.endpoint.annotation.RequestPayload;
 import org.springframework.ws.soap.SoapHeaderElement;
+import org.springframework.ws.soap.SoapMessage;
 import org.springframework.ws.soap.server.endpoint.annotation.SoapHeader;
 import org.w3c.dom.Element;
 
@@ -26,6 +36,24 @@ import org.w3c.dom.Element;
 public class CalculationEndpoint {
 
     private static final String NAMESPACE = CalculationContract.NAMESPACE;
+
+    private static final String TRACE_PARENT = "traceparent";
+
+    private static final QName TRACE_PARENT_QNAME = new QName(NAMESPACE, TRACE_PARENT);
+
+    private static final TextMapPropagator PROPAGATOR = W3CTraceContextPropagator.getInstance();
+
+    private static final TextMapGetter<Map<String, String>> MAP_GETTER = new TextMapGetter<>() {
+        @Override
+        public Iterable<String> keys(Map<String, String> carrier) {
+            return carrier.keySet();
+        }
+
+        @Override
+        public String get(Map<String, String> carrier, String key) {
+            return carrier == null ? null : carrier.get(key);
+        }
+    };
 
     private final CalculationService calculationService;
     private final CalculationRepository calculationRepository;
@@ -46,11 +74,30 @@ public class CalculationEndpoint {
     public void calculate(
             @RequestPayload Element request,
             @SoapHeader("{" + NAMESPACE + "}" + CalculationContract.CORRELATION_ID_ELEMENT)
-            SoapHeaderElement correlationHeader) {
+            SoapHeaderElement correlationHeader,
+            MessageContext messageContext) {
 
         String correlationId = correlationId(correlationHeader);
-        tagCorrelationId(correlationId);
+        Context parentContext = extractTraceParent(messageContext);
+        Tracer tracer = tracerProvider.getIfAvailable();
+        if (tracer == null) {
+            try (Scope ignored = parentContext.makeCurrent()) {
+                handle(request, correlationId);
+            }
+            return;
+        }
+        try (Scope ignored = parentContext.makeCurrent()) {
+            Span span = tracer.nextSpan().name("calculate").start();
+            try (Tracer.SpanInScope spanInScope = tracer.withSpan(span)) {
+                tagCorrelationId(span, correlationId);
+                handle(request, correlationId);
+            } finally {
+                span.end();
+            }
+        }
+    }
 
+    private void handle(Element request, String correlationId) {
         try {
             CalculationService.Evaluation evaluation = calculationService.evaluate(
                     childText(request, "a"),
@@ -61,6 +108,33 @@ public class CalculationEndpoint {
         } catch (CalculationException error) {
             replyPublisher.publishError(correlationId, error.code());
         }
+    }
+
+    /**
+     * Extracts the W3C {@code traceparent} SOAP header into the current context
+     * so the backend span continues the frontend trace.
+     */
+    private static Context extractTraceParent(MessageContext messageContext) {
+        Context context = Context.current();
+        if (!(messageContext.getRequest() instanceof SoapMessage soapMessage)) {
+            return context;
+        }
+        org.springframework.ws.soap.SoapHeader header = soapMessage.getSoapHeader();
+        if (header == null) {
+            return context;
+        }
+        Iterator<SoapHeaderElement> elements = header.examineAllHeaderElements();
+        while (elements.hasNext()) {
+            SoapHeaderElement element = elements.next();
+            if (TRACE_PARENT_QNAME.equals(element.getName())) {
+                String value = element.getText();
+                if (value != null && !value.isBlank()) {
+                    Map<String, String> carrier = Map.of(TRACE_PARENT, value.trim());
+                    return PROPAGATOR.extract(context, carrier, MAP_GETTER);
+                }
+            }
+        }
+        return context;
     }
 
     private static String correlationId(SoapHeaderElement header) {
@@ -76,17 +150,11 @@ public class CalculationEndpoint {
         return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent();
     }
 
-    private void tagCorrelationId(String correlationId) {
+    private static void tagCorrelationId(Span span, String correlationId) {
         if (correlationId == null) {
             return;
         }
-        Tracer tracer = tracerProvider.getIfAvailable();
-        if (tracer == null) {
-            return;
-        }
-        Span span = tracer.currentSpan();
-        if (span != null) {
-            span.tag("correlationId", correlationId);
-        }
+        span.tag("correlationId", correlationId);
+        span.tag("correlation.id", correlationId);
     }
 }
