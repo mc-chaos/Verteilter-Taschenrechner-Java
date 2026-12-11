@@ -1,0 +1,61 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Language Server aktivieren. OpenCode startet damit die eingebauten
+  // Language Server für die im Projekt erkannten Sprachen und zeigt
+  // Diagnosen in der Oberfläche. Ob Agenten LSP-Daten nutzen können, hängt
+  // vom Berechtigungsschlüssel `lsp` und der Agenten-Konfiguration ab.
+  // Details: docs/lsp.md
+  "lsp": true,
+
+  // Einzelne Server lassen sich überschreiben oder abschalten. "command" ist
+  // Pflicht, "extensions", "env", "initialization" und "disabled" sind
+  // optional. Zum Aktivieren die Zeile "lsp" oben durch diesen Block ersetzen.
+  //
+  // "lsp": {
+  //   "pyright": {
+  //     "command": ["pyright-langserver", "--stdio"],
+  //     "extensions": [".py"]
+  //   },
+  //   "typescript": { "disabled": true }
+  // }
+
+  // Der Orchestrator dieses Projekts darf Git-Befehle ausführen. Dateien
+  // schreibt er weiterhin nur über AGENTS.md; eine Git-Ausführung kann den
+  // Schreibschutz dennoch umgehen (checkout, restore, commit). Die
+  // Schreibhoheit der Rollen setzt deshalb der Rollen-Hook durch, nicht diese
+  // Schranke. Ohne diesen Block fällt das Projekt auf die Grundregel des
+  // Plugins zurück, die jede nicht abgedeckte Aktion erlaubt.
+  "agent": {
+    "orchestrator": {
+      "permission": {
+        "*": "deny",
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "list": "allow",
+        "skill": "allow",
+        "task": "allow",
+        "edit": {
+          "*": "deny",
+          "AGENTS.md": "allow",
+          "**/AGENTS.md": "allow"
+        },
+        "write": {
+          "*": "deny",
+          "AGENTS.md": "allow",
+          "**/AGENTS.md": "allow"
+        },
+        "apply_patch": "deny",
+        "bash": {
+          "*": "deny",
+          "*git *": "allow"
+        },
+        "shell": {
+          "*": "deny",
+          "*git *": "allow"
+        }
+      }
+    }
+  }
+}
