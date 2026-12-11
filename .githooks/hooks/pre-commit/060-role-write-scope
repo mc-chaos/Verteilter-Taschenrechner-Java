@@ -50,7 +50,9 @@ if [ -z "$role" ]; then
 fi
 
 if [ -z "$role" ]; then
-  role="$(git log -1 --format=%B 2>/dev/null | sed -n 's/^[[:space:]]*Role:[[:space:]]*//p' | tail -n 1 || true)"
+  echo "[role-write-scope] FEHLER: Der Commit traegt keinen 'Role:'-Trailer." >&2
+  echo "[role-write-scope]   Der Trailer ist Pflicht; es wird keine Rolle von HEAD geerbt." >&2
+  exit 1
 fi
 
 role="$(printf '%s' "$role" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
@@ -82,20 +84,23 @@ governance)
   role_paths="docs/ README.md CHANGELOG.md .agents/"
   ;;
 smith)
-  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ pyproject.toml uv.lock Cargo.toml Cargo.lock package.json tsconfig.json tests/Cargo.toml"
+  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
   ;;
 prover)
   role_paths="tests/"
   ;;
 warden)
-  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/"
+  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json"
   ;;
 backlog)
   role_paths="backlog/"
   ;;
+judge)
+  role_paths="review/judge/"
+  ;;
 *)
   echo "[role-write-scope] FEHLER: Unbekannte Rolle '$role'." >&2
-  echo "[role-write-scope]   Erlaubt: orchestrator, governance, smith, prover, warden, backlog." >&2
+  echo "[role-write-scope]   Erlaubt: orchestrator, governance, smith, prover, warden, backlog, judge." >&2
   exit 1
   ;;
 esac
@@ -103,7 +108,7 @@ esac
 # Manifest-Dateinamen, die Rolle `prover` nicht unter `tests/` schreiben darf.
 is_manifest() {
   case "$(basename "$1")" in
-  pyproject.toml | uv.lock | Cargo.toml | Cargo.lock | package.json | package-lock.json | pnpm-lock.yaml | tsconfig.json)
+  Cargo.toml | Cargo.lock | package.json | package-lock.json | pnpm-lock.yaml | tsconfig.json | pom.xml)
     return 0
     ;;
   *)
@@ -121,6 +126,12 @@ for file in "${staged[@]}"; do
     */)
       case "$file" in
       "$prefix"*) allowed=1 ;;
+      esac
+      ;;
+    *\**)
+      # shellcheck disable=SC2254
+      case "$file" in
+      $prefix) allowed=1 ;;
       esac
       ;;
     *)
