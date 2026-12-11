@@ -96,6 +96,13 @@
       "source": "BagelHole/DevOps-Security-Agent-Skills",
       "sourceType": "github"
     },
+    "create-spring-boot-java-project": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "83878017e8d4fc745271520f3c52c0985b69034eb1953c9df4e313b4845cd1d7",
+      "skillPath": "skills/create-spring-boot-java-project/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "docker-compose": {
       "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
       "computedHash": "825190e3b81ab70e90ac88c87323f2ca1db3336f35b407913783539801acdb19",
@@ -175,6 +182,34 @@
       "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "java-coding-standards": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "11df0ff4be3c05e6edf33ab47709c525fb884090b424f5c76da4610f15b0f83a",
+      "skillPath": "skills/java-coding-standards/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "java-docs": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "07bb8073c5f22f8bb36f0b1b06bc1b728d91fe192f48458d80d737ddf4b40f8f",
+      "skillPath": "skills/java-docs/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-junit": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "53d2be39e3fe25b0d3b5f2aa5fee78689b8e1c63d31bb96150190d31429b60fd",
+      "skillPath": "skills/java-junit/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-springboot": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "7a3a5343773c126e788966041eca919180e3347f01b66d5dea8dd9923cafd897",
+      "skillPath": "skills/java-springboot/SKILL.md",
+      "source": "github/awesome-copilot",
       "sourceType": "github"
     },
     "javascript-testing-patterns": {
