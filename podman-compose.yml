@@ -29,10 +29,12 @@ services:
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
+      - SPRING_DATASOURCE_PASSWORD
       - ARTEMIS_USER
       - ARTEMIS_PASSWORD
+      - SPRING_ARTEMIS_PASSWORD
       - BACKEND_WS_URL=http://backend:8081/ws
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 
   backend:
     build:
@@ -51,11 +53,13 @@ services:
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
+      - SPRING_DATASOURCE_PASSWORD
       - H2_URL=jdbc:h2:tcp://h2:9092/./data/calculator
       - ARTEMIS_USER
       - ARTEMIS_PASSWORD
+      - SPRING_ARTEMIS_PASSWORD
       - ARTEMIS_URL=tcp://artemis:61616
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 
   h2:
     build:
