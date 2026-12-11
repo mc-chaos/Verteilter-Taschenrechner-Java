@@ -8,6 +8,17 @@
   // Details: docs/lsp.md
   "lsp": true,
 
+  // Der Agent-Bus als lokaler MCP-Server. Das Skript liegt im Workroot;
+  // der Befehl läuft im Projektverzeichnis, daher ../scripts.
+  "mcp": {
+    "servers": {
+      "bus": {
+        "type": "local",
+        "command": ["python3", "../scripts/bus_mcp.py"]
+      }
+    }
+  },
+
   // Einzelne Server lassen sich überschreiben oder abschalten. "command" ist
   // Pflicht, "extensions", "env", "initialization" und "disabled" sind
   // optional. Zum Aktivieren die Zeile "lsp" oben durch diesen Block ersetzen.
@@ -20,12 +31,13 @@
   //   "typescript": { "disabled": true }
   // }
 
-  // Der Orchestrator dieses Projekts darf Git-Befehle ausführen. Dateien
-  // schreibt er weiterhin nur über AGENTS.md; eine Git-Ausführung kann den
-  // Schreibschutz dennoch umgehen (checkout, restore, commit). Die
-  // Schreibhoheit der Rollen setzt deshalb der Rollen-Hook durch, nicht diese
-  // Schranke. Ohne diesen Block fällt das Projekt auf die Grundregel des
-  // Plugins zurück, die jede nicht abgedeckte Aktion erlaubt.
+  // Der Orchestrator dieses Projekts darf Git-Befehle ausführen und den
+  // Agent-Bus über dessen MCP-Werkzeuge beschreiben. Dateien schreibt er
+  // sonst nur über AGENTS.md; eine Git-Ausführung kann den Schreibschutz
+  // dennoch umgehen (checkout, restore, commit). Die Schreibhoheit der Rollen
+  // setzt deshalb der Rollen-Hook durch, nicht diese Schranke. Ohne diesen
+  // Block fällt das Projekt auf die Grundregel des Plugins zurück, die jede
+  // nicht abgedeckte Aktion erlaubt.
   "agent": {
     "orchestrator": {
       "permission": {
@@ -36,17 +48,24 @@
         "list": "allow",
         "skill": "allow",
         "task": "allow",
+        "bus_*": "allow",
         "edit": {
           "*": "deny",
           "AGENTS.md": "allow",
-          "**/AGENTS.md": "allow"
+          "**/AGENTS.md": "allow",
+          ".bus/**": "allow"
         },
         "write": {
           "*": "deny",
           "AGENTS.md": "allow",
-          "**/AGENTS.md": "allow"
+          "**/AGENTS.md": "allow",
+          ".bus/**": "allow"
         },
-        "apply_patch": "deny",
+        "apply_patch": {
+          "*": "deny",
+          "AGENTS.md": "allow",
+          ".bus/**": "allow"
+        },
         "bash": {
           "*": "deny",
           "*git *": "allow"
