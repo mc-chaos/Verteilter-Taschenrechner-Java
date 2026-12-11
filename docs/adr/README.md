@@ -90,7 +90,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-001](ADR-001-h2-instead-of-hbase.md) | H2 instead of Apache HBase | accepted |
 | [ADR-002](ADR-002-spring-web-services.md) | Spring Web Services with a hand-maintained WSDL | accepted |
 | [ADR-003](ADR-003-async-soap-with-jms-request-reply.md) | Async SOAP with JMS request-reply | accepted |
-| [ADR-004](ADR-004-scratch-with-jlink.md) | Java services on scratch with jlink | proposed |
+| [ADR-004](ADR-004-scratch-with-jlink.md) | Java services on scratch with jlink | accepted |
 | [ADR-005](ADR-005-dispatch-seam-for-m3.md) | Dispatch seam for M3 | accepted |
 | [ADR-006](ADR-006-unauthenticated-otlp-endpoint.md) | Unauthenticated OTLP endpoint | accepted |
 | [ADR-007](ADR-007-java-25-and-maven.md) | Java 25 LTS and Maven | accepted |
@@ -101,7 +101,7 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 1. Feature-Branch erstellen (siehe [AGENTS.md](../../AGENTS.md)).
 2. Neue ADR-Datei aus der Vorlage anlegen.
 3. Die Task-ID des auslösenden Tasks in der Record-Datei nennen. Der Task hat
-    den Typ `decision` und verlinkt die Datei über `--doc`.
+   den Typ `decision` und verlinkt die Datei über `--doc`.
 4. Hier im Index eintragen und ggf. in
-    [architecture.md](../architecture.md) verlinken.
+   [architecture.md](../architecture.md) verlinken.
 5. Pull Request öffnen und mergen.
