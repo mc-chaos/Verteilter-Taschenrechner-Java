@@ -50,9 +50,9 @@ Open Calculator
     Set Browser Timeout    ${TIMEOUT}
 
 Calculate
-    [Arguments]    ${a}    ${operator}    ${b}
+    [Arguments]    ${a}    ${op}    ${b}
     Fill Text    ${OPERAND_A}    ${a}
-    Select Options By    ${OPERATOR}    value    ${operator}
+    Select Options By    ${OPERATOR_SELECT}    value    ${op}
     Fill Text    ${OPERAND_B}    ${b}
     ${button}=    Get Element By Role    button    name=${CALCULATE_EN}
     Click    ${button}

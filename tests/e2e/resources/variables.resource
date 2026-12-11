@@ -7,7 +7,7 @@ ${TIMEOUT}          5s
 # Real element ids from services/webui/index.html
 ${OPERAND_A}        id=a
 ${OPERAND_B}        id=b
-${OPERATOR}         id=operator
+${OPERATOR_SELECT}  id=operator
 ${RESULT_AREA}      id=result-area
 ${HISTORY_BODY}     css=#history-table tbody
 
