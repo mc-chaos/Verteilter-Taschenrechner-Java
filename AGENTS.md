@@ -325,6 +325,14 @@ Details: [docs/security.md](docs/security.md).
   Risiken), nicht mit einer Nummer, die mehrfach vergeben wird (`F5` in
   mehreren Abschnitten). Ein Label identifiziert genau einen Eintrag über den
   gesamten Bericht hinweg. Reine Konvention — kein eigenes Asset nötig.
+- **Bus-Kommunikation:** Der Agent-Bus ist die gemeinsame Ablage für Nachrichten
+  zwischen den Orchestrator-Sitzungen (Workroot und Projekte) und für den
+  Austausch von Dokumenten. Er ist asynchron: Eine Nachricht wartet, bis die
+  Ziel-Sitzung sie liest. Er verbindet Projekte und Workroot, ohne dass eine
+  Sitzung in einer anderen gestartet werden muss oder ein Mensch weiterreicht.
+  Eine Nachricht mit dem Betreff „Ping“ wird immer mit dem Betreff „Pong“
+  beantwortet, samt kurzer Bestätigung, dass der Bus erreichbar ist. Ein „Pong“
+  wird nicht beantwortet: Der Round-Trip endet mit dem Pong.
 
 ## 5. Qualität und Task-Management
 
