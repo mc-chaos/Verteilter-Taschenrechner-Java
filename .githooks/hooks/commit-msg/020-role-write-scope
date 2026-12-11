@@ -112,7 +112,7 @@ governance)
   role_paths="docs/ README.md CHANGELOG.md .agents/"
   ;;
 smith)
-  role_paths="src/ crates/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
+  role_paths="src/ crates/ backend/ frontend/ contract/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
   ;;
 prover)
   role_paths="tests/"
