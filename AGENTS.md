@@ -366,12 +366,15 @@ Details: [docs/security.md](docs/security.md).
   does not repeat them; a second list would be a second truth.
 - SemVer is binding for every project. The version source is the first
   existing line in `VERSION`. `pre-push/020` reads this source.
-- The gate chain is Test → Judge → Devil → Review → Merge. The validator
-  agent runs test checks; the judge skill checks acceptance criteria and
-  proofs. Devil is the agent `skeptic` before implementation (if
-  available), afterwards `paladin` takes over; without `skeptic` the
+- The gate chain is Test → Judge → Devil → Review → Documentation → Merge.
+  The validator agent runs test checks; the judge skill checks acceptance
+  criteria and proofs. Devil is the agent `skeptic` before implementation
+  (if available), afterwards `paladin` takes over; without `skeptic` the
   orchestrator takes the opposing position. Review is run by `paladin` with
-  the review method. The orchestrator merges only after green gates.
+  the review method. Documentation is run by `chronicler`: it updates
+  `CHANGELOG.md`, `README.md` and `docs/*.md`, and checks that no
+  placeholders (`{{…}}`) remain open. The orchestrator merges only after
+  green gates.
 - **Milestone order:** a new milestone (> 1) is only started when the
   previous one is fully finished. Open tasks, conditions or gates of the
   previous milestone block the start of the next one.
