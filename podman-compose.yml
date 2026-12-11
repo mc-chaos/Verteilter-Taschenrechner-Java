@@ -4,7 +4,6 @@
 version: "3.8"
 
 networks:
-  # Default bridge network; host.containers.internal resolves to the host.
   calc-net:
     driver: bridge
 
@@ -27,6 +26,13 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    environment:
+      - H2_USER=${H2_USER:-sa}
+      - H2_PASSWORD
+      - ARTEMIS_USER
+      - ARTEMIS_PASSWORD
+      - BACKEND_WS_URL=http://backend:8081/ws
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
 
   backend:
     build:
@@ -42,6 +48,14 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    environment:
+      - H2_USER=${H2_USER:-sa}
+      - H2_PASSWORD
+      - H2_URL=jdbc:h2:tcp://h2:9092/./data/calculator
+      - ARTEMIS_USER
+      - ARTEMIS_PASSWORD
+      - ARTEMIS_URL=tcp://artemis:61616
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318/v1/traces
 
   h2:
     build:
@@ -63,8 +77,6 @@ services:
       - H2_PASSWORD
 
   artemis:
-    # ADR-008 documents Artemis 2.57.0, but no image tag exists for it;
-    # 2.44.0 is the latest available tag, hence pinned here.
     image: docker.io/apache/activemq-artemis:2.44.0
     networks:
       - calc-net
@@ -81,6 +93,7 @@ services:
     environment:
       - ARTEMIS_USER
       - ARTEMIS_PASSWORD
+      - EXTRA_ARGS=--nio
 
   otel-collector:
     image: docker.io/otel/opentelemetry-collector:0.167.0
@@ -95,7 +108,7 @@ services:
       - no-new-privileges:true
     user: "10001:10001"
     volumes:
-      - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro,Z
     command:
       - --config=/etc/otelcol/config.yaml
 
@@ -114,5 +127,9 @@ services:
       - /var/cache/nginx
     cap_drop:
       - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
     security_opt:
       - no-new-privileges:true
