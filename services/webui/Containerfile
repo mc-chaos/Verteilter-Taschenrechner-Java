@@ -1,0 +1,9 @@
+# Official nginx image runs as root by default; compose hardening (cap_drop ALL,
+# no-new-privileges) plus read_only rootfs with tmpfs for cache/run compensate.
+FROM docker.io/library/nginx:1.27.5-alpine
+COPY services/webui/index.html /usr/share/nginx/html/index.html
+COPY services/webui/app.css /usr/share/nginx/html/app.css
+COPY services/webui/app.js /usr/share/nginx/html/app.js
+COPY services/webui/otel.js /usr/share/nginx/html/otel.js
+COPY services/webui/nginx.conf /etc/nginx/nginx.conf
+EXPOSE 8080

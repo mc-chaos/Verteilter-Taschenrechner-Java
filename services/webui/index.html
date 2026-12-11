@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Calculator</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header>
+    <h1 data-i18n="title">Distributed Calculator</h1>
+    <div class="lang-toggle">
+      <button id="lang-en" type="button" aria-pressed="true">EN</button>
+      <button id="lang-de" type="button" aria-pressed="false">DE</button>
+    </div>
+  </header>
+  <main>
+    <section id="top" class="panel">
+      <h2 data-i18n="calculate">Calculate</h2>
+      <form id="calc-form">
+        <label><span data-i18n="operandA">Operand A</span><input id="a" name="a" type="text" inputmode="numeric" required></label>
+        <label><span data-i18n="operator">Operator</span><select id="operator" name="operator"><option value="add">+</option><option value="sub">-</option><option value="mul">*</option><option value="div">/</option></select></label>
+        <label><span data-i18n="operandB">Operand B</span><input id="b" name="b" type="text" inputmode="numeric" required></label>
+        <button id="calculate" type="submit" data-i18n="calculateBtn">Calculate</button>
+      </form>
+      <div id="result-area" class="result" aria-live="polite"></div>
+    </section>
+    <section id="bottom" class="panel">
+      <h2 data-i18n="history">History (last 10)</h2>
+      <table id="history-table">
+        <thead><tr><th>ID</th><th>A</th><th>Op</th><th>B</th><th>Result</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/app.js" defer></script>
+  <script src="/otel.js" defer></script>
+</body>
+</html>
