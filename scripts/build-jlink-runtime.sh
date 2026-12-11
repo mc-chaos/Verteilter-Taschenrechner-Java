@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Usage: scripts/build-jlink-runtime.sh [MODULE_OR_JAR]
+#   MODULE_OR_JAR  Either a module name (backend|frontend, default: backend)
+#                  or a path to a jar file. The jlink runtime and copied
+#                  libraries are written next to the jar.
+#
 # The Fedora JDK 25.0.5.1 has no jmods and its jlink rejects the modified java.security.
 # Use the portable JDK 25.0.4 which ships jmods and an unmodified security config.
 # Any JDK 25 with jmods works; override with JDK_HOME=/path/to/jdk25.
@@ -10,9 +15,23 @@ JDK_TAR="${JDK_TAR:-/usr/lib/jvm/java-25-openjdk-25.0.4.0.7-2.0.fc43.portable.jd
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-./mvnw -B --no-transfer-progress -q package -DskipTests
+MODULE_OR_JAR="${1:-backend}"
 
-JAR="target/distributed-calculator-0.1.0.jar"
+case "$MODULE_OR_JAR" in
+    *.jar)
+        JAR="$MODULE_OR_JAR"
+        ;;
+    */*)
+        JAR="$MODULE_OR_JAR"
+        ;;
+    *)
+        JAR="$ROOT_DIR/$MODULE_OR_JAR/target/$MODULE_OR_JAR-0.1.0.jar"
+        ;;
+esac
+
+OUT_DIR="$(dirname "$JAR")"
+
+./mvnw -B --no-transfer-progress -q package -DskipTests
 
 ./mvnw -B --no-transfer-progress -q dependency:resolve
 
@@ -28,13 +47,21 @@ if [ ! -x "$JDK_HOME/bin/jlink" ]; then
 fi
 JLINK="$JDK_HOME/bin/jlink"
 
-rm -rf target/runtime
-"$JLINK" --add-modules "$MODULES" --strip-debug --no-man-pages --no-header-files --compress=2 --output target/runtime
+rm -rf "$OUT_DIR/runtime"
+"$JLINK" --add-modules "$MODULES" --strip-debug --no-man-pages --no-header-files --compress=2 --output "$OUT_DIR/runtime"
 
-mkdir -p target/lib64
+mkdir -p "$OUT_DIR/lib64"
 for f in /lib64/ld-linux-x86-64.so.2 /lib64/libasound.so.2 /lib64/libc.so.6 /lib64/libm.so.6 /lib64/libX11.so.6 /lib64/libXau.so.6 /lib64/libxcb.so.1 /lib64/libXext.so.6 /lib64/libXi.so.6 /lib64/libXrender.so.1 /lib64/libXtst.so.6; do
-    cp -aL "$f" "target/lib64/$(basename "$f")"
+    if [ -e "$f" ]; then
+        cp -aL "$f" "$OUT_DIR/lib64/$(basename "$f")"
+    else
+        echo "WARNING: missing host library $f (skipped)" >&2
+    fi
 done
 
-rm -rf target/crypto-policies
-cp -a /etc/crypto-policies target/crypto-policies
+rm -rf "$OUT_DIR/crypto-policies"
+if [ -d /etc/crypto-policies ]; then
+    cp -a /etc/crypto-policies "$OUT_DIR/crypto-policies"
+else
+    echo "WARNING: /etc/crypto-policies not found (skipped)" >&2
+fi
