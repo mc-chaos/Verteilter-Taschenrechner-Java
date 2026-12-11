@@ -46,7 +46,7 @@ Version keine Dateiliste annehmen kann.
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Erweiterungen | Nur Hinweis, kein Blocker |
 | `pre-commit/050-markdown-links` | Markdown-Links | Lokal `lychee`, dann Podman-Image, andernfalls klare Meldung „übersprungen“ |
 
-`pre-commit/020-hygiene` und `pre-commit/060-role-write-scope` verlangen Bash
+`pre-commit/020-hygiene` und `commit-msg/020-role-write-scope` verlangen Bash
 4.4 oder neuer, weil sie `mapfile -d` verwenden. Die übrigen Hooks mit
 `mapfile` — `010-lint-and-format`, `040-typos` und `050-markdown-links` —
 verwenden `mapfile -t` und laufen ab Bash 4.0.
@@ -123,7 +123,7 @@ Codeblöcken unangetastet und verändert weder Text noch Struktur.
 
 ## 7. Schreibhoheit der Rollen
 
-`.githooks/hooks/pre-commit/060-role-write-scope` setzt die Tabelle aus
+`.githooks/hooks/commit-msg/020-role-write-scope` setzt die Tabelle aus
 [workflow.md](workflow.md) Abschnitt 7 technisch durch. Der Hook liest den
 `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
 gestagte Pfade außerhalb der Schreibhoheit dieser Rolle liegen.

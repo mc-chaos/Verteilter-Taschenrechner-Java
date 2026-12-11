@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linting: shellcheck .githooks/hooks/pre-commit/060-role-write-scope
+# Linting: shellcheck .githooks/hooks/commit-msg/020-role-write-scope
 # Testing: bash -n; manuell mit Commits je Rolle
 # Frameworks: git, bash
 #
@@ -35,18 +35,46 @@ fi
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
-# Die Rolle steht in der Commit-Nachricht. Beim `pre-commit` ist sie noch
-# nicht geschrieben; deshalb liest der Hook sie aus einer der drei Quellen:
-#   1. der Umgebungsvariable ROLE (explizit gesetzt)
-#   2. dem vorbereiteten Commit-Nachrichten-Entwurf
-#   3. der juengsten Commit-Nachricht des HEAD
+# commit-msg receives the message file path as $1.
+msg_file="${1:-}"
+case "$msg_file" in
+  /*) ;;
+  *) [ -n "$msg_file" ] && msg_file="$repo_root/$msg_file" ;;
+esac
+
+# Merge-Commits tragen keine eigene Rollen-Entscheidung; den Check
+# ueberspringen. Erkannt wird ein echter Merge nur ueber MERGE_HEAD.
+# Eine Commit-Nachricht, die mit "Merge " beginnt, aber ohne MERGE_HEAD
+# vorliegt (z. B. Squash), wird wie ein normaler Commit geprueft.
+merge_head="$(git rev-parse --git-path MERGE_HEAD 2>/dev/null || true)"
+case "$merge_head" in
+  /*) ;;
+  *) merge_head="$repo_root/$merge_head" ;;
+esac
+is_merge=0
+if [ -f "$merge_head" ]; then
+  is_merge=1
+fi
+
+if [ "$is_merge" -eq 1 ]; then
+  echo "[role-write-scope] Merge-Commit: Rollenpruefung uebersprungen."
+  exit 0
+fi
+
+# Die Rolle steht im `Role:`-Trailer der Commit-Nachricht, die git als
+# $1 uebergibt. ROLE in der Umgebung ueberschreibt sie (explizit gesetzt).
 role="${ROLE:-}"
 
 if [ -z "$role" ]; then
-  msg_file="$(git rev-parse --git-path COMMIT_EDITMSG 2>/dev/null || true)"
-  if [ -n "$msg_file" ] && [ -f "$repo_root/$msg_file" ]; then
-    role="$(sed -n 's/^[[:space:]]*Role:[[:space:]]*//p' "$repo_root/$msg_file" | tail -n 1)"
+  if [ -z "$msg_file" ]; then
+    echo "[role-write-scope] FEHLER: Keine Commit-Nachrichtendatei uebergeben (erwartet als \$1)." >&2
+    exit 1
   fi
+  if [ ! -f "$msg_file" ]; then
+    echo "[role-write-scope] FEHLER: Commit-Nachrichtendatei nicht gefunden: $msg_file" >&2
+    exit 1
+  fi
+  role="$(sed -n 's/^[[:space:]]*Role:[[:space:]]*//p' "$msg_file" | tail -n 1)"
 fi
 
 if [ -z "$role" ]; then
@@ -90,7 +118,7 @@ prover)
   role_paths="tests/"
   ;;
 warden)
-  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json"
+  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/"
   ;;
 backlog)
   role_paths="backlog/"

@@ -250,11 +250,11 @@ werden per Task angefordert.
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `.agents/` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `services/backend/`, `services/frontend/`, `services/webui/`, `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json`, `tests/Cargo.toml`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `VERSION` | `smith` |
 | `prover` | `tests/` | `prover` |
-| `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `skills-lock.json` | `warden` |
+| `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `skills-lock.json`, `.github/` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
 | `judge` | `review/judge/` | `judge` |
 
-Diese Tabelle wird durch den Hook `.githooks/hooks/pre-commit/060-role-write-scope`
+Diese Tabelle wird durch den Hook `.githooks/hooks/commit-msg/020-role-write-scope`
 durchgesetzt; ändert sich die Schreibhoheit einer Rolle, ändert sich zuerst
 diese Tabelle und danach der Hook.
 
@@ -266,7 +266,7 @@ Eine Skill-Änderung sind stets zwei Commits: die Skill-Dateien unter
 damit eine Rolle sie nicht stillschweigend allein ändern kann.
 
 Diese Tabelle ist die verbindliche Rollen- und Pfadzuordnung. Der Hook
-`.githooks/hooks/pre-commit/060-role-write-scope` lehnt einen Commit ab, wenn
+`.githooks/hooks/commit-msg/020-role-write-scope` lehnt einen Commit ab, wenn
 gestagte Pfade außerhalb der zugehörigen Schreibhoheit liegen. Zusätzlich darf
 `prover` unter `tests/` keine Manifest-Dateien schreiben. Der Hook prüft dafür
 die Basisnamen `Cargo.toml`, `Cargo.lock`,
@@ -292,7 +292,7 @@ abgelehnt.
 - Ein Task über mehrere Bereiche wird zerlegt.
 - Vor dem Commit den Diff gegen den eigenen Bereich prüfen.
 - Jeder Commit trägt den `Role:`-Trailer. Der Hook
-  `.githooks/hooks/pre-commit/060-role-write-scope` prüft ihn gegen diese
+  `.githooks/hooks/commit-msg/020-role-write-scope` prüft ihn gegen diese
   Tabelle.
 - Es gibt **keine** Pre-Projekt-Ausnahme für Schreibrechte. Vor dem ersten
   Commit gilt dieselbe Tabelle.

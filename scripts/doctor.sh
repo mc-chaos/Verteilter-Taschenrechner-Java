@@ -91,10 +91,16 @@ if [ -n "$hooks_path" ] && [ "${#expected_hooks[@]}" -gt 0 ]; then
     hook_link="$hooks_path/$hook"
     if [ -L "$hook_link" ]; then
       hook_target="$(readlink "$hook_link")"
-      if [ "$(basename "$hook_target")" = "autohook.sh" ]; then
-        ok "Hook ${hook} verweist auf autohook.sh"
-      else
+      case "$hook_target" in
+      /*) resolved_target="$hook_target" ;;
+      *) resolved_target="$hooks_path/$hook_target" ;;
+      esac
+      if [ "$(basename "$hook_target")" != "autohook.sh" ]; then
         fail "Hook ${hook} verweist nicht auf autohook.sh (-> ${hook_target})"
+      elif [ ! -e "$resolved_target" ]; then
+        fail "Hook ${hook} zeigt auf nicht existierendes Ziel (-> ${hook_target})"
+      else
+        ok "Hook ${hook} verweist auf autohook.sh"
       fi
     elif [ -e "$hook_link" ]; then
       fail "Hook ${hook} ist kein Symlink auf autohook.sh"
