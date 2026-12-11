@@ -98,7 +98,8 @@ public class SoapCalculationClient {
             return;
         }
         TraceContext context = span.context();
-        SOAPHeaderElement traceParent = header.addHeaderElement(envelope.createName("traceparent"));
+        SOAPHeaderElement traceParent = header.addHeaderElement(
+                envelope.createName("traceparent", "calc", CalculationContract.NAMESPACE));
         traceParent.addTextNode("00-" + context.traceId() + "-" + context.spanId() + "-01");
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
 import org.springframework.ws.server.endpoint.annotation.RequestPayload;
+import org.springframework.ws.soap.SoapHeaderElement;
 import org.springframework.ws.soap.server.endpoint.annotation.SoapHeader;
 import org.w3c.dom.Element;
 
@@ -45,7 +46,7 @@ public class CalculationEndpoint {
     public void calculate(
             @RequestPayload Element request,
             @SoapHeader("{" + NAMESPACE + "}" + CalculationContract.CORRELATION_ID_ELEMENT)
-            Element correlationHeader) {
+            SoapHeaderElement correlationHeader) {
 
         String correlationId = correlationId(correlationHeader);
         tagCorrelationId(correlationId);
@@ -62,11 +63,11 @@ public class CalculationEndpoint {
         }
     }
 
-    private static String correlationId(Element header) {
+    private static String correlationId(SoapHeaderElement header) {
         if (header == null) {
             return null;
         }
-        String value = header.getTextContent();
+        String value = header.getText();
         return value == null || value.isBlank() ? null : value.trim();
     }
 
