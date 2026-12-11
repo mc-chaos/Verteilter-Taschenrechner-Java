@@ -1,12 +1,12 @@
 # Requires --tmpfs /tmp at runtime; the app writes temp files and fails without it.
 FROM scratch
-COPY target/runtime /opt/java
-COPY target/lib64 /lib64
-COPY target/crypto-policies /etc/crypto-policies
-COPY target/distributed-calculator-0.1.0.jar /app/app.jar
+COPY backend/target/runtime /opt/java
+COPY backend/target/lib64 /lib64
+COPY backend/target/crypto-policies /etc/crypto-policies
+COPY backend/target/backend-*.jar /app/app.jar
 ENV PATH=/opt/java/bin
 ENV JAVA_HOME=/opt/java
 ENV TZ=Europe/Berlin
 USER 1001:1001
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["/opt/java/bin/java", "-jar", "/app/app.jar"]
