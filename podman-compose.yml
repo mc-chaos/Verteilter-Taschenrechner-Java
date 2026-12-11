@@ -98,3 +98,21 @@ services:
       - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro
     command:
       - --config=/etc/otelcol/config.yaml
+
+  webui:
+    build:
+      context: .
+      dockerfile: services/webui/Containerfile
+    ports:
+      - "8080:8080"
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+      - /var/cache/nginx
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
