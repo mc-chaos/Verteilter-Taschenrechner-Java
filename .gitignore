@@ -42,6 +42,12 @@ dist/
 build/
 *.egg-info/
 
+# Java / Maven
+target/
+*.class
+hs_err_pid*
+replay_pid*
+
 # Editoren und Betriebssystem
 .idea/
 .vscode/
@@ -53,6 +59,9 @@ node_modules/
 
 # Git-Worktrees
 worktrees/
+
+# Agent-Bus: Symlink auf die gemeinsame Ablage im Workroot, Laufzeitdaten
+.bus
 
 # Projekt-Temp
 .tmp/

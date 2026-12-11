@@ -34,7 +34,8 @@ Nachweise vorhanden sind.
 
 ## Ausgabe
 
-Schreibe das Votum selbst nach `review/judge/{{task-id}}.md`, im Format der
+Schreibe das Votum als Kommentar in den Backlog-Task; ein längerer Bericht kann
+zusätzlich unter `docs/nachweise/{{task-id}}.md` liegen, im Format der
 [Votum-Vorlage](../../../docs/templates/votum.md). Verwende `pass`, `fail`
 oder `fail-mit-Auflagen`; formuliere Auflagen einzeln prüfbar. Melde das
 Votum anschließend an den Auftraggeber zurück. Schreibe Anweisungen und Votum

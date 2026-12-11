@@ -22,7 +22,7 @@ NATIVE_LINTERS:
   - BASH_SHELLCHECK
   - BASH_SHFMT
 
-# Explizit deaktivierte Python-Linter (redundant zu ruff)
+# Explizit deaktivierte Python-Linter (Projekt nutzt kein Python)
 DISABLE_LINTERS:
   - PYTHON_PYLINT
   - PYTHON_BANDIT

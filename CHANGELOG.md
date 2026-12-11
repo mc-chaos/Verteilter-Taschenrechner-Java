@@ -13,14 +13,15 @@ SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
 - Klärungspflicht vor dem Projektstart: Fragen zu Werkzeugen und Versionen
   werden gestellt statt angenommen; fehlende Werkzeuge werden gemeldet statt
   ersetzt, und offene Fragen blockieren den Start.
-- ATDD-Testautomatisierung mit Robot Framework als eigenständiges Beispiel
-  unter `examples/atdd-pricing/`: fachliche `.robot`-Szenarien, Keywords und
-  Glue-Library, Demo-Testobjekt `pricing_demo`, eigene `pyproject.toml` und
-  `uv.lock`; Doku unter `docs/robotframework-atdd.md`.
+
+### Removed
+
+- ATDD-Beispiel unter `examples/atdd-pricing/` (Robot Framework) mit eigener
+  `pyproject.toml` und `uv.lock`.
 
 ### Changed
 
-- Hooks gehärtet: Bash-4.4-Gate für `020-hygiene` und `060-role-write-scope`,
+- Hooks gehärtet: Bash-4.4-Gate für `020-hygiene` und `commit-msg/020-role-write-scope`,
   temporäre Dateien unter `.tmp/`, Sicherung fremder Hooks vor dem Ersetzen,
   Ableitung der Hook-Typen aus vorhandenen Verzeichnissen und Prüfung der
   installierten Einträge.

@@ -14,9 +14,14 @@ projektlokal beschafft wird — nicht, in welcher Version. Versionsangaben in
 einer Dokumentation veralten schneller, als sie gepflegt werden, und führen
 dazu, dass veraltete Versionen installiert werden. Wo eine Version festgehalten
 werden muss, gehört sie in die Abhängigkeitsdatei des Projekts
-(`package.json`, `pyproject.toml`) oder in `skills-lock.json`, das Commits
+(`package.json`) oder in `skills-lock.json`, das Commits
 pinnt. Die Hooks pinnen ihre Container-Images im Code; auch diese Datei nennt
 nur die Quelle.
+
+Ausnahme: Der Abschnitt „Verified on 2026-12-11" nennt Versionen als
+datierten Snapshot der lokalen Umgebung. Er ist eine ausdrückliche Ausnahme
+von dieser Regel; Versionen, von denen das Projekt abhängt, gehören in die
+Abhängigkeitsdateien.
 
 ## 2. Bezugsquellen
 
@@ -36,7 +41,7 @@ zulässig (siehe [AGENTS.md](../AGENTS.md), Abschnitt 5).
 | `pyright` | Language Server für Python | `npm install --save-dev pyright` | `npx pyright-langserver --stdio` |
 | `python-lsp-server` | Alternative für Python | `uv add --dev python-lsp-server` | `uv run pylsp` |
 | `typescript-language-server` | Language Server für TypeScript und JavaScript | `npm install --save-dev typescript-language-server typescript` | `npx typescript-language-server --stdio` |
-| `gopls` | Language Server für Go | `go get -tool golang.org/x/tools/gopls@latest` (Go ab 1.24) | `go tool gopls` |
+| `gopls` | Language Server für Go | siehe offizielle gopls-Installationsdokumentation | `go tool gopls` |
 | `marksman` | Language Server für Markdown | Release-Binary nach `.tools/marksman` legen | `.tools/marksman server` |
 | `vscode-json-languageserver` | Language Server für JSON | `npm install --save-dev vscode-json-languageserver` | `npx vscode-json-languageserver --stdio` |
 | `yaml-language-server` | Language Server für YAML | `npm install --save-dev yaml-language-server` | `npx yaml-language-server --stdio` |
@@ -74,7 +79,7 @@ prüft den Start deshalb mit einem Testaufruf, bevor es sich darauf verlässt.
 
 ### Bekannte Lücke bei den Hook-Werkzeugen
 
-`markdownlint` löst der Hook projektlokal auf. `ruff`, `yamllint`, `typos` und
+`markdownlint` löst der Hook projektlokal auf. `yamllint`, `typos` und
 `megalinter` ruft er dagegen weiterhin über den `PATH` auf: Eine projektlokale
 Installation dieser vier Werkzeuge wird vom Hook erst erkannt, wenn sie im
 `PATH` liegt. Die Regel aus [AGENTS.md](../AGENTS.md) Abschnitt 5 ist für sie
@@ -84,7 +89,6 @@ Projektlokal beschaffen lassen sie sich so:
 
 | Werkzeug | Projektlokale Beschaffung | Aufruf |
 | --- | --- | --- |
-| `ruff` | `uv add --dev ruff` | `uv run ruff` |
 | `yamllint` | `uv add --dev yamllint` | `uv run yamllint` |
 | `typos` | Release-Binary nach `.tools/typos` legen | `.tools/typos` |
 | `megalinter` | `uv add --dev megalinter` | `uv run megalinter run --runtimes auto` |
@@ -115,3 +119,36 @@ projektlokaler Bezug, aber auch keine globale Installation.
 - [suggested_skills.md](suggested_skills.md) — Agent Skills und ihre Quellen
 - `skills-lock.json` — gepinnte Commits der Skills
 - [quality.md](quality.md) — Hooks und Prüfwerkzeuge
+
+## Verified on 2026-12-11
+
+The following tools were checked on this host on 2026-12-11. This table is a
+dated snapshot of the local environment and is an explicit exception to the
+version-free rule in section 1; versions the project depends on belong in
+dependency files. The entries are not a project requirement and must not be
+treated as pinned.
+
+| Tool | Status | Detail |
+| --- | --- | --- |
+| `java` | present | 25.0.5.1 (Red Hat) |
+| `javac` | present | 25.0.5.1 |
+| `JAVA_HOME` | not set | must be set by the developer or the shell |
+| `mvn` | present | Apache Maven 3.9.11 (Red Hat build) |
+| Maven Wrapper | generated | `mvnw`, `mvnw.cmd`, `.mvn/wrapper/` from Maven 3.10.3 |
+| `podman` | present | 6.2.1 |
+| `docker` | absent | not needed; podman is used |
+| `gh` | present | 2.104.0, authenticated as `mc-chaos`, scopes `gist`, `read:org`, `repo`, `workflow` |
+| Network | OK | Maven Central HTTP 200 |
+| Resources | present | 16 CPUs, 27 GiB RAM, 412 GiB free |
+
+`JAVA_HOME` is not set on this host. Only `mvnw --version` was measured and
+it succeeded; no claim is made about how `./mvnw` resolves `java`.
+
+The Maven Wrapper is prepared and pinned to Maven 3.10.3 (see
+`.mvn/wrapper/maven-wrapper.properties`); the actual build definition
+arrives with the project's `pom.xml` in M1. The JDK and Maven on this host
+are system-level installations; their install provenance was not measured
+and is stated here only as the human's account. Tools are installed
+project-locally, never globally (see [AGENTS.md](../AGENTS.md),
+section 5); the system-level JDK and Maven above are the only exception and
+are not project dependencies.

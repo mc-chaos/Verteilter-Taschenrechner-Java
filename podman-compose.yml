@@ -1,0 +1,100 @@
+# Credentials come from the environment; scripts/compose-up.sh enforces them.
+# M1.1: nginx (sole entry point) and the WebUI arrive in M1.2; no ports
+# are published to the host until then. Services talk on calc-net only.
+version: "3.8"
+
+networks:
+  # Default bridge network; host.containers.internal resolves to the host.
+  calc-net:
+    driver: bridge
+
+volumes:
+  h2-data: {}
+  artemis-data: {}
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: services/frontend/Containerfile
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+
+  backend:
+    build:
+      context: .
+      dockerfile: services/backend/Containerfile
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+
+  h2:
+    build:
+      context: services/db
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - h2-data:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - H2_USER=${H2_USER:-sa}
+      - H2_PASSWORD
+
+  artemis:
+    # ADR-008 documents Artemis 2.57.0, but no image tag exists for it;
+    # 2.44.0 is the latest available tag, hence pinned here.
+    image: docker.io/apache/activemq-artemis:2.44.0
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - artemis-data:/var/lib/artemis-instance
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - ARTEMIS_USER
+      - ARTEMIS_PASSWORD
+
+  otel-collector:
+    image: docker.io/otel/opentelemetry-collector:0.167.0
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "10001:10001"
+    volumes:
+      - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    command:
+      - --config=/etc/otelcol/config.yaml

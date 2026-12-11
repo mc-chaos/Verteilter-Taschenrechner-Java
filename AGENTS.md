@@ -140,7 +140,6 @@ Vorlagen und Werkzeuge der Umgebung liegen können.
     `<Projekt-Root>` gilt nicht fort.
 - Solange der Bezug nicht feststeht, verteilt der Orchestrator keine Arbeit.
 
-
 ### Die Rollen
 
 Die verbindliche Rollentabelle — Rolle, Schreibrecht und Agent — steht in
@@ -148,7 +147,7 @@ Die verbindliche Rollentabelle — Rolle, Schreibrecht und Agent — steht in
 wiederholt: Eine zweite Liste wäre eine zweite Wahrheit, und die Tabelle hier
 war bereits von ihr abgewichen.
 
-Der Hook `.githooks/hooks/pre-commit/060-role-write-scope` setzt genau diese
+Der Hook `.githooks/hooks/commit-msg/020-role-write-scope` setzt genau diese
 Tabelle technisch durch. Ändert sich die Schreibhoheit einer Rolle, wird
 zuerst die Tabelle in `docs/workflow.md` angepasst und danach der Hook.
 
@@ -173,7 +172,7 @@ zuerst die Tabelle in `docs/workflow.md` angepasst und danach der Hook.
 Eine Regel, die nur in einer Markdown-Datei steht, wird nicht eingehalten.
 Deshalb wird sie an drei Stellen erzwungen:
 
-1. **Hook:** `.githooks/hooks/pre-commit/060-role-write-scope` liest den
+1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` liest den
     `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
     Pfade außerhalb der Schreibhoheit dieser Rolle liegen. Für
     `Role: orchestrator` ist genau eine Datei erlaubt: `AGENTS.md`.
@@ -203,6 +202,25 @@ Verbindlich:
 
 Weiterzuarbeiten, bis der Kontext erschoepft ist, und das erst danach zu
 melden, ist ein Verstoss gegen diese Regel.
+
+### Compact an Epic- und Meilenstein-Grenzen
+
+Der Orchestrator fuehrt an jeder Epic- und jeder Meilenstein-Grenze einen
+Compact durch, um den Kontext wieder zu senken. Das ist planmaessig und kein
+Zeichen eines Problems.
+
+Verbindlich:
+
+- Vor dem Compact schreibt der Orchestrator einen Checkpoint: Stand je Task,
+  gesetzte Commits, offene Befunde, naechster Schritt. `docs/uebergabe.md`
+  ist zu diesem Zeitpunkt aktuell.
+- Der Compact wird an der Grenze ausgeloest, bevor die naechste Einheit
+  beginnt - nicht mitten in einer laufenden Lane.
+- Nach dem Compact nimmt der Orchestrator die Arbeit aus dem Checkpoint
+  wieder auf.
+- Ein Compact ersetzt die Uebergabe bei Kontextverlust nicht: Ist der Kontext
+  schon vor der naechsten Grenze erschoepft, gilt der Abschnitt
+  „Projekt-Übergabe bei Kontextverlust".
 
 ### Status-Übergabe
 
@@ -326,6 +344,14 @@ Details: [docs/security.md](docs/security.md).
   Risiken), nicht mit einer Nummer, die mehrfach vergeben wird (`F5` in
   mehreren Abschnitten). Ein Label identifiziert genau einen Eintrag über den
   gesamten Bericht hinweg. Reine Konvention — kein eigenes Asset nötig.
+- **Bus-Kommunikation:** Der Agent-Bus ist die gemeinsame Ablage für Nachrichten
+  zwischen den Orchestrator-Sitzungen (Workroot und Projekte) und für den
+  Austausch von Dokumenten. Er ist asynchron: Eine Nachricht wartet, bis die
+  Ziel-Sitzung sie liest. Er verbindet Projekte und Workroot, ohne dass eine
+  Sitzung in einer anderen gestartet werden muss oder ein Mensch weiterreicht.
+  Eine Nachricht mit dem Betreff „Ping“ wird immer mit dem Betreff „Pong“
+  beantwortet, samt kurzer Bestätigung, dass der Bus erreichbar ist. Ein „Pong“
+  wird nicht beantwortet: Der Round-Trip endet mit dem Pong.
 
 ## 5. Qualität und Task-Management
 
@@ -344,14 +370,17 @@ Details: [docs/security.md](docs/security.md).
   Diese Datei wiederholt sie nicht; eine zweite Liste wäre eine zweite
   Wahrheit.
 - SemVer ist für jedes Projekt verbindlich. Die Versionsquelle ist die erste
-  vorhandene Datei aus `pyproject.toml`, `package.json` und `VERSION`, in
-  dieser Reihenfolge.
+  vorhandene Zeile in `VERSION`. `pre-push/020` liest diese Quelle.
 - Die Gate-Kette lautet Test → Judge → Devil → Review → Merge. Der
   Validator-Agent führt Testprüfungen aus; der Judge-Skill prüft
   Abnahmekriterien und Nachweise. Devil ist vor der Umsetzung der Agent
   `skeptic` (falls verfügbar), danach übernimmt `paladin`; ohne `skeptic`
   übernimmt der Orchestrator die Gegenposition. Review führt `paladin` mit
   der Review-Methode aus. Der Orchestrator merged erst nach grünen Gates.
+- **Meilenstein-Reihenfolge:** Ein neuer Meilenstein (> 1) wird erst
+  begonnen, wenn der vorherige vollständig abgeschlossen ist. Offene Tasks,
+  Auflagen oder Gates des vorherigen Meilensteins blockieren den Start des
+  nächsten.
 - **Der Orchestrator ändert genau eine Datei: `AGENTS.md`.** Für jeden
   anderen Pfad im Repository hat er kein Schreibrecht. Details:
   [Abschnitt 0](#0-der-orchestrator-macht-nichts-selbst) und

@@ -37,7 +37,6 @@ Version keine Dateiliste annehmen kann.
 
 | Hook | Prüfung | Verhalten |
 |------|---------|-----------|
-| `pre-commit/010-lint-and-format` | Python: nur bei vorhandenem `pyproject.toml` und installiertem `ruff` | Fehlt Voraussetzung oder Werkzeug: Hinweis, Exit 0; sonst Ruff-Lint und Formatprüfung |
 | `pre-commit/010-lint-and-format` | YAML: gestagte `*.yml` und `*.yaml` mit `yamllint` | Fehlt `yamllint`: Hinweis, kein Blocker |
 | `pre-commit/010-lint-and-format` | JSON: gestagte `*.json` mit `python3 -m json.tool`, ohne `tsconfig*.json` | `*.jsonc` ausgeschlossen; fehlt `python3`: Hinweis, kein Blocker |
 | `pre-commit/010-lint-and-format` | Markdown: `markdownlint` | Nur Hinweis, kein Blocker |
@@ -47,7 +46,7 @@ Version keine Dateiliste annehmen kann.
 | `pre-commit/040-typos` | Gestagte Textdateien vieler Erweiterungen | Nur Hinweis, kein Blocker |
 | `pre-commit/050-markdown-links` | Markdown-Links | Lokal `lychee`, dann Podman-Image, andernfalls klare Meldung „übersprungen“ |
 
-`pre-commit/020-hygiene` und `pre-commit/060-role-write-scope` verlangen Bash
+`pre-commit/020-hygiene` und `commit-msg/020-role-write-scope` verlangen Bash
 4.4 oder neuer, weil sie `mapfile -d` verwenden. Die übrigen Hooks mit
 `mapfile` — `010-lint-and-format`, `040-typos` und `050-markdown-links` —
 verwenden `mapfile -t` und laufen ab Bash 4.0.
@@ -69,37 +68,24 @@ Stichprobe und kein vollständiger Schutz.
 | Hook | Prüfung | Verhalten |
 |------|---------|-----------|
 | `pre-push/010` | Geschützte Branches und Branch-Bindung an Tasks | Blockiert `main` und den dynamisch ermittelten Default-Branch; `PROTECTED_BRANCHES` ergänzt weitere Branches, `main` bleibt immer geschützt. Mit vorhandenem `backlog/` muss jeder gepushte, nicht geschützte Branch dem Task-Muster `M<Zahl>/task-<ID>` oder `backlog/<JJJJ-MM-TT>` entsprechen; `BRANCH_PATTERN` ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die Branch-Prüfung. Ohne `backlog/`: keine Branch-Prüfung |
-| `pre-push/020` | Push von Tags gegen die Projektversion | Nur bei tatsächlich gepushten `refs/tags/v*`. Versionsquelle ist die erste vorhandene Datei in dieser Reihenfolge: `pyproject.toml` (`[project].version` mit `python3`/`tomllib`), `package.json` (`.version` mit `jq`), `VERSION` (erste nichtleere Zeile, Leerraum entfernt). Der Tag muss exakt `v` plus Version sein; fehlt die Quelle oder das nötige Werkzeug: Hinweis und Exit 0 |
-| `pre-push/030` | `uv lock --check` | Wird ohne `uv.lock` oder `uv` übersprungen |
+| `pre-push/020` | Push von Tags gegen die Projektversion | Nur bei tatsächlich gepushten `refs/tags/v*`. Versionsquelle ist die erste vorhandene Datei in dieser Reihenfolge: `package.json` (`.version` mit `jq`), `VERSION` (erste nichtleere Zeile, Leerraum entfernt). Der Tag muss exakt `v` plus Version sein; fehlt die Quelle oder das nötige Werkzeug: Hinweis und Exit 0 |
 | `pre-push/040` | Tatsächlich gepushte Refs gegen `origin/<default-branch>` | Fehlt der Remote-Default-Branch oder `cz`/`uvx`: Hinweis und Exit 0 |
 | `commit-msg/010` | Conventional-Commit-Format | `conventional-pre-commit`, danach `uvx` mit Version `conventional-pre-commit==4.5.0`, danach eingebaute Bash-Regel; Formatverstöße blockieren auch ohne externe Abhängigkeit |
-| `post-merge/010`, `post-checkout/010` | `uv sync --frozen` | No-Op ohne `uv.lock` oder `uv` |
 
 Für den Commit-Nachrichten-Check ist `conventional-pre-commit==4.5.0`
 gepinnt und bei Bedarf anzupassen. `commitizen==4.20.1` ist ebenfalls gepinnt.
 `typos` wird vom Hook als lokales Werkzeug ohne Versionsbindung aufgerufen;
 eine gepinnte Version gibt es dafür nicht.
 
-## 4. Optionale Python- und uv-Prüfungen
+## 4. Optionale Prüfungen
 
-Die folgenden Regeln gelten nur, wenn die jeweils genannten Projektdateien
-existieren:
-
-- **Python (optional; `pyproject.toml`):** Ruff wird nur ausgeführt, wenn
-  zusätzlich `ruff` installiert ist. Ohne Ruff gibt es einen Hinweis und Exit 0.
-- **uv (optional; `uv.lock`):** `pre-push/030` prüft das Lockfile mit
-  `uv lock --check`; `post-merge` und `post-checkout` führen `uv sync --frozen`
-  nur mit vorhandenem `uv.lock` und installiertem `uv` aus.
-- Der Tag-Abgleich liest die Version nur bei einem tatsächlichen Tag-Push und
-  aus der ersten vorhandenen Quelle (`pyproject.toml`, `package.json`,
-  `VERSION`).
+Der Tag-Abgleich liest die Version nur bei einem tatsächlichen Tag-Push und
+aus der ersten vorhandenen Quelle (`package.json`, `VERSION`).
 
 ## 5. Startprobe
 
 `scripts/doctor.sh` prüft die Hooks einschließlich `core.hooksPath` und
-Symlink-Ziel sowie die Ausführbarkeit der Hook-Skripte. `uv`/`python3` werden
-geprüft, wenn `pyproject.toml` oder `uv.lock` vorhanden ist; die
-Lockfile-Prüfung läuft nur bei vorhandenem `uv.lock`. `skills-lock.json` wird
+Symlink-Ziel sowie die Ausführbarkeit der Hook-Skripte. `skills-lock.json` wird
 mit `jq`, ersatzweise mit `python3`, validiert; fehlen beide Werkzeuge, gibt es
 eine Warnung. Ein fehlendes `backlog/` wird ebenfalls als Warnung gemeldet.
 Zusätzlich prüft die Startprobe die Versionsquelle und – bei vorhandenem
@@ -111,9 +97,9 @@ Upstream-Repository und werden nicht geprüft.
 Exit 1 wird nur bei echten Fehlern zurückgegeben.
 
 Im Auslieferungszustand der Vorlage sind die Hooks nicht installiert. Die
-Startprobe leitet fünf erwartete Hook-Typen aus den Verzeichnissen unter
-`.githooks/hooks/` ab und meldet die fünf fehlenden Typen als Fehler; insgesamt
-liegen dort 13 Hook-Skripte. Sie endet mit Exit 1.
+Startprobe leitet drei erwartete Hook-Typen aus den Verzeichnissen unter
+`.githooks/hooks/` ab und meldet die drei fehlenden Typen als Fehler; insgesamt
+liegen dort 10 Hook-Skripte. Sie endet mit Exit 1.
 Das ist erwartet und kein Mangel der Vorlage; nach
 `bash .githooks/autohook.sh install` läuft sie fehlerfrei.
 
@@ -137,7 +123,7 @@ Codeblöcken unangetastet und verändert weder Text noch Struktur.
 
 ## 7. Schreibhoheit der Rollen
 
-`.githooks/hooks/pre-commit/060-role-write-scope` setzt die Tabelle aus
+`.githooks/hooks/commit-msg/020-role-write-scope` setzt die Tabelle aus
 [workflow.md](workflow.md) Abschnitt 7 technisch durch. Der Hook liest den
 `Role:`-Trailer der Commit-Nachricht und lehnt jeden Commit ab, dessen
 gestagte Pfade außerhalb der Schreibhoheit dieser Rolle liegen.
@@ -164,6 +150,4 @@ eingerichtet werden, nicht im Projekt.
 - [Testkonzept](testing.md)
 - [Observability-Konzept](observability.md)
 - [Testautomatisierung mit Robot Framework](robotframework-atdd.md) — optionales
-  ATDD-Beispiel unter `examples/atdd-pricing/` mit eigener `pyproject.toml`
-  und `uv.lock`; die Wurzel-`pyproject.toml` bekommt dafür keine
-  Robot-Abhängigkeit.
+  ATDD-Beispiel (entfernt).

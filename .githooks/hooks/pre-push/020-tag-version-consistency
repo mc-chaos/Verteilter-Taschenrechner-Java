@@ -3,10 +3,8 @@
 # Testing: bash -n; manuell mit gueltigem/ungueltigem Tag
 # Frameworks: python3 (optional), jq (optional), git
 #
-# Die Versionsquelle ist die erste vorhandene Datei in dieser Reihenfolge:
-#   1. pyproject.toml -> [project].version (python3 + tomllib)
-#   2. package.json   -> .version (jq)
-#   3. VERSION        -> erste nichtleere Zeile, Leerraum entfernt
+# Die Versionsquelle ist ausschliesslich VERSION (erste nichtleere Zeile,
+# Leerraum entfernt).
 # Geprueft wird nur, wenn tatsaechlich ein refs/tags/v*-Ref gepusht wird.
 # Fehlt die Quelle oder das noetige Werkzeug, wird der Check mit Hinweis
 # uebersprungen (Exit 0), damit Pushes in sprachneutralen Repos nicht
@@ -27,31 +25,7 @@ read_version() {
   local version_value=""
   local line=""
 
-  if [ -f "$repo_root/pyproject.toml" ]; then
-    version_source="pyproject.toml"
-    source_file="$repo_root/pyproject.toml"
-    if ! command -v python3 > /dev/null 2>&1; then
-      echo "[pre-push] Hinweis: Versionsquelle pyproject.toml, aber python3 fehlt; Tag-Versionscheck uebersprungen." >&2
-      return 1
-    fi
-    if ! version_value="$(python3 -c \
-      'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["project"]["version"])' \
-      "$source_file" 2>/dev/null)"; then
-      echo "[pre-push] Hinweis: Version aus pyproject.toml nicht lesbar, Tag-Versionscheck uebersprungen." >&2
-      return 1
-    fi
-  elif [ -f "$repo_root/package.json" ]; then
-    version_source="package.json"
-    source_file="$repo_root/package.json"
-    if ! command -v jq > /dev/null 2>&1; then
-      echo "[pre-push] Hinweis: Versionsquelle package.json, aber jq fehlt; Tag-Versionscheck uebersprungen." >&2
-      return 1
-    fi
-    if ! version_value="$(jq -r '.version // empty' "$source_file" 2>/dev/null)"; then
-      echo "[pre-push] Hinweis: Version aus package.json nicht lesbar, Tag-Versionscheck uebersprungen." >&2
-      return 1
-    fi
-  elif [ -f "$repo_root/VERSION" ]; then
+  if [ -f "$repo_root/VERSION" ]; then
     version_source="VERSION"
     source_file="$repo_root/VERSION"
     while IFS= read -r line || [ -n "$line" ]; do
@@ -63,7 +37,7 @@ read_version() {
       fi
     done < "$source_file"
   else
-    echo "[pre-push] Hinweis: keine Versionsquelle (pyproject.toml, package.json, VERSION) gefunden; Tag-Versionscheck uebersprungen." >&2
+    echo "[pre-push] Hinweis: keine Versionsquelle (VERSION) gefunden; Tag-Versionscheck uebersprungen." >&2
     return 1
   fi
 

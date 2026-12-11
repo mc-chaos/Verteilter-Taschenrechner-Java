@@ -1,0 +1,12 @@
+# Requires --tmpfs /tmp at runtime; the app writes temp files and fails without it.
+FROM scratch
+COPY backend/target/runtime /opt/java
+COPY backend/target/lib64 /lib64
+COPY backend/target/crypto-policies /etc/crypto-policies
+COPY backend/target/backend-*.jar /app/app.jar
+ENV PATH=/opt/java/bin
+ENV JAVA_HOME=/opt/java
+ENV TZ=Europe/Berlin
+USER 1001:1001
+EXPOSE 8081
+ENTRYPOINT ["/opt/java/bin/java", "-jar", "/app/app.jar"]

@@ -96,6 +96,13 @@
       "source": "BagelHole/DevOps-Security-Agent-Skills",
       "sourceType": "github"
     },
+    "create-spring-boot-java-project": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "83878017e8d4fc745271520f3c52c0985b69034eb1953c9df4e313b4845cd1d7",
+      "skillPath": "skills/create-spring-boot-java-project/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "docker-compose": {
       "commit": "0365f57a079b1332f95cf26e31dd2d5332a8399f",
       "computedHash": "825190e3b81ab70e90ac88c87323f2ca1db3336f35b407913783539801acdb19",
@@ -175,6 +182,34 @@
       "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
       "skillPath": "skills/productivity/grilling/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "java-coding-standards": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "11df0ff4be3c05e6edf33ab47709c525fb884090b424f5c76da4610f15b0f83a",
+      "skillPath": "skills/java-coding-standards/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "java-docs": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "07bb8073c5f22f8bb36f0b1b06bc1b728d91fe192f48458d80d737ddf4b40f8f",
+      "skillPath": "skills/java-docs/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-junit": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "53d2be39e3fe25b0d3b5f2aa5fee78689b8e1c63d31bb96150190d31429b60fd",
+      "skillPath": "skills/java-junit/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-springboot": {
+      "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
+      "computedHash": "7a3a5343773c126e788966041eca919180e3347f01b66d5dea8dd9923cafd897",
+      "skillPath": "skills/java-springboot/SKILL.md",
+      "source": "github/awesome-copilot",
       "sourceType": "github"
     },
     "javascript-testing-patterns": {
@@ -316,60 +351,6 @@
       "source": "./lokal, keine externe Quelle dokumentiert",
       "sourceType": "local"
     },
-    "pytest-coverage": {
-      "commit": "8d5f0a6ce22af2bf95525d1a547fc59793f5cf9e",
-      "computedHash": "5ebf8e7f62e91d2d6a41517055be778fc7bf962dd710a556a9b6c1216b511b07",
-      "license": "MIT",
-      "skillPath": "skills/pytest-coverage/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "github/awesome-copilot",
-      "sourceType": "github"
-    },
-    "python-configuration": {
-      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-      "computedHash": "ecc7b745bf5169e8ca9c34c336a03caf28ed2ef017bb17cedb0d0248988c6b1c",
-      "license": "MIT",
-      "skillPath": "plugins/python-development/skills/python-configuration/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "wshobson/agents",
-      "sourceType": "github"
-    },
-    "python-design-patterns": {
-      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-      "computedHash": "bb31c26764cb2bf8f19955e1610e8102509cb1569e1575a413ffb3ada23a3c16",
-      "license": "MIT",
-      "skillPath": "plugins/python-development/skills/python-design-patterns/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "wshobson/agents",
-      "sourceType": "github"
-    },
-    "python-performance-optimization": {
-      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-      "computedHash": "81a1369058d4089e208104bbfc384cd73eb6b62d654bda87cf33cb97ea296ccd",
-      "license": "MIT",
-      "skillPath": "plugins/python-development/skills/python-performance-optimization/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "wshobson/agents",
-      "sourceType": "github"
-    },
-    "python-testing-patterns": {
-      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-      "computedHash": "8113c05a831d4872c9294b0df26a335c09af423ee2e23d8b9b6817b300d96796",
-      "license": "MIT",
-      "skillPath": "plugins/python-development/skills/python-testing-patterns/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "wshobson/agents",
-      "sourceType": "github"
-    },
-    "rf-appium": {
-      "commit": "b1d5f82f8ade01419f3e76d33c4abadf867cbfc0",
-      "computedHash": "c605084a8645e05d6ba64ac09374389eb0c2f3c4aadbe1bda72042df7a32c991",
-      "license": "Apache-2.0",
-      "skillPath": "skills/rf-appium/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "manykarim/robotframework-agentskills",
-      "sourceType": "github"
-    },
     "rf-browser": {
       "commit": "b1d5f82f8ade01419f3e76d33c4abadf867cbfc0",
       "computedHash": "753d41ee82f6268948233af700383ef83defa64d5c7515be6fcc9a06de21e0d9",
@@ -388,29 +369,11 @@
       "source": "manykarim/robotframework-agentskills",
       "sourceType": "github"
     },
-    "rf-platynui": {
-      "commit": "b1d5f82f8ade01419f3e76d33c4abadf867cbfc0",
-      "computedHash": "d8cd120e41aa3610dd538a469ae8db6e943c6c8d29b04ca6750d406f093ecb03",
-      "license": "Apache-2.0",
-      "skillPath": "skills/rf-platynui/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "manykarim/robotframework-agentskills",
-      "sourceType": "github"
-    },
     "rf-python-library": {
       "commit": "b1d5f82f8ade01419f3e76d33c4abadf867cbfc0",
       "computedHash": "726ea07a28898a5beec1ef8522281e6bf03ddd4efe85c0ef29f207e647114dfe",
       "license": "Apache-2.0",
       "skillPath": "skills/rf-python-library/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "manykarim/robotframework-agentskills",
-      "sourceType": "github"
-    },
-    "rf-requests": {
-      "commit": "b1d5f82f8ade01419f3e76d33c4abadf867cbfc0",
-      "computedHash": "2e1a71700b72a20008863d255c2c7c1ce12539d4fbe9972b47ce47c4e65c327e",
-      "license": "Apache-2.0",
-      "skillPath": "skills/rf-requests/SKILL.md",
       "skillPathScope": "upstream",
       "source": "manykarim/robotframework-agentskills",
       "sourceType": "github"
@@ -496,15 +459,6 @@
       "skillPath": "skills/engineering/tdd/SKILL.md",
       "skillPathScope": "upstream",
       "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
-    "typescript-advanced-types": {
-      "commit": "31c8c6b062bfdd68486c5af0792d050ea0157213",
-      "computedHash": "34c5b3863fde1fc85981ac583ecaf0140471b374d0b7002ac5bc0bea2cf38b24",
-      "license": "MIT",
-      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
-      "skillPathScope": "upstream",
-      "source": "wshobson/agents",
       "sourceType": "github"
     },
     "vitest": {
