@@ -3,7 +3,7 @@
 **Status:** Approved for record (awaiting human's final approval before
 development starts)
 **Date:** 2026-12-11
-**Task:** TASK-1 (M0: Konzept als Dokument festhalten)
+**Task:** TASK-1 (M0: Concept as document)
 **Source:** Interview with the human
 
 ## 1. Purpose

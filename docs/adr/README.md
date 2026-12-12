@@ -3,56 +3,56 @@
 [README](../../README.md) → [docs/index.md](../index.md) →
 [architecture.md](../architecture.md) → **adr/README.md**
 
-Dieses Verzeichnis enthält die Architecture Decision Records (ADRs) des Projekts.
+This directory contains the Architecture Decision Records (ADRs) of the project.
 
-## Zweck
+## Purpose
 
-ADRs dokumentieren wichtige Architektur- und Technologieentscheidungen
-nachvollziehbar: Kontext, Entscheidung, Konsequenzen und Alternativen.
+ADRs document important architecture and technology decisions traceably:
+context, decision, consequences and alternatives.
 
-## Task-Pflicht
+## Task obligation
 
-Ein ADR entsteht nie ohne Task. Sobald `backlog/` initialisiert ist, braucht
-jeder ADR einen **eigenen Task vom Typ `decision`**, der den Record über
-`--doc` verlinkt; der Record nennt die Task-ID zurück. Solange es kein
-initialisiertes Backlog gibt (Pre-Projekt), entfällt die Task-ID, und der Pull
-Request ist der Nachweis. Ab Projektstart gilt die Task-Pflicht ohne Ausnahme.
-Siehe [Task-Management](../task-management.md) und
-[Grundprinzipien](../principles.md).
+An ADR never arises without a task. Once `backlog/` is initialized, every
+ADR needs its **own task of type `decision`** that links the record via
+`--doc`; the record names the task ID back. As long as there is no
+initialized backlog (pre-project), the task ID is omitted and the pull
+request is the evidence. From project start the task obligation applies
+without exception. See [Task management](../task-management.md) and
+[Basic principles](../principles.md).
 
-## Namenskonvention
+## Naming convention
 
 ```text
-ADR-NNN-{{kurztitel}}.md
+ADR-NNN-{{short-title}}.md
 ```
 
-- `NNN` dreistellig und fortlaufend (ADR-001, ADR-002, ...).
-- `{{kurztitel}}` in kebab-case.
-- Nur Buchstaben, Ziffern und `-`.
+- `NNN` three digits, consecutive (ADR-001, ADR-002, ...).
+- `{{short-title}}` in kebab-case.
+- Only letters, digits and `-`.
 
-## Status-Werte
+## Status values
 
-| Status | Bedeutung |
-|--------|-----------|
-| `proposed` | Vorschlag, noch nicht entschieden |
-| `accepted` | angenommen und gültig |
-| `rejected` | abgelehnt |
-| `deprecated` | veraltet, aber noch referenziert |
-| `superseded` | durch eine neuere ADR ersetzt (Verweis angeben) |
+| Status | Meaning |
+|--------|---------|
+| `proposed` | proposal, not yet decided |
+| `accepted` | accepted and valid |
+| `rejected` | rejected |
+| `deprecated` | outdated but still referenced |
+| `superseded` | replaced by a newer ADR (reference to be given) |
 
-## Vorlage
+## Template
 
-Neue ADR-Datei anhand dieser Vorlage anlegen:
+Create a new ADR file using this template:
 
 ````markdown
-# ADR-NNN: {{titel}}
+# ADR-NNN: {{title}}
 
-## Datum und Autor
+## Date and author
 
-- **Datum:** {{YYYY-MM-DD}}
-- **Autor:** {{Name oder Rolle}}
+- **Date:** {{YYYY-MM-DD}}
+- **Author:** {{name or role}}
 
-## Task-ID
+## Task ID
 
 `{{task-id}}`
 
@@ -60,27 +60,27 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 
 `proposed`
 
-## Kontext
+## Context
 
-{{warum-ist-eine-entscheidung-noetig}}
+{{why-is-a-decision-needed}}
 
-## Entscheidung
+## Decision
 
-{{entscheidung}}
+{{decision}}
 
-## Konsequenzen
+## Consequences
 
-- Positiv: {{positive-konsequenzen}}
-- Negativ: {{negative-konsequenzen}}
-- Risiken: {{risiken}}
+- Positive: {{positive-consequences}}
+- Negative: {{negative-consequences}}
+- Risks: {{risks}}
 
-## Alternativen
+## Alternatives
 
-- {{alternative}} — verworfen, weil {{grund}}
+- {{alternative}} — rejected, because {{reason}}
 
-## Referenzen
+## References
 
-- {{referenzen}}
+- {{references}}
 ````
 
 ## Index
@@ -96,12 +96,12 @@ Neue ADR-Datei anhand dieser Vorlage anlegen:
 | [ADR-007](ADR-007-java-25-and-maven.md) | Java 25 LTS and Maven | accepted |
 | [ADR-008](ADR-008-activemq-artemis.md) | ActiveMQ Artemis | accepted |
 
-## Prozess
+## Process
 
-1. Feature-Branch erstellen (siehe [AGENTS.md](../../AGENTS.md)).
-2. Neue ADR-Datei aus der Vorlage anlegen.
-3. Die Task-ID des auslösenden Tasks in der Record-Datei nennen. Der Task hat
-   den Typ `decision` und verlinkt die Datei über `--doc`.
-4. Hier im Index eintragen und ggf. in
-   [architecture.md](../architecture.md) verlinken.
-5. Pull Request öffnen und mergen.
+1. Create feature branch (see [AGENTS.md](../../AGENTS.md)).
+2. Create new ADR file from the template.
+3. Name the task ID of the triggering task in the record file. The task has
+   type `decision` and links the file via `--doc`.
+4. Enter it here in the index and, if applicable, link it in
+   [architecture.md](../architecture.md).
+5. Open and merge pull request.

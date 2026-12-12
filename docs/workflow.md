@@ -2,249 +2,243 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **workflow.md**
 
-Regeln für Branches, Commits und den Weg nach `main`.
-Rückverweis: [AGENTS.md](../AGENTS.md)
+Rules for branches, commits and the path to `main`.
+Back-reference: [AGENTS.md](../AGENTS.md)
 
-## 1. Branch-Namenskonvention
+## 1. Branch naming convention
 
-Zwei Phasen:
+Two phases:
 
-### Pre-Projekt-Phase
+### Pre-project phase
 
-Solange `backlog/` nicht existiert:
+As long as `backlog/` does not exist:
 
-- Branch und Worktree-Ordner: `{{branch-name}}` (kurzer Slug).
-- Es gibt keine Task-ID und keine Branch-Musterprüfung; der Pull Request ist
-  der Nachweis.
+- Branch and worktree folder: `{{branch-name}}` (short slug).
+- There is no task ID and no branch pattern check; the pull request is the
+  evidence.
 
-### Ab Projektstart
+### From project start
 
-Ab Projektstart gehört jeder Feature-Branch und jeder Worktree genau zu einem
-Task. Das Task-Muster lautet:
+From project start every feature branch and every worktree belongs to exactly
+one task. The task pattern is:
 
 ```text
 ^M[0-9]+(\.[0-9]+)?/task-[0-9]+(\.[0-9]+)?(-[a-z0-9-]+)?$
 ```
 
-Zusätzlich ist für den Backlog der tägliche Branch `backlog/<JJJJ-MM-TT>`
-zulässig. Er ist eine Ausnahme vom Task-Branch und braucht keinen eigenen
-Worktree:
+Additionally, the daily branch `backlog/<YYYY-MM-DD>` is permitted for the
+backlog. It is an exception from the task branch and needs no own worktree:
 
-1. Tagsüber wird der Backlog im Haupt-Checkout und immer über die `backlog`-CLI
-    geändert — auch von Lanes, die in einem Worktree arbeiten.
-2. Am Ende des Arbeitstages, spätestens vor einer Übergabe, legt
-    `fast-generic` im Haupt-Checkout den Branch `backlog/<datum>` an und
-    committet dort den Backlog-Stand mit dem Trailer `Role: backlog`.
-3. Dieser Commit darf ausschließlich Pfade unter `backlog/` enthalten. Jeder
-    andere Pfad im selben Commit fällt unter die Goldene Regel.
-4. Der Branch wird mit `git merge --no-ff` nach `main` gemergt.
+1. During the day the backlog is changed in the main checkout and always
+   through the `backlog` CLI — even by lanes working in a worktree.
+2. At the end of the working day, at the latest before a handover,
+   `fast-generic` creates the branch `backlog/<date>` in the main checkout
+   and commits the backlog state there with the trailer `Role: backlog`.
+3. This commit may contain only paths under `backlog/`. Any other path in the
+   same commit falls under the golden rule.
+4. The branch is merged into `main` with `git merge --no-ff`.
 
-Bis zum Merge sind die Backlog-Änderungen nur im Haupt-Checkout sichtbar.
-`pre-push/010-prevent-main-push` lässt `backlog/<JJJJ-MM-TT>` neben dem
-Task-Muster zu; ein Push auf `main` bleibt blockiert, auch wenn er einen Merge
-enthält. Mit Remote wird `main` deshalb über einen Pull Request aus dem
-Backlog-Branch aktualisiert. Ohne Remote genügt der lokale Merge.
+Until the merge the backlog changes are visible only in the main checkout.
+`pre-push/010-prevent-main-push` allows `backlog/<YYYY-MM-DD>` alongside the
+task pattern; a push to `main` stays blocked even if it contains a merge.
+With a remote, `main` is therefore updated through a pull request from the
+backlog branch. Without a remote the local merge suffices.
 
-Beispiele:
+Examples:
 
-| Branch | Bedeutung |
+| Branch | Meaning |
 | --- | --- |
-| `{{branch-name}}` | Pre-Projekt |
+| `{{branch-name}}` | Pre-project |
 | `M1/task-12` | Milestone M1, Task 12 |
-| `M2/task-7-fix-lychee` | Milestone M2, Task 7, Slug `fix-lychee` |
-| `M1.1/task-3.2` | Unter-Milestone M1.1, Task 3.2 |
-| `backlog/2026-12-09` | täglicher Backlog-Branch |
+| `M2/task-7-fix-lychee` | Milestone M2, Task 7, slug `fix-lychee` |
+| `M1.1/task-3.2` | Sub-milestone M1.1, Task 3.2 |
+| `backlog/2026-12-09` | daily backlog branch |
 
-- Die Milestone-Kennung folgt den
-  [Milestone-Regeln](task-management.md#6-milestones). Im Branch steht die
-  **Projekt-Kennung** (`M1`, `M1.1`), nicht die Backlog-ID der Milestone
-  (`m-0`). Backlog vergibt diese ID selbst und lässt sie sich nicht umbenennen.
-- Die Task-Nummer im Branch ist die Zahl aus dem Dateinamen `task-<n>` unter
-  `backlog/tasks/`; die Anzeige-ID `TASK-<n>` ist dieselbe Nummer in
-  Großschreibung.
-- Backlog legt eine unbekannte Milestone, die als `--milestone` übergeben wird,
-  ohne Fehler neu an. Prüfe die vergebenen IDs mit
-  `backlog milestone list --plain`, bevor du einen Branch benennst.
-- Worktree-Namen folgen exakt dem Branch-Namen.
-- Der Commit-Typ steht in der Commit-Nachricht, nicht im Branch-Namen.
+- The milestone identifier follows the
+  [milestone rules](task-management.md#6-milestones). The branch carries the
+  **project identifier** (`M1`, `M1.1`), not the backlog ID of the milestone
+  (`m-0`). Backlog assigns this ID itself and does not allow renaming it.
+- The task number in the branch is the number from the file name `task-<n>`
+  under `backlog/tasks/`; the display ID `TASK-<n>` is the same number in
+  upper case.
+- Backlog creates an unknown milestone passed via `--milestone` without error.
+  Check the assigned IDs with `backlog milestone list --plain` before naming a
+  branch.
+- Worktree names follow the branch name exactly.
+- The commit type stands in the commit message, not in the branch name.
 
-**Prüfung durch den Hook:** `pre-push/010` prüft das Task-Muster oder das
-Backlog-Muster, sobald `backlog/` im Repo-Root existiert. `BRANCH_PATTERN`
-ersetzt das Muster (POSIX-ERE), `BRANCH_CHECK=off` deaktiviert die
-Branch-Prüfung. Die Sperre für `main` und den Default-Branch bleibt davon
-unberührt. Ohne `backlog/` (Pre-Projekt) gibt es keine Branch-Prüfung.
+**Check by the hook:** `pre-push/010` checks the task pattern or the backlog
+pattern as soon as `backlog/` exists in the repo root. `BRANCH_PATTERN`
+replaces the pattern (POSIX-ERE), `BRANCH_CHECK=off` disables the branch
+check. The lock for `main` and the default branch remains unaffected. Without
+`backlog/` (pre-project) there is no branch check.
 
-## 2. Commit-Konvention (Conventional Commits)
+## 2. Commit convention (Conventional Commits)
 
-Format: `{{typ}}({{bereich}}): {{ergebnis}}` — Bereich optional.
+Format: `{{type}}({{scope}}): {{result}}` — scope optional.
 
-Erlaubte Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`,
+Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`,
 `ci`, `build`, `perf`, `revert`, `bump`.
 
-Der `commit-msg`-Hook (`conventional-pre-commit`) erzwingt das Format lokal.
-Merge-Commits (`Merge pull request ...`) sind erlaubt. Bei
-`gh pr merge --merge` bleibt der plattformseitig erzeugte Standard-Betreff
-unverändert; Task-ID und Meilenstein müssen nicht im Merge-Commit stehen. Sie
-werden im Task und Pull Request nachgewiesen.
+The `commit-msg` hook (`conventional-pre-commit`) enforces the format locally.
+Merge commits (`Merge pull request ...`) are allowed. With
+`gh pr merge --merge` the platform-generated default subject stays unchanged;
+task ID and milestone need not stand in the merge commit. They are proven in
+the task and pull request.
 
-Ab Projektstart zusätzlich Trailer:
+From project start additionally trailers:
 
 ```text
-  Role: {{rolle}}
+  Role: {{role}}
   Task: {{task-id}}
 ```
 
-In der Pre-Projekt-Phase entfällt der `Task:`-Trailer.
+In the pre-project phase the `Task:` trailer is omitted.
 
-Beispiele:
+Examples:
 
 - `feat(api): add health endpoint`
 - `docs: describe worktree workflow`
 - `fix(hooks): correct megalinter invocation`
 - `chore: ignore generated reports`
 
-## 3. Workflow-Befehle
+## 3. Workflow commands
 
 ```bash
-# 1. main aktualisieren
+# 1. update main
 git checkout main
 git pull origin main
 
-# 2. Worktree + Branch anlegen
+# 2. create worktree + branch
 git worktree add worktrees/{{branch-name}} -b {{branch-name}}
 
-# 3. im Worktree arbeiten und committen
+# 3. work and commit in the worktree
 cd worktrees/{{branch-name}}
 
-# 4. Branch pushen
+# 4. push branch
 git push -u origin {{branch-name}}
 
-# 5. Pull Request öffnen
+# 5. open pull request
 gh pr create --base main --head {{branch-name}}
 
-# 6. PR mergen (nach Review) und Branch löschen
-gh pr merge {{pr-nummer}} --merge --delete-branch
+# 6. merge PR (after review) and delete branch
+gh pr merge {{pr-number}} --merge --delete-branch
 
-# 7. Worktree entfernen, main aktualisieren
-cd {{haupt-checkout}}
+# 7. remove worktree, update main
+cd {{main-checkout}}
 git worktree remove worktrees/{{branch-name}}
-# Ein entferntes Worktree-Verzeichnis kann als prunable Eintrag zurückbleiben.
-# Ohne prune verweigert git branch -d das Löschen des Branches.
+# A removed worktree directory can remain as a prunable entry.
+# Without prune git branch -d refuses to delete the branch.
 git worktree prune
 git branch -d {{branch-name}}
 git checkout main
 git pull origin main
 ```
 
-## 4. Ausnahme: Hook umgehen
+## 4. Exception: bypassing a hook
 
-Nur wenn der menschliche Anwender es ausdrücklich anweist, darf der
-`pre-push`-Hook mit `git push --no-verify` umgangen werden. Das ist die
-Ausnahme, nicht die Regel.
+Only when the human user explicitly instructs it may the `pre-push` hook be
+bypassed with `git push --no-verify`. This is the exception, not the rule.
 
-## 5. SemVer- und Release-Regeln
+## 5. SemVer and release rules
 
-SemVer und Release gelten für jedes Projekt.
+SemVer and release apply to every project.
 
-- Versionierung nach [Semantic Versioning](https://semver.org/lang/de/):
+- Versioning according to [Semantic Versioning](https://semver.org/):
   `MAJOR.MINOR.PATCH`.
-- Versionsquelle ist die erste vorhandene Datei in dieser Reihenfolge:
-  `version` in `package.json`, dann die erste nichtleere Zeile in `VERSION`.
-- Pre-Release-Suffixe sind zulässig, wenn sie in der Versionsquelle stehen.
-  Ein Tag muss exakt `v` plus dem vollständigen Quellwert entsprechen.
+- The version source is the first existing file in this order: `version` in
+  `package.json`, then the first non-empty line in `VERSION`.
+- Pre-release suffixes are permitted when they stand in the version source. A
+  tag must correspond exactly to `v` plus the full source value.
 - Tags: `v{{major}}.{{minor}}.{{patch}}` (`tag_format = "v$version"`).
-- Tool: commitizen (`cz`) mit `cz_conventional_commits`.
-- Zuordnung: `feat` → MINOR, `fix` → PATCH, `BREAKING CHANGE` → MAJOR.
-- Vor dem ersten Release ist ein Baseline-Tag erforderlich, damit `cz bump` die
-  nächste Version berechnen kann.
+- Tool: commitizen (`cz`) with `cz_conventional_commits`.
+- Mapping: `feat` → MINOR, `fix` → PATCH, `BREAKING CHANGE` → MAJOR.
+- Before the first release a baseline tag is required so that `cz bump` can
+  compute the next version.
 
-### Release-Ablauf
+### Release flow
 
 ```bash
-# 1. Release-Worktree und Branch anlegen
-#    Ab Projektstart gehört der Release-Branch zu einem Release-Task.
-git worktree add worktrees/M{{meilenstein}}/task-{{task-id}}-release \
-  -b M{{meilenstein}}/task-{{task-id}}-release
+# 1. create release worktree and branch
+#    from project start the release branch belongs to a release task.
+git worktree add worktrees/M{{milestone}}/task-{{task-id}}-release \
+  -b M{{milestone}}/task-{{task-id}}-release
 
-# 2. Vorschau: naechste Version aus den Commits ableiten
+# 2. preview: derive next version from commits
 uvx --from commitizen==4.20.1 cz bump --dry-run --yes
 
-# 3. Version in der Versionsquelle schreiben (kein Commit, kein Tag)
+# 3. write version into version source (no commit, no tag)
 uvx --from commitizen==4.20.1 cz bump --files-only --yes
 
-# 4. Committen, pushen, PR oeffnen
-#    Zwei Commits mit je eigenem Role:-Trailer:
+# 4. commit, push, open PR
+#    two commits with their own Role: trailer each:
 #    1. smith: VERSION, pom.xml
 #    2. governance: CHANGELOG.md
 git commit -am "chore(release): bump version to {{version}}"
-git push -u origin M{{meilenstein}}/task-{{task-id}}-release
+git push -u origin M{{milestone}}/task-{{task-id}}-release
 
-# 5. Nach dem Merge auf main den Tag setzen und pushen
+# 5. after merge to main set and push the tag
 git checkout main && git pull origin main
 git tag v{{version}}
 git push origin v{{version}}
 ```
 
-- `CHANGELOG.md` bleibt manuell (Keep a Changelog); `cz bump` schreibt es
-  nicht.
-- Der Tag-Abgleich ist ein exakter Vergleich mit `v` plus Versionsquelle.
-  `pre-push/020` liest die erste vorhandene Quelle in der oben genannten
-  Reihenfolge und überspringt die Prüfung mit Hinweis, wenn die Quelle oder
-  das nötige Werkzeug fehlt oder die Version nicht lesbar ist.
-- Ein Baseline-Tag verwendet `v` plus den vollständigen Versionswert,
-  einschließlich eines vorhandenen Pre-Release-Suffixes.
-- **Range-Check:** `pre-push/040` prüft die Commit-Range der tatsächlich
-  gepushten Refs gegen `origin/<default-branch>`, nicht gegen ein
-  Baseline-Tag. Das Baseline-Tag ist nur für `cz bump` und für den
-  Versionsvergleich nötig. Fehlt der Remote-Default-Branch oder `cz`/`uvx`,
-  überspringt der Hook mit Hinweis.
-- **Frisches Remote:** Bei einem neu angelegten Remote ist `origin/HEAD` nicht
-  gesetzt, und der Hook kann den Default-Branch nicht ermitteln. Setze ihn
-  einmalig mit `git remote set-head origin -a`; danach läuft der Range-Check.
+- `CHANGELOG.md` stays manual (Keep a Changelog); `cz bump` does not write it.
+- The tag comparison is an exact comparison with `v` plus version source. `pre-push/020` reads the first existing source in the order named above and skips the check with a hint when the source or the required tool is missing or the version is not readable.
+- A baseline tag uses `v` plus the full version value, including an existing
+  pre-release suffix.
+- **Range check:** `pre-push/040` checks the commit range of the actually
+  pushed refs against `origin/<default-branch>`, not against a baseline tag.
+  The baseline tag is needed only for `cz bump` and for the version
+  comparison. If the remote default branch or `cz`/`uvx` is missing, the hook
+  skips with a hint.
+- **Fresh remote:** with a newly created remote `origin/HEAD` is not set, and
+  the hook cannot determine the default branch. Set it once with
+  `git remote set-head origin -a`; afterwards the range check runs.
 
-## 6. Worktrees (Pflicht)
+## 6. Worktrees (mandatory)
 
-Entwicklung findet in einem Git-Worktree statt. Der Haupt-Checkout bleibt auf
-`main` und sauber.
+Development happens in a Git worktree. The main checkout stays on `main` and
+clean.
 
-- Worktree-Wurzel: `worktrees/` (gitignored, innerhalb des Projekts)
-- Ordner und Branch tragen denselben Namen:
-  - Pre-Projekt: `{{branch-name}}`, solange `backlog/` nicht existiert.
-  - Ab Projektstart: der Branch folgt dem Task-Muster aus Abschnitt 1.
+- Worktree root: `worktrees/` (gitignored, inside the project)
+- Folder and branch carry the same name:
+  - Pre-project: `{{branch-name}}`, as long as `backlog/` does not exist.
+  - From project start: the branch follows the task pattern from section 1.
 
 ```bash
-# Pre-Projekt
+# Pre-project
 git worktree add worktrees/{{branch-name}} -b {{branch-name}}
 
-# Ab Projektstart
+# From project start
 git worktree add worktrees/M1/task-12 -b M1/task-12
 
 git worktree list
 ```
 
-- Hooks gelten automatisch (gemeinsames `.git/hooks`).
-- Ein Worktree pro Task; keine parallelen Änderungen im selben Worktree.
-- Anlage ist idempotent: existiert Branch oder Worktree, wird er
-  weiterverwendet, nicht neu erzeugt.
-- Ein Worktree mit nicht versionierten Änderungen wird nicht mit `--force`
-  entfernt; erst sichern, dann entfernen.
-- Kein direkter Commit auf `main`, auch nicht im Haupt-Checkout.
+- Hooks apply automatically (shared `.git/hooks`).
+- One worktree per task; no parallel changes in the same worktree.
+- Creation is idempotent: if branch or worktree exists, it is reused, not
+  recreated.
+- A worktree with unversioned changes is not removed with `--force`; secure
+  first, then remove.
+- No direct commit on `main`, even in the main checkout.
 
-### Aufräumen
+### Cleanup
 
 ```bash
 git worktree remove worktrees/{{branch-name}}
-# prunable Einträge entfernen, bevor der Branch gelöscht wird
+# remove prunable entries before deleting the branch
 git worktree prune
 git branch -d {{branch-name}}
 ```
 
-## 7. Schreibhoheit
+## 7. Write authority
 
-Ein Zweig, eine Rolle. Jede Rolle schreibt nur in ihrem Bereich; fremde Dateien
-werden per Task angefordert.
+One branch, one role. Each role writes only in its area; foreign files are
+requested via a task.
 
-| Rolle | Schreibrecht | Agent |
+| Role | Write right | Agent |
 | --- | --- | --- |
 | `orchestrator` | `AGENTS.md` | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `.agents/` | `chronicler`, `documenter` |
@@ -254,69 +248,61 @@ werden per Task angefordert.
 | `backlog` | `backlog/` | `fast-generic` |
 | `judge` | `review/judge/` | `judge` |
 
-Diese Tabelle wird durch den Hook `.githooks/hooks/commit-msg/020-role-write-scope`
-durchgesetzt; ändert sich die Schreibhoheit einer Rolle, ändert sich zuerst
-diese Tabelle und danach der Hook.
+This table is enforced by the hook
+`.githooks/hooks/commit-msg/020-role-write-scope`; if a role's write authority
+changes, this table changes first and then the hook.
 
-Die Rolle `judge` schreibt ausschließlich ihre Votum-Datei unter
-`review/judge/`.
+The role `judge` writes only its vote file under `review/judge/`.
 
-Eine Skill-Änderung sind stets zwei Commits: die Skill-Dateien unter
-`.agents/skills/` durch `governance`, die `skills-lock.json` durch `warden`,
-damit eine Rolle sie nicht stillschweigend allein ändern kann.
+A skill change is always two commits: the skill files under `.agents/skills/`
+by `governance`, the `skills-lock.json` by `warden`, so that one role cannot
+silently change it alone.
 
-Diese Tabelle ist die verbindliche Rollen- und Pfadzuordnung. Der Hook
-`.githooks/hooks/commit-msg/020-role-write-scope` lehnt einen Commit ab, wenn
-gestagte Pfade außerhalb der zugehörigen Schreibhoheit liegen. Zusätzlich darf
-`prover` unter `tests/` keine Manifest-Dateien schreiben. Der Hook prüft dafür
-die Basisnamen `Cargo.toml`, `Cargo.lock`,
-`package.json`, `package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json` und
-`pom.xml`;
-enthält ein Commit von `prover` eine solche Datei unter `tests/`, wird er
-abgelehnt.
+This table is the binding role and path assignment. The hook
+`.githooks/hooks/commit-msg/020-role-write-scope` rejects a commit when
+staged paths lie outside the associated write authority. Additionally `prover`
+may not write manifest files under `tests/`. The hook checks the base names
+`Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`,
+`pnpm-lock.yaml`, `tsconfig.json` and `pom.xml`; if a commit by `prover`
+contains such a file under `tests/`, it is rejected.
 
-- Der Orchestrator schreibt **ausschließlich** `AGENTS.md`. Sonst keine
-  Datei; siehe
-  [AGENTS.md, Abschnitt 0](../AGENTS.md#0-der-orchestrator-macht-nichts-selbst).
-- **Smith und Prover schreiben nicht ineinander.** Der Prover kommt nicht
-  an `src/`, der Smith nicht an `tests/`. Das ist die technische
-  Absicherung von TDD: wer implementiert, kann keinen Test abschwächen.
-- `docs/` gehört `governance`. Weder Smith noch Prover schreiben
-  Dokumentation; sie melden den Bedarf als Befund.
-- `settings.xml` ist benutzerlokale Maven-Konfiguration, kann
-  Zugangsdaten enthalten, wird nie committet und liegt außerhalb des
-  Repositories (oder in `.gitignore`).
-- Ein Release besteht aus zwei Commits: zuerst `smith` (`VERSION` und
-  `pom.xml`), dann `governance` (`CHANGELOG.md`) — jeweils mit eigenem
-  `Role:`-Trailer.
-- Ein Task über mehrere Bereiche wird zerlegt.
-- Vor dem Commit den Diff gegen den eigenen Bereich prüfen.
-- Jeder Commit trägt den `Role:`-Trailer. Der Hook
-  `.githooks/hooks/commit-msg/020-role-write-scope` prüft ihn gegen diese
-  Tabelle.
-- Es gibt **keine** Pre-Projekt-Ausnahme für Schreibrechte. Vor dem ersten
-  Commit gilt dieselbe Tabelle.
-- Der Status eines Tasks wird von der Rolle gesetzt, die die Arbeit beendet
-  hat, nicht vom Orchestrator.
+- The orchestrator writes **only** `AGENTS.md`. No other file; see
+  [AGENTS.md, section 0](../AGENTS.md#0-the-orchestrator-does-nothing-itself).
+- **Smith and Prover do not write into each other.** The Prover does not
+  touch `src/`, the Smith does not touch `tests/`. This is the technical
+  safeguard of TDD: whoever implements cannot weaken a test.
+- `docs/` belongs to `governance`. Neither Smith nor Prover writes
+  documentation; they report the need as a finding.
+- `settings.xml` is user-local Maven configuration, can contain credentials,
+  is never committed and lies outside the repository (or in `.gitignore`).
+- A release consists of two commits: first `smith` (`VERSION` and `pom.xml`),
+  then `governance` (`CHANGELOG.md`) — each with its own `Role:` trailer.
+- A task spanning several areas is broken down.
+- Before committing check the diff against one's own area.
+- Every commit carries the `Role:` trailer. The hook
+  `.githooks/hooks/commit-msg/020-role-write-scope` checks it against this
+  table.
+- There is **no** pre-project exception for write authority. The same table
+  applies before the first commit.
+- The status of a task is set by the role that finishes the work, not by
+  the orchestrator.
 
-### Grenzen der Rollen
+### Role boundaries
 
-Die Agenten `smith`, `prover` und `warden` haben zusätzlich zu `edit` und
-`write` auch mutierende Bash-Muster gesperrt: `sed -i`, `tee`, `cp`, `mv`,
-`rm` sowie `git add`, `commit`, `push`, `merge`, `rebase`, `reset`,
-`restore`, `stash`, `checkout`, `apply`, `worktree` und `branch`.
+The agents `smith`, `prover` and `warden` have mutating Bash patterns
+locked in addition to `edit` and `write`: `sed -i`, `tee`, `cp`, `mv`,
+`rm` as well as `git add`, `commit`, `push`, `merge`, `rebase`, `reset`,
+`restore`, `stash`, `checkout`, `apply`, `worktree` and `branch`.
 
-**Bekannte Lücke:** Eine Ausgabeumleitung wie `cargo test > datei` ist
-weiterhin möglich. Sie kann eine Datei erzeugen, aber nicht in den Index
-bringen — der Hook prüft die gestagten Pfade gegen die Rolle, und ein
-unsauberer Arbeitsbaum fällt dem Test-Gate auf. Die harte Schranke bleibt
-die Host-Berechtigung.
+**Known gap:** an output redirection such as `cargo test > file` is still
+possible. It can create a file, but not bring it into the index — the hook
+checks the staged paths against the role, and an unclean working tree is
+caught by the test gate. The hard barrier remains the host permission.
 
-## 8. Temporäre Dateien
+## 8. Temporary files
 
-- Projekt-Temp: `.tmp/` im Projekt-Root, gitignored.
-- Pro Task `.tmp/{{task-id}}/`; am Task-Ende aufräumen.
-- `.tmp/` nie committen.
-- Kein Schreiben nach `~`, `/var/tmp` oder in fremde Projektverzeichnisse.
-- Ausnahme: vom Harness bereitgestelltes Temp (`{{harness-temp}}`) für
-  Werkzeug-Ausgaben.
+- Project temp: `.tmp/` in the project root, gitignored.
+- Per task `.tmp/{{task-id}}/`; clean up at task end.
+- Never commit `.tmp/`.
+- No writing to `~`, `/var/tmp` or foreign project directories.
+- Exception: harness-provided temp (`{{harness-temp}}`) for tool output.
