@@ -1,29 +1,29 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-commit/050-markdown-links
-# Testing: bash -n; manuell mit totem Link
-# Frameworks: lychee (optional, lokal oder podman)
+# Testing: bash -n; manually with a dead link
+# Frameworks: lychee (optional, local or podman)
 #
-# Prueft nur gestagte *.md-Dateien. Ist lychee weder lokal noch als
-# podman-Image verfuegbar, wird der Check mit klarem Hinweis uebersprungen
-# (Exit 0) statt stillschweigend Erfolg zu melden.
+# Checks only staged *.md files. If lychee is neither locally nor as a
+# podman image available, the check is skipped with a clear notice
+# (exit 0) instead of silently reporting success.
 
 set -euo pipefail
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[pre-commit] FEHLER: Bash 4 oder neuer wird benoetigt (gefunden: $BASH_VERSION)." >&2
+  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
   exit 1
 fi
 
 lychee_image="docker.io/lycheeverse/lychee:0.24.2@sha256:3367d6734d8e1c7cb7bb5c05d5302207cc4367a3fa67b8ae656c207a11ece7b2"  # 0.24.2
 
-echo "[pre-commit] Link-Check (Markdown, offline)..."
+echo "[pre-commit] Link check (Markdown, offline)..."
 
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.md')
 if [ "${#files[@]}" -eq 0 ]; then
-  echo "[pre-commit] Keine gestagten Markdown-Dateien, Link-Check uebersprungen."
+  echo "[pre-commit] No staged Markdown files, link check skipped."
   exit 0
 fi
 
@@ -33,14 +33,14 @@ if command -v lychee > /dev/null 2>&1; then
 fi
 
 if command -v podman > /dev/null 2>&1 && podman image exists "$lychee_image" > /dev/null 2>&1; then
-  echo "[pre-commit] lychee lokal nicht gefunden, nutze podman-Image."
+  echo "[pre-commit] lychee not found locally, using podman image."
   podman run --rm -v "$repo_root:/repo:Z" -w /repo \
     "$lychee_image" --offline --no-progress --include-fragments "${files[@]}"
   exit 0
 fi
 
-echo "[pre-commit] Hinweis: lychee weder lokal noch als podman-Image verfuegbar."
-echo "[pre-commit]   Lokal: https://github.com/lycheeverse/lychee#installation"
+echo "[pre-commit] Hint: lychee neither locally nor as podman image available."
+echo "[pre-commit]   Local: https://github.com/lycheeverse/lychee#installation"
 echo "[pre-commit]   Podman: podman pull ${lychee_image}"
-echo "[pre-commit] Markdown-Link-Check übersprungen (lychee nicht installiert)."
+echo "[pre-commit] Markdown link check skipped (lychee not installed)."
 exit 0
