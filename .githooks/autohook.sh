@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Linting: shellcheck -x .githooks/autohook.sh
-# Testing: bash -n .githooks/autohook.sh; manuell
+# Testing: bash -n .githooks/autohook.sh; manually
 # Frameworks: git
 
 # Autohook
@@ -75,9 +75,9 @@ install() {
 	local -a install_hooks=()
 
 	repo_root="$(git rev-parse --show-toplevel)"
-	# `--git-path` liefert im Worktree das gemeinsame Hook-Verzeichnis; dort
-	# ist `.git` eine Datei, sodass `$repo_root/.git/hooks` fehlschlaegt.
-	# Relative Pfade werden gegen das Repository-Root aufgeloest.
+	# `--git-path` returns the shared hook directory in a worktree; there
+	# `.git` is a file, so `$repo_root/.git/hooks` fails.
+	# Relative paths are resolved against the repository root.
 	hooks_offset="$(git -C "$repo_root" rev-parse --git-path hooks)"
 	case "$hooks_offset" in
 		/*) hooks_dir="$hooks_offset" ;;
@@ -126,28 +126,27 @@ install() {
 		if [ "$is_autohook" -eq 0 ] && { [ -e "$hook_target_path" ] || [ -L "$hook_target_path" ]; }; then
 			backup_path="${hook_target_path}.pre-autohook.bak"
 			if [ -e "$backup_path" ] || [ -L "$backup_path" ]; then
-				echo "Backup-Datei existiert bereits: $backup_path"
-				echo "Hook wird nicht ueberschrieben: $hook_target_path"
+				echo "Backup file already exists: $backup_path"
+				echo "Hook will not be overwritten: $hook_target_path"
 				exit 1
 			fi
 			mv "$hook_target_path" "$backup_path"
-			echo "Fremden Hook gesichert: $hook_target_path -> $backup_path"
+			echo "Foreign hook backed up: $hook_target_path -> $backup_path"
 		fi
 		ln -sf "$autohook_linktarget" "$hook_target_path"
 	done
 
-	# Erfolgspruefung: jeder angelegte Eintrag muss existieren und
-	# ausfuehrbar sein.
+	# Success check: every created entry must exist and be executable.
 	for hook_type in "${install_hooks[@]}"; do
 		hook_type="${hook_type//[[:space:]]/}"
 		[ -n "$hook_type" ] || continue
 		hook_target_path="$hooks_dir/$hook_type"
 		if [ ! -e "$hook_target_path" ] && [ ! -L "$hook_target_path" ]; then
-			echo "Hook wurde nicht angelegt: $hook_target_path"
+			echo "Hook was not created: $hook_target_path"
 			exit 1
 		fi
 		if [ ! -x "$hook_target_path" ]; then
-			echo "Hook ist nicht ausfuehrbar: $hook_target_path"
+			echo "Hook is not executable: $hook_target_path"
 			exit 1
 		fi
 	done
@@ -171,12 +170,12 @@ main() {
 				install
 				;;
 			"")
-				echo "Aufruf: $calling_file install"
-				echo "Installiert die konfigurierten Git-Hooks (AUTOHOOK_HOOKS)."
+				echo "Usage: $calling_file install"
+				echo "Installs the configured Git hooks (AUTOHOOK_HOOKS)."
 				;;
 			*)
-				echo "Unbekannter Befehl: $command"
-				echo "Aufruf: $calling_file install"
+				echo "Unknown command: $command"
+				echo "Usage: $calling_file install"
 				return 1
 				;;
 		esac
@@ -226,7 +225,7 @@ main() {
 	done
 
 	local number_of_hooks="${#files[@]}"
-	echo "Suche nach $hook_type-Skripten... $number_of_hooks gefunden!"
+	echo "Searching for $hook_type scripts... $number_of_hooks found!"
 
 	if [[ "$number_of_hooks" -gt 0 ]]; then
 		local hook_exit_code=0
@@ -267,7 +266,7 @@ main() {
 		done
 
 		if [[ "$hook_exit_code" -ne 0 ]]; then
-			echo "Das $hook_type-Skript '$(basename "$failed_hook")' wurde mit Exit-Code $hook_exit_code beendet."
+			echo "The $hook_type script '$(basename "$failed_hook")' exited with code $hook_exit_code."
 			exit "$hook_exit_code"
 		fi
 	fi

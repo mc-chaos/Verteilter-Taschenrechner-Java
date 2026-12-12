@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
 # Linting: shellcheck .githooks/hooks/commit-msg/020-role-write-scope
-# Testing: bash -n; manuell mit Commits je Rolle
+# Testing: bash -n; manually with commits per role
 # Frameworks: git, bash
 #
-# Setzt die Schreibhoheit aus docs/workflow.md Abschnitt 7 technisch durch.
+# Enforces the write ownership from docs/workflow.md section 7 technically.
 #
-# Jeder Commit traegt den Trailer `Role: <rolle>`. Dieser Hook liest ihn aus
-# der Commit-Nachricht und lehnt den Commit ab, wenn die gestagten Pfade
-# ausserhalb der Schreibhoheit dieser Rolle liegen.
+# Every commit carries the trailer `Role: <role>`. This hook reads it from
+# the commit message and rejects the commit when the staged paths lie
+# outside the write ownership of that role.
 #
-# Zusaetzlich zur Praefixpruefung darf Rolle `prover` keine Manifest-Dateien
-# unter `tests/` schreiben. Erkannt werden diese Basisnamen: pyproject.toml,
+# In addition to the prefix check, role `prover` may not write manifest
+# files under `tests/`. Recognised basenames: pyproject.toml,
 # uv.lock, Cargo.toml, Cargo.lock, package.json, package-lock.json,
-# pnpm-lock.yaml, tsconfig.json. Der Prover schreibt Tests, keine Manifeste;
-# Manifeste sind Sache von `smith`.
+# pnpm-lock.yaml, tsconfig.json. The prover writes tests, not manifests;
+# manifests are smith's concern.
 #
-# `Role: orchestrator` darf genau eine Datei schreiben: `AGENTS.md`.
+# `Role: orchestrator` may write exactly one file: `AGENTS.md`.
 #
-# Ohne `Role:`-Trailer wird der Commit abgelehnt, sobald das Projekt
-# `backlog/` besitzt. Davor gilt die Pre-Projekt-Ausnahme.
+# Without a `Role:` trailer the commit is rejected once the project
+# has `backlog/`. Before that the pre-project exception applies.
 #
-# Umgehung: nur auf ausdrueckliche Anweisung des Menschen mit
-# `--no-verify`, und auch dann nur dokumentiert.
+# Bypass: only on explicit instruction of the human with
+# `--no-verify`, and even then only when documented.
 
 set -euo pipefail
 
 bash_major="${BASH_VERSINFO[0]:-0}"
 bash_minor="${BASH_VERSINFO[1]:-0}"
 if [ "$bash_major" -lt 4 ] || { [ "$bash_major" -eq 4 ] && [ "$bash_minor" -lt 4 ]; }; then
-  echo "[role-write-scope] FEHLER: Bash 4.4 oder neuer wird benoetigt (gefunden: $bash_major.$bash_minor)." >&2
+  echo "[role-write-scope] ERROR: Bash 4.4 or newer required (found: $bash_major.$bash_minor)." >&2
   exit 1
 fi
 
@@ -42,10 +42,10 @@ case "$msg_file" in
   *) [ -n "$msg_file" ] && msg_file="$repo_root/$msg_file" ;;
 esac
 
-# Merge-Commits tragen keine eigene Rollen-Entscheidung; den Check
-# ueberspringen. Erkannt wird ein echter Merge nur ueber MERGE_HEAD.
-# Eine Commit-Nachricht, die mit "Merge " beginnt, aber ohne MERGE_HEAD
-# vorliegt (z. B. Squash), wird wie ein normaler Commit geprueft.
+# Merge commits carry no own role decision; skip the check.
+# A real merge is recognised via MERGE_HEAD only.
+# A commit message starting with "Merge " but without MERGE_HEAD
+# (e.g. a squash) is checked like a normal commit.
 merge_head="$(git rev-parse --git-path MERGE_HEAD 2>/dev/null || true)"
 case "$merge_head" in
   /*) ;;
@@ -57,29 +57,29 @@ if [ -f "$merge_head" ]; then
 fi
 
 if [ "$is_merge" -eq 1 ]; then
-  echo "[role-write-scope] Merge-Commit: Rollenpruefung uebersprungen."
+  echo "[role-write-scope] Merge commit: role check skipped."
   exit 0
 fi
 
-# Die Rolle steht im `Role:`-Trailer der Commit-Nachricht, die git als
-# $1 uebergibt. ROLE in der Umgebung ueberschreibt sie (explizit gesetzt).
+# The role is in the `Role:` trailer of the commit message that git passes
+# as $1. ROLE in the environment overrides it (explicitly set).
 role="${ROLE:-}"
 
 if [ -z "$role" ]; then
   if [ -z "$msg_file" ]; then
-    echo "[role-write-scope] FEHLER: Keine Commit-Nachrichtendatei uebergeben (erwartet als \$1)." >&2
+    echo "[role-write-scope] ERROR: no commit message file given (expected as \$1)." >&2
     exit 1
   fi
   if [ ! -f "$msg_file" ]; then
-    echo "[role-write-scope] FEHLER: Commit-Nachrichtendatei nicht gefunden: $msg_file" >&2
+    echo "[role-write-scope] ERROR: commit message file not found: $msg_file" >&2
     exit 1
   fi
   role="$(sed -n 's/^[[:space:]]*Role:[[:space:]]*//p' "$msg_file" | tail -n 1)"
 fi
 
 if [ -z "$role" ]; then
-  echo "[role-write-scope] FEHLER: Der Commit traegt keinen 'Role:'-Trailer." >&2
-  echo "[role-write-scope]   Der Trailer ist Pflicht; es wird keine Rolle von HEAD geerbt." >&2
+  echo "[role-write-scope] ERROR: commit carries no 'Role:' trailer." >&2
+  echo "[role-write-scope]   The trailer is mandatory; no role is inherited from HEAD." >&2
   exit 1
 fi
 
@@ -90,19 +90,19 @@ if [ "${#staged[@]}" -eq 0 ]; then
   exit 0
 fi
 
-# Ohne Rolle: Pre-Projekt-Ausnahme, solange es kein Backlog gibt.
+# Without a role: pre-project exception, as long as there is no backlog.
 if [ -z "$role" ]; then
   if [ -d backlog ]; then
-    echo "[role-write-scope] FEHLER: Der Commit traegt keinen 'Role:'-Trailer." >&2
-    echo "[role-write-scope]   Ab Projektstart ist der Trailer Pflicht." >&2
-    echo "[role-write-scope]   Rollen und ihre Pfade: docs/workflow.md Abschnitt 7." >&2
+    echo "[role-write-scope] ERROR: commit carries no 'Role:' trailer." >&2
+    echo "[role-write-scope]   From project start the trailer is mandatory." >&2
+    echo "[role-write-scope]   Roles and their paths: docs/workflow.md section 7." >&2
     exit 1
   fi
-  echo "[role-write-scope] Hinweis: kein 'Role:'-Trailer, Pre-Projekt-Ausnahme greift."
+  echo "[role-write-scope] Hint: no 'Role:' trailer, pre-project exception applies."
   exit 0
 fi
 
-# Pfadlisten je Rolle. Mehrere Praefixe je Rolle sind erlaubt.
+# Path lists per role. Multiple prefixes per role are allowed.
 role_paths=""
 case "$role" in
 orchestrator)
@@ -127,13 +127,13 @@ judge)
   role_paths="review/judge/"
   ;;
 *)
-  echo "[role-write-scope] FEHLER: Unbekannte Rolle '$role'." >&2
-  echo "[role-write-scope]   Erlaubt: orchestrator, governance, smith, prover, warden, backlog, judge." >&2
+  echo "[role-write-scope] ERROR: unknown role '$role'." >&2
+  echo "[role-write-scope]   Allowed: orchestrator, governance, smith, prover, warden, backlog, judge." >&2
   exit 1
   ;;
 esac
 
-# Manifest-Dateinamen, die Rolle `prover` nicht unter `tests/` schreiben darf.
+# Manifest basenames that role `prover` may not write under `tests/`.
 is_manifest() {
   case "$(basename "$1")" in
   Cargo.toml | Cargo.lock | package.json | package-lock.json | pnpm-lock.yaml | tsconfig.json | pom.xml)
@@ -184,19 +184,19 @@ for file in "${staged[@]}"; do
 done
 
 if [ "${#manifest_violations[@]}" -gt 0 ]; then
-  echo "[role-write-scope] FEHLER: Rolle 'prover' schreibt Tests, keine Manifeste:" >&2
+  echo "[role-write-scope] ERROR: role 'prover' writes tests, not manifests:" >&2
   printf '  %s\n' "${manifest_violations[@]}" >&2
-  echo "[role-write-scope]   Manifest-Dateien gehoeren smith (siehe docs/workflow.md Abschnitt 7)." >&2
+  echo "[role-write-scope]   Manifest files belong to smith (see docs/workflow.md section 7)." >&2
   exit 1
 fi
 
 if [ "${#violations[@]}" -gt 0 ]; then
-  echo "[role-write-scope] FEHLER: Rolle '$role' darf diese Pfade nicht schreiben:" >&2
+  echo "[role-write-scope] ERROR: role '$role' may not write these paths:" >&2
   printf '  %s\n' "${violations[@]}" >&2
-  echo "[role-write-scope]   Schreibhoheit von '$role': $role_paths" >&2
-  echo "[role-write-scope]   Tabelle: docs/workflow.md Abschnitt 7." >&2
+  echo "[role-write-scope]   Write ownership of '$role': $role_paths" >&2
+  echo "[role-write-scope]   Table: docs/workflow.md section 7." >&2
   exit 1
 fi
 
-echo "[role-write-scope] Rolle '$role': ${#staged[@]} Datei(en) innerhalb der Schreibhoheit."
+echo "[role-write-scope] Role '$role': ${#staged[@]} file(s) within write ownership."
 exit 0

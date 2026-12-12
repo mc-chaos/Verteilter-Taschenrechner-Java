@@ -1,24 +1,24 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-commit/040-typos
-# Testing: bash -n; manuell mit gestagter Tippfehler-Datei
+# Testing: bash -n; manually with a staged typo file
 # Frameworks: typos (optional)
 #
-# Prueft gestagte Dateien mit Text-Endungen sprachunabhaengig (Markdown,
-# Python, Shell, YAML, TOML, JSON, TypeScript/JavaScript, Go, Rust, Java,
-# Kotlin, C/C++ und SQL). Fehlt typos, wird mit Hinweis uebersprungen.
-# Funde bleiben ein Hinweis, kein Commit-Blocker.
+# Checks staged files with text extensions language-independently
+# (Markdown, Python, Shell, YAML, TOML, JSON, TypeScript/JavaScript, Go,
+# Rust, Java, Kotlin, C/C++ and SQL). If typos is missing it is skipped
+# with a notice. Findings remain a notice, not a commit blocker.
 
 set -euo pipefail
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[pre-commit] FEHLER: Bash 4 oder neuer wird benoetigt (gefunden: $BASH_VERSION)." >&2
+  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
   exit 1
 fi
 
-echo "[pre-commit] Rechtschreibpruefung (Hinweis, kein Blocker)..."
+echo "[pre-commit] Spell check (notice, not a blocker)..."
 
 if ! command -v typos > /dev/null 2>&1; then
-  echo "[pre-commit] Hinweis: typos nicht installiert. Rechtschreibpruefung uebersprungen."
+  echo "[pre-commit] Hint: typos not installed. Spell check skipped."
   exit 0
 fi
 
@@ -28,11 +28,11 @@ mapfile -t files < <(
     || true
 )
 if [ "${#files[@]}" -eq 0 ]; then
-  echo "[pre-commit] Keine gestagten Textdateien, Rechtschreibpruefung uebersprungen."
+  echo "[pre-commit] No staged text files, spell check skipped."
   exit 0
 fi
 
 typos --format brief --exclude '.agents/**' \
   -- "${files[@]}" || true
-echo "[pre-commit] Hinweis: typos-Funde sind kein Commit-Blocker (deutsche Texte)."
+echo "[pre-commit] Hint: typos findings are not a commit blocker (German text)."
 exit 0

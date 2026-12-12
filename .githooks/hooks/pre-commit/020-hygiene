@@ -1,19 +1,19 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-commit/020-hygiene
-# Testing: bash -n; manuell mit Konfliktmarkern, Case-Kollisionen und Grossdateien
+# Testing: bash -n; manually with conflict markers, case collisions and large files
 # Frameworks: git, shellcheck
 #
-# Prueft ausschliesslich gestagte Dateien: Konfliktmarker, Case-Kollisionen
-# und Dateien ueber 1 MiB blockieren den Commit. Fuer Case-Kollisionen dient
-# der Index als Referenz, damit ein bereits getrackter Namenszwilling nicht
-# durchrutscht; gemeldet wird nur die gestagte Datei.
+# Checks only staged files: conflict markers, case collisions and files
+# over 1 MiB block the commit. For case collisions the index serves as
+# reference, so an already tracked name twin does not slip through; only
+# the staged file is reported.
 
 set -euo pipefail
 
 bash_major="${BASH_VERSINFO[0]:-0}"
 bash_minor="${BASH_VERSINFO[1]:-0}"
 if [ "$bash_major" -lt 4 ] || { [ "$bash_major" -eq 4 ] && [ "$bash_minor" -lt 4 ]; }; then
-  echo "[pre-commit] FEHLER: Bash 4.4 oder neuer wird benoetigt (gefunden: $bash_major.$bash_minor)." >&2
+  echo "[pre-commit] ERROR: Bash 4.4 or newer required (found: $bash_major.$bash_minor)." >&2
   exit 1
 fi
 
@@ -22,26 +22,26 @@ cd "$repo_root"
 
 mapfile -d '' -t staged < <(git diff --cached --name-only --diff-filter=ACMR -z)
 if [ "${#staged[@]}" -eq 0 ]; then
-  echo "[pre-commit] Keine gestagten Dateien, Hygiene-Pruefung uebersprungen."
+  echo "[pre-commit] No staged files, hygiene check skipped."
   exit 0
 fi
 
-# Von der Pruefung ausgenommen: vendorte Skill-Dateien.
+# Excluded from the check: vendored skill files.
 mapfile -d '' -t checked < <(printf '%s\0' "${staged[@]}" | grep -zv '^\.agents/' || true)
 if [ "${#checked[@]}" -eq 0 ]; then
-  echo "[pre-commit] Nur .agents/-Dateien gestagt, Hygiene-Pruefung uebersprungen."
+  echo "[pre-commit] Only .agents/ files staged, hygiene check skipped."
   exit 0
 fi
 
 failed=0
 
-echo "[pre-commit] Pruefe Konfliktmarker in gestagten Dateien..."
+echo "[pre-commit] Checking conflict markers in staged files..."
 if git grep --cached -nE '^(<<<<<<< |>>>>>>> )' -- "${checked[@]}"; then
-  echo "[pre-commit] FEHLER: Konfliktmarker in gestagten Dateien." >&2
+  echo "[pre-commit] ERROR: conflict markers in staged files." >&2
   failed=1
 fi
 
-echo "[pre-commit] Pruefe Case-Kollisionen gestagter Dateien..."
+echo "[pre-commit] Checking case collisions of staged files..."
 index_lower="$(git ls-files | tr '[:upper:]' '[:lower:]' | sort)"
 dupes=""
 for staged_file in "${checked[@]}"; do
@@ -52,16 +52,16 @@ for staged_file in "${checked[@]}"; do
   fi
 done
 if [ -n "$dupes" ]; then
-  echo "[pre-commit] FEHLER: Dateinamen unterscheiden sich nur in Gross-/Kleinschreibung:" >&2
+  echo "[pre-commit] ERROR: filenames differ only in case:" >&2
   echo "$dupes" >&2
   failed=1
 fi
 
-echo "[pre-commit] Pruefe Grossdateien (> 1 MiB)..."
+echo "[pre-commit] Checking large files (> 1 MiB)..."
 for staged_file in "${checked[@]}"; do
   size="$(git cat-file -s ":$staged_file")"
   if [ "$size" -gt 1048576 ]; then
-    echo "[pre-commit] FEHLER: $staged_file ist $size Bytes gross (Limit 1048576)." >&2
+    echo "[pre-commit] ERROR: $staged_file is $size bytes (limit 1048576)." >&2
     failed=1
   fi
 done

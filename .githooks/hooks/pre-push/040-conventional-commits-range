@@ -1,12 +1,12 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-push/040-conventional-commits-range
-# Testing: bash -n; manuell mit nicht-konventionellem Commit im Range
-# Frameworks: commitizen (optional, lokal oder via uvx), git
+# Testing: bash -n; manually with a non-conventional commit in the range
+# Frameworks: commitizen (optional, local or via uvx), git
 #
-# Liest die tatsaechlich gepushten Refs von stdin und bildet pro Ref die
-# Commit-Range gegen origin/<Default-Branch>. Damit wird nicht mehr blind
-# origin/main..HEAD geprueft. Fehlt der Remote-Default-Branch oder
-# cz/uvx, wird mit Hinweis uebersprungen (Exit 0).
+# Reads the actually pushed refs from stdin and builds the commit range
+# against origin/<default branch> per ref. This no longer blindly checks
+# origin/main..HEAD. If the remote default branch or cz/uvx is missing,
+# it is skipped with a notice (exit 0).
 
 set -euo pipefail
 
@@ -15,13 +15,13 @@ if default_ref="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)
   default_branch="${default_ref#origin/}"
 fi
 if [ -z "$default_branch" ]; then
-  echo "[pre-push] Hinweis: Remote-Default-Branch nicht ermittelbar, Commit-Range-Check uebersprungen." >&2
+  echo "[pre-push] Hint: remote default branch not determinable, commit range check skipped." >&2
   exit 0
 fi
 
 base="origin/$default_branch"
 if ! git rev-parse --verify --quiet "$base" > /dev/null; then
-  echo "[pre-push] Hinweis: $base fehlt, Commit-Range-Check uebersprungen." >&2
+  echo "[pre-push] Hint: $base missing, commit range check skipped." >&2
   exit 0
 fi
 
@@ -30,7 +30,7 @@ if command -v cz > /dev/null 2>&1; then
 elif command -v uvx > /dev/null 2>&1; then
   runner=(uvx --from commitizen==4.20.1 cz check --rev-range)
 else
-  echo "[pre-push] Hinweis: commitizen/uvx nicht installiert, Commit-Range-Check uebersprungen." >&2
+  echo "[pre-push] Hint: commitizen/uvx not installed, commit range check skipped." >&2
   exit 0
 fi
 
@@ -40,7 +40,7 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     continue
   fi
 
-  # Loeschung (Null-SHA) nicht pruefen.
+  # Deletion (null SHA) is not checked.
   case "$local_sha" in
     *[!0]*) ;;
     *) continue ;;
@@ -51,13 +51,13 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     continue
   fi
 
-  echo "[pre-push] Pruefe Conventional Commits in $range..."
+  echo "[pre-push] Checking Conventional Commits in $range..."
   "${runner[@]}" "$range"
   checked=$((checked + 1))
 done
 
 if [ "$checked" -eq 0 ]; then
-  echo "[pre-push] Keine neuen Commits in den gepushten Refs, Commit-Range-Check uebersprungen."
+  echo "[pre-push] No new commits in the pushed refs, commit range check skipped."
 fi
 
 exit 0

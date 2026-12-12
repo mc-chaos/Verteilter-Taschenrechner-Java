@@ -1,18 +1,18 @@
 #!/bin/bash
 # Linting: shellcheck -x .githooks/hooks/pre-push/010-prevent-main-push
-# Testing: bash -n; manuell mit Push auf main/Default-Branch und Task-Branch
+# Testing: bash -n; manually with push to main/default branch and task branch
 # Frameworks: git, shellcheck
 #
-# Schuetzt `main` sowie den dynamisch ermittelten Default-Branch von
-# origin/HEAD. Zusaetzliche geschuetzte Branches koennen kommasepariert
-# ueber die Umgebungsvariable PROTECTED_BRANCHES gesetzt werden
-# (z. B. PROTECTED_BRANCHES=main,develop).
+# Protects `main` as well as the dynamically determined default branch of
+# origin/HEAD. Additional protected branches can be set comma-separated
+# via the environment variable PROTECTED_BRANCHES
+# (e.g. PROTECTED_BRANCHES=main,develop).
 #
-# Existiert backlog/ im Repo-Root (Projektstart), muss jeder gepushte,
-# nicht geschuetzte Branch dem Task-Muster oder dem taeglichen
-# Backlog-Branch `backlog/<JJJJ-MM-TT>` entsprechen. BRANCH_PATTERN
-# ersetzt das Muster (POSIX-ERE), BRANCH_CHECK=off deaktiviert die
-# Branch-Pruefung. Die main-Sperre bleibt davon unberuehrt.
+# Once backlog/ exists in the repo root (project start), every pushed
+# non-protected branch must match the task pattern or the daily
+# backlog branch `backlog/<YYYY-MM-DD>`. BRANCH_PATTERN replaces the
+# pattern (POSIX ERE), BRANCH_CHECK=off disables the branch check.
+# The main lock remains unaffected.
 
 set -euo pipefail
 
@@ -57,8 +57,8 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
   fi
   for branch in "${protected_branches[@]}"; do
     if [ "$remote_ref" = "refs/heads/$branch" ]; then
-      echo "[pre-push] FEHLER: Direkter Push auf '$branch' ist nicht erlaubt." >&2
-      echo "[pre-push] Bitte erstelle einen Feature-Branch und einen Pull Request." >&2
+      echo "[pre-push] ERROR: direct push to '$branch' is not allowed." >&2
+      echo "[pre-push] Please create a feature branch and a pull request." >&2
       exit 1
     fi
   done
@@ -72,7 +72,7 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     *) continue ;;
   esac
 
-  # Tag- und Branch-Loeschung (Null-SHA) nicht pruefen.
+  # Tag and branch deletion (null SHA) are not checked.
   case "$local_sha" in
     *[!0]*) ;;
     *) continue ;;
@@ -83,11 +83,11 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     continue
   fi
 
-  echo "[pre-push] FEHLER: Branch '$branch' passt nicht zum Branch-Muster." >&2
-  echo "[pre-push] Erwartetes Muster: $branch_pattern" >&2
-  echo "[pre-push] Overrides: BRANCH_PATTERN='<POSIX-ERE>' ersetzt das Muster;" >&2
-  echo "[pre-push] BRANCH_CHECK=off deaktiviert die Branch-Pruefung." >&2
-  echo "[pre-push] Beispiel: M1/task-12, M2/task-7-fix-lychee oder backlog/2026-12-09." >&2
+  echo "[pre-push] ERROR: branch '$branch' does not match the branch pattern." >&2
+  echo "[pre-push] Expected pattern: $branch_pattern" >&2
+  echo "[pre-push] Overrides: BRANCH_PATTERN='<POSIX-ERE>' replaces the pattern;" >&2
+  echo "[pre-push] BRANCH_CHECK=off disables the branch check." >&2
+  echo "[pre-push] Example: M1/task-12, M2/task-7-fix-lychee or backlog/2026-12-09." >&2
   exit 1
 done
 
