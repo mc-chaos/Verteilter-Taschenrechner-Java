@@ -1,222 +1,213 @@
-# Testkonzept
+# Test concept
 
 [README](../README.md) → [docs/index.md](index.md) → **testing.md**
 
-## 1. Zweck und Geltungsbereich
+## 1. Purpose and scope
 
-Dieses Dokument legt verbindlich fest, wie Tests ausgewählt, gestaltet und vor
-einem Merge nachgewiesen werden. Es ergänzt den
-[Dokumentations-Index](index.md) und die [Grundprinzipien](principles.md),
-insbesondere das Prinzip „Spec vor Code“.
+This document sets out binding rules for how tests are selected, designed and
+proven before a merge. It supplements the
+[documentation index](index.md) and the [basic principles](principles.md),
+especially the principle "Spec before code".
 
-Die Testebenen sind Mittel zur Risikoreduktion, keine Pflichtliste für jedes
-Projekt. Fehlt eine Ebene, muss die Projektentscheidung begründen, warum sie
-nicht zum Risiko und Zuschnitt des Systems passt.
+The test levels are means of risk reduction, not a mandatory list for every
+project. If a level is missing, the project decision must justify why it does
+not fit the risk and shape of the system.
 
-## 2. Testebenen
+## 2. Test levels
 
-### Unit-Tests
+### Unit tests
 
-- **Prüfen:** Eine kleine Einheit isoliert, etwa eine Funktion oder
-  Komponentenlogik, einschließlich ihrer relevanten Randfälle.
-- **Prüfen ausdrücklich nicht:** Zusammenspiel mit realen externen Systemen
-  oder den vollständigen nutzerrelevanten Ablauf.
-- **Sinnvoll:** Bei deterministischer Logik, Validierungen, Berechnungen und
-  Fehlerbehandlung. Sie liefern schnelles, gezieltes Feedback.
+- **Check:** A small unit in isolation, such as a function or component
+  logic, including its relevant edge cases.
+- **Explicitly do not check:** interaction with real external systems or the
+  complete user-relevant flow.
+- **Useful:** For deterministic logic, validations, calculations and error
+  handling. They provide fast, targeted feedback.
 
-### Integrationstests
+### Integration tests
 
-- **Prüfen:** Das Zusammenspiel mehrerer Komponenten oder eine konkrete Grenze
-  zu einem externen System anhand des vereinbarten Vertrags.
-- **Prüfen ausdrücklich nicht:** Alle Abläufe und Umgebungen des Gesamtsystems
-  oder sämtliche nutzerseitigen Interaktionen.
-- **Sinnvoll:** Wenn Fehler an Schnittstellen, in Konfiguration oder beim
-  Zusammenspiel wahrscheinlich sind. Externe Abhängigkeiten können durch
-  kontrollierte Testinstanzen oder geeignete Testdoubles geprüft werden.
+- **Check:** The interaction of several components or a concrete boundary to
+  an external system against the agreed contract.
+- **Explicitly do not check:** all flows and environments of the overall
+  system or all user-side interactions.
+- **Useful:** When errors at interfaces, in configuration or in interaction
+  are likely. External dependencies can be tested through controlled test
+  instances or suitable test doubles.
 
-### End-to-End-Tests
+### End-to-end tests
 
-- **Prüfen:** Einen nutzerrelevanten Ablauf durch die wesentlichen Komponenten
-  über die vorgesehenen Schnittstellen.
-- **Prüfen ausdrücklich nicht:** Jede interne Verzweigung oder alle
-  Fehlerkombinationen im Detail.
-- **Sinnvoll:** Für kritische Abläufe, deren Erfolg vom Zusammenwirken mehrerer
-  Komponenten abhängt. Die Auswahl soll auf wenige aussagekräftige Abläufe
-  begrenzt bleiben.
+- **Check:** A user-relevant flow through the essential components via the
+  intended interfaces.
+- **Explicitly do not check:** every internal branch or all error
+  combinations in detail.
+- **Useful:** For critical flows whose success depends on the interaction of
+  several components. The selection should stay limited to a few meaningful
+  flows.
 
-Nicht jedes Projekt benötigt alle drei Ebenen. Eine fehlende Ebene und die
-Begründung dafür werden in der projektspezifischen Testkonvention oder einer
-nachvollziehbaren Architekturentscheidung dokumentiert.
+Not every project needs all three levels. A missing level and its
+justification are documented in the project-specific test convention or a
+traceable architecture decision.
 
-## 3. Auswahl der Testebene
+## 3. Selecting the test level
 
-Wähle die kleinste Ebene, die das Risiko der Änderung belastbar prüft:
+Choose the smallest level that soundly tests the risk of the change:
 
-- **Reine Logik:** Unit-Test; Integrationstest nur, wenn der Vertrag oder das
-  Zusammenspiel betroffen ist.
-- **Grenze zu einem externen System:** Integrationstest für den Vertrag und
-  relevante Fehlerfälle. Unit-Tests können die interne Entscheidungslogik
-  ergänzen.
-- **Nutzerrelevanter Ablauf:** End-to-End-Test für den kritischen Durchstich;
-  ergänzende Tests prüfen einzelne Regeln gezielter.
+- **Pure logic:** unit test; integration test only when the contract or the
+  interaction is affected.
+- **Boundary to an external system:** integration test for the contract and
+  relevant error cases. Unit tests can complement the internal decision
+  logic.
+- **User-relevant flow:** end-to-end test for the critical path; supplementary
+  tests check individual rules more specifically.
 
-Neue nicht-triviale Logik braucht mindestens einen Test, der ohne die
-entsprechende Änderung fehlschlägt. Der Test muss das erwartete Verhalten
-prüfen, nicht die konkrete Implementierung nachbilden.
+New non-trivial logic needs at least one test that fails without the
+corresponding change. The test must check the expected behavior, not mimic
+the concrete implementation.
 
-## 4. Der rote Test
+## 4. The red test
 
-Ein **roter Test** ist ein reproduzierbarer Test, der vor der Implementierung
-ausgeführt wird und wegen des noch fehlenden oder fehlerhaften Verhaltens
-fehlschlägt. Er belegt, dass die Anforderung tatsächlich geprüft wird.
+A **red test** is a reproducible test that is run before implementation and
+fails because the behavior is still missing or faulty. It proves that the
+requirement is actually tested.
 
-Vor der Implementierung werden der ausgeführte Befehl und die aussagekräftige
-Ausgabe festgehalten:
-
-```text
-Befehl: {{runner-befehl}} {{test-auswahl}}
-Erwarteter Zustand: fehlgeschlagen
-Ausgabe: {{relevante-fehlerausgabe}}
-```
-
-Der rote Test muss vor der Implementierung existieren; er darf nicht erst
-nachträglich an das bereits gebaute Verhalten angepasst werden. Der Nachweis
-gehört zu den Gate-Nachweisen in
-[Projektstart, Abschnitt 6](project-start.md#6-task-abschluss-und-nachweise).
-
-### Roter Test bei neu angelegten Crates
-
-Abschnitt 4 verlangt einen Test, der **vor** der Implementierung existiert
-und ohne sie fehlschlägt. Das setzt einen Codebestand voraus, gegen den der
-Test laufen kann. Bei einem Crate, das auf der Basis noch nicht existiert,
-ist die Bedingung in dieser Form nicht erfüllbar: Es kann dort keinen Test
-geben, der gegen die Basis kompiliert.
-
-Für ein neu angelegtes Crate gilt deshalb der gleichwertige Nachweis:
-
-1. Die Tests werden **zuerst** geschrieben und ausgeführt. Der Lauf schlägt
-    fehl, in der Regel beim Kompilieren, weil die Bibliothek noch fehlt.
-2. Befehl, Exit-Code und die konkrete Compiler-Ausgabe werden festgehalten.
-3. Der Nachweis wird versioniert abgelegt, nicht unter `tmp/`.
-
-Die nachträgliche Rekonstruktion — die Suite auf die Basis kopieren und
-laufen lassen — bestätigt, dass die Suite gegen die Basis nicht kompiliert.
-Sie ersetzt **nicht** die Aussage „der Test existierte vor der
-Implementierung"; diese ist nur durch den Ablauf belegbar, nicht durch ein
-Artefakt.
-
-Ein Prüfer soll daraus keinen Mangel ableiten, wenn die Bibliothek auf der
-Basis nachweislich fehlt. Der Mangel wäre sonst eine Forderung, die keine
-Lane erfüllen kann.
-
-## 5. Testort und Namenskonvention
-
-Projektspezifische Konvention:
-
-- **Ablage:** `tests/{{ebene}}/`
-- **Dateiname:** `{{name}}.test.{{ext}}`
-- **Abweichungen oder zusätzliche Regeln:** `{{test-konvention}}`
-
-Das Projekt trägt hier seine tatsächlichen Verzeichnisse und Namensregeln ein.
-Die Platzhalter sind keine Festlegung auf eine Sprache oder ein Framework.
-
-## 6. Werkzeuge und Befehle
-
-Das Projekt dokumentiert die konkret gewählten Werkzeuge und Befehle:
-
-- **Testframework:** `{{testframework}}`
-- **Assertion-Bibliothek:** `{{assertion-bibliothek}}`
-- **Runner-Befehl:** `{{runner-befehl}}`
-- **Befehl für Hook oder CI:** `{{gate-test-befehl}}`
-
-Die Gate-Konfiguration muss denselben dokumentierten Prüfauftrag ausführen.
-Werkzeug- und Befehlsnamen sind projektspezifisch; dieses Konzept schreibt
-keine Sprache, Laufzeit oder Implementierung vor.
-
-## 7. Testdaten und Mocking
-
-- Testdaten sind deterministisch, nachvollziehbar und auf den Testfall
-  beschränkt.
-- Echte Secrets, Zugangsdaten und personenbezogene Daten gehören weder in
-  Testdateien noch in Testausgaben. Verwende ausschließlich geeignete
-  Platzhalter oder synthetische Daten.
-- Mocks und andere Testdoubles werden an Systemgrenzen eingesetzt, nicht
-  wahllos für interne Zusammenarbeit. So bleiben Tests aussagekräftig, ohne
-  Implementierungsdetails unnötig festzuschreiben.
-- Tests müssen ihre benötigten Daten und Vorbedingungen selbst kontrollieren;
-  sie dürfen nicht stillschweigend von einem zufälligen lokalen Zustand
-  abhängen.
-
-## 8. Abdeckung
-
-Projektvorgabe: **Mindestschwelle `{{coverage-schwelle}}`**.
-
-Eine Unterschreitung braucht eine dokumentierte Entscheidung mit Begründung
-und Umfang. Coverage ist ein Hinweis auf geprüften Code, kein Beleg dafür,
-dass die geprüften Erwartungen fachlich richtig sind. Nach den
-[Grundprinzipien](principles.md#gate-manipulation) gelten Coverage-Ausnahmen
-ohne dokumentierte Entscheidung bereits als Regelverstoß.
-
-## 9. Tests im Gate und Nachweis
-
-Vor einem Merge müssen die für die Änderung relevanten Tests erfolgreich
-laufen. Das Projekt legt fest, welche Unit-, Integrations- und
-End-to-End-Tests im Hook oder in der CI verpflichtend sind; eine ausgelassene
-Ebene ist nach Abschnitt 2 begründet.
-
-Für den Gate-Nachweis werden mindestens festgehalten:
-
-- der tatsächlich ausgeführte Befehl,
-- der Exit-Code,
-- die aussagekräftige Log-Ausgabe oder ein dauerhafter Verweis darauf,
-- der Stand, auf dem der Lauf ausgeführt wurde.
-
-Der Nachweis muss zum geprüften Änderungsstand gehören. Ein früherer Lauf oder
-ein Ergebnis von einem anderen Stand ersetzt ihn nicht.
-
-### Nachweis an eine Invariante binden, nicht an eine Revision
-
-Ein Nachweis, der den aktuellen HEAD nennt, veraltet mit jedem Commit, der
-nur Voten, Nachweise oder Dokumentation hinzufuegt. Der Nachweis wird dann
-zum Anlass fuer eine weitere Gate-Runde, obwohl sich am geprueften Code nichts
-geaendert hat.
-
-Ein Nachweis nennt deshalb:
-
-- die Revision, die die geprueften Dateien zuletzt geaendert hat,
-- den Befehl, der ihre Unveraendertheit belegt, samt Ausgabe,
-- die Regel, dass er neu zu erzeugen ist, sobald sich eine der geprueften
-  Dateien aendert.
-
-Ein pruefender Agent, der eine Revision statt einer Invariante nennt, liefert
-einen Nachweis, der beim naechsten Commit ungueltig wird. Das ist ein Befund.
-
-### Nachweise müssen versioniert sein
-
-Ein Protokoll, das nur unter `tmp/`, `/tmp` oder in einem anderen
-ignorierten Verzeichnis liegt, ist **kein** dauerhafter Verweis. Der
-Prüfer kann es nicht zitieren, und nach einem Klon existiert es nicht mehr.
-Nachweise gehören deshalb versioniert ins Repository, nach
-`docs/nachweise/<task-id>.md`. Der Verdikt selbst steht als Kommentar im
-Backlog-Task.
-
-Ein Nachweis, der eine Revision nennt, veraltet bei jedem weiteren Commit.
-Besser ist es, ihn an eine Invariante zu binden: Nenne die Revision, die
-die geprüften Dateien zuletzt geändert hat, den Befehl, der ihre
-Unverändertheit belegt, und die Regel, dass der Nachweis neu zu erzeugen ist,
-sobald sich eine der geprüften Dateien ändert.
+Before implementation the executed command and the meaningful output are
+recorded:
 
 ```text
-Letzte Aenderung der geprueften Dateien: <revision>
-Befehl: git diff --name-only <revision>..HEAD -- <gepruefte Pfade>
-Ausgabe: (leer)
-Regel: Aendert ein Commit eine der geprueften Dateien, ist dieser
-        Nachweis neu zu erzeugen.
+Command: {{runner-command}} {{test-selection}}
+Expected state: failed
+Output: {{relevant-error-output}}
 ```
 
-Inhalt in Codeblöcken muss ebenfalls gerade eingerückt sein. Das
-Normalisierungsskript fasst Codeblöcke bewusst nicht an, weil eine
-Verschiebung um ein Leerzeichen ASCII-Diagramme zerstören würde.
+The red test must exist before implementation; it must not be adapted
+afterwards to the already built behavior. The evidence belongs to the gate
+evidence in [Project start, section 6](project-start.md#6-task-completion-and-evidence).
 
-Die allgemeinen Gate-Nachweise sind in
-[Projektstart](project-start.md#6-task-abschluss-und-nachweise) beschrieben.
+### Red test for newly created crates
+
+Section 4 requires a test that exists **before** implementation and fails
+without it. That presupposes a code base against which the test can run. For
+a crate that does not yet exist on the base, the condition is not fulfillable
+in this form: there can be no test there that compiles against the base.
+
+For a newly created crate the equivalent evidence therefore applies:
+
+1. The tests are written **first** and run. The run fails, usually when
+   compiling, because the library is still missing.
+2. Command, exit code and the concrete compiler output are recorded.
+3. The evidence is filed in a versioned way, not under `tmp/`.
+
+The subsequent reconstruction — copying the suite to the base and running it —
+confirms that the suite does not compile against the base. It does **not**
+replace the statement "the test existed before implementation"; that is
+provable only by the process, not by an artifact.
+
+A reviewer should not derive a defect from this when the library is provably
+missing on the base. Such a defect would otherwise be a demand no lane can
+fulfill.
+
+## 5. Test location and naming convention
+
+Project-specific convention:
+
+- **Location:** `tests/{{level}}/`
+- **File name:** `{{name}}.test.{{ext}}`
+- **Deviations or additional rules:** `{{test-convention}}`
+
+The project enters its actual directories and naming rules here. The
+placeholders are not a commitment to a language or framework.
+
+## 6. Tools and commands
+
+The project documents the concretely chosen tools and commands:
+
+- **Test framework:** `{{testframework}}`
+- **Assertion library:** `{{assertion-library}}`
+- **Runner command:** `{{runner-command}}`
+- **Command for hook or CI:** `{{gate-test-command}}`
+
+The gate configuration must execute the same documented test assignment.
+Tool and command names are project-specific; this concept prescribes no
+language, runtime or implementation.
+
+## 7. Test data and mocking
+
+- Test data is deterministic, traceable and limited to the test case.
+- Real secrets, credentials and personal data belong neither in test files nor
+  in test output. Use only suitable placeholders or synthetic data.
+- Mocks and other test doubles are used at system boundaries, not arbitrarily
+  for internal collaboration. This keeps tests meaningful without
+  unnecessarily pinning implementation details.
+- Tests must control their needed data and preconditions themselves; they
+  must not silently depend on a random local state.
+
+## 8. Coverage
+
+Project requirement: **minimum threshold `{{coverage-threshold}}`**.
+
+Falling below it requires a documented decision with justification and
+scope. Coverage is a hint about tested code, not proof that the tested
+expectations are technically correct. Per the
+[basic principles](principles.md#gate-manipulation), coverage exceptions
+without a documented decision already count as a rule violation.
+
+## 9. Tests in the gate and evidence
+
+Before a merge the tests relevant to the change must run successfully. The
+project defines which unit, integration and end-to-end tests are mandatory
+in the hook or in CI; a skipped level is justified per section 2.
+
+For the gate evidence at least the following are recorded:
+
+- the actually executed command,
+- the exit code,
+- the meaningful log output or a permanent reference to it,
+- the state on which the run was executed.
+
+The evidence must belong to the tested change state. An earlier run or a
+result from another state does not replace it.
+
+### Binding evidence to an invariant, not a revision
+
+Evidence that names the current HEAD becomes outdated with every commit that
+only adds votes, evidence or documentation. The evidence then becomes the
+reason for another gate round although nothing changed in the tested code.
+
+Evidence therefore names:
+
+- the revision that last changed the tested files,
+- the command that proves their unchanged state, together with its output,
+- the rule that it must be regenerated once one of the tested files
+  changes.
+
+A reviewing agent that names a revision instead of an invariant delivers
+evidence that becomes invalid with the next commit. That is a finding.
+
+### Evidence must be versioned
+
+A protocol that exists only under `tmp/`, `/tmp` or another ignored
+directory is **not** a permanent reference. The reviewer cannot quote it, and
+after a clone it no longer exists. Evidence therefore belongs versioned in
+the repository, under `docs/nachweise/<task-id>.md`. The verdict itself
+stands as a comment in the backlog task.
+
+Evidence that names a revision becomes outdated with every further commit.
+It is better to bind it to an invariant: name the revision that last changed
+the tested files, the command that proves their unchanged state, and the
+rule that the evidence must be regenerated once one of the tested files
+changes.
+
+```text
+Last change of the tested files: <revision>
+Command: git diff --name-only <revision>..HEAD -- <tested paths>
+Output: (empty)
+Rule: If a commit changes one of the tested files, this evidence must be
+      regenerated.
+```
+
+Content in code blocks must also be indented straight. The normalization
+script deliberately does not touch code blocks, because a shift by one space
+would destroy ASCII diagrams.
+
+The general gate evidence is described in
+[Project start](project-start.md#6-task-completion-and-evidence).

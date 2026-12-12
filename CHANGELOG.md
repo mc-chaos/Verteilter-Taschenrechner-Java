@@ -1,48 +1,57 @@
 # Changelog
 
-Alle nennenswerten Änderungen an diesem Projekt werden hier dokumentiert.
-Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
-die Versionierung [Semantic Versioning](https://semver.org/lang/de/).
-SemVer ist für jedes Projekt verbindlich. Versions-Tags verwenden das Format
-`v` gefolgt von der Version, zum Beispiel `v{{version}}`.
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+versioning follows [Semantic Versioning](https://semver.org/).
+SemVer is binding for every project. Version tags use the format
+`v` followed by the version, for example `v{{version}}`.
 
 ## [Unreleased]
 
 ### Added
 
-- Klärungspflicht vor dem Projektstart: Fragen zu Werkzeugen und Versionen
-  werden gestellt statt angenommen; fehlende Werkzeuge werden gemeldet statt
-  ersetzt, und offene Fragen blockieren den Start.
-
+- Obligation to clarify before project start: questions about tools and
+  versions are asked instead of assumed; missing tools are reported instead
+  of replaced, and open questions block the start.
+- M0 foundation: concept, specification, ADRs, workflow, CI and the
+  jlink/scratch spike.
+- M1.1 multi-module skeleton (contract, backend, frontend) and the podman
+  compose stack.
+- M1.2 walking skeleton: SOAP backend, H2, Artemis, REST frontend, WebUI,
+  E2E tests, OTLP and trace propagation.
+- English unification of all project materials (docs, README, CHANGELOG,
+  AGENTS.md, tests, scripts).
+- Gate chain with a documentation gate (chronicler updates README/CHANGELOG/docs).
+- Milestone order rule: a new milestone starts only after the previous one
+  is fully finished.
 ### Removed
 
-- ATDD-Beispiel unter `examples/atdd-pricing/` (Robot Framework) mit eigener
-  `pyproject.toml` und `uv.lock`.
+- ATDD example under `examples/atdd-pricing/` (Robot Framework) with its own
+  `pyproject.toml` and `uv.lock`.
 
 ### Changed
 
-- Hooks gehärtet: Bash-4.4-Gate für `020-hygiene` und `commit-msg/020-role-write-scope`,
-  temporäre Dateien unter `.tmp/`, Sicherung fremder Hooks vor dem Ersetzen,
-  Ableitung der Hook-Typen aus vorhandenen Verzeichnissen und Prüfung der
-  installierten Einträge.
-- Schreibpfade von `smith` und `warden` erweitert und das Schreiben von
-  Manifesten unter `tests/` durch `prover` gesperrt; `pre-push/010` lässt
-  zusätzlich `backlog/<JJJJ-MM-TT>` als Branch-Muster zu.
-- Hook-Dokumentation korrigiert und den Backlog-Ablauf über den täglichen
-  Branch in Workflow- und Task-Management-Dokumentation ergänzt.
+- Hooks hardened: Bash-4.4 gate for `020-hygiene` and `commit-msg/020-role-write-scope`,
+  temporary files under `.tmp/`, backup of foreign hooks before replacement,
+  derivation of hook types from existing directories and verification of the
+  installed entries.
+- Write paths of `smith` and `warden` extended and writing manifests under
+  `tests/` blocked for `prover`; `pre-push/010` additionally allows
+  `backlog/<YYYY-MM-DD>` as a branch pattern.
+- Hook documentation corrected and the backlog flow via the daily branch
+  added to the workflow and task-management documentation.
 
 ### Fixed
 
-- Der Modellkonfigurations-Validator berücksichtigt jetzt auch Marketplace-
-  und benutzerdefinierte Agents. Agents ohne Modell werden als Warnung
-  ausgegeben; `--strict` beendet den Validator nur dann mit Status 1, wenn
-  ein Agent kein Modell hat. Andere Warnungen blockieren nicht; ohne
-  `--strict` bleibt der Status 0.
-- `pyproject.toml` der Wurzel trägt als Paketnamen einen gültigen Platzhalter
-  (`projektname`) statt `{{project_name}}`. Der bisherige Wert war kein
-  gültiger Paketname nach PEP 508, sodass `uv` bei jedem projektlesenden
-  Aufruf abbrach — auch in Unterprojekten wie `examples/atdd-pricing`, weil es
-  die Wurzel-`pyproject.toml` mitliest.
+- The model configuration validator now also considers Marketplace and
+  user-defined agents. Agents without a model are reported as a warning;
+  `--strict` makes the validator exit with status 1 only when an agent has
+  no model. Other warnings do not block; without `--strict` the status is 0.
+- The root `pyproject.toml` carries a valid placeholder name (`projektname`)
+  instead of `{{project_name}}`. The previous value was not a valid package
+  name under PEP 508, so `uv` aborted on every project-reading call — even
+  in subprojects such as `examples/atdd-pricing`, because it reads the root
+  `pyproject.toml`.
 
-<!-- Das Projekt ergänzt hier seine Vergleichslinks, sobald es ein Remote gibt:
+<!-- This project adds its comparison links here once it has a remote:
     [Unreleased]: https://example.com/compare/v1.0.0...HEAD -->
