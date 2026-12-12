@@ -94,6 +94,13 @@ Candidates:
 The human decided the spike evaluates Rauthy against Keycloak; the IdP choice
 itself remains in story 34.4.
 
+Conditions for story 34.4:
+
+- Spring Security 7.2 cannot verify EdDSA; Rauthy needs RS256 or a custom
+  decoder, to be decided before the IdP choice in story 34.4.
+- The Keycloak comparison rests on research, not on a spike; the story 34.4
+  decision must account for that.
+
 Kanidm must be pinned to `1.12.3`: on master / 1.13-dev, access tokens for
 OIDC clients become encrypted JWE and no opt-out has been merged.
 
@@ -109,7 +116,9 @@ A timeboxed spike answers five questions before the ADR:
    and the token is expected to be offline-verifiable; to be verified.
 3. PKCE with Spring Security.
 4. Operation behind nginx with the step-ca certificate and a matching
-   `origin`.
+   `origin`. The spike demonstrated operation behind nginx with a throwaway
+   certificate; the step-ca path is not part of the spike and belongs to
+   story 34.7.
 5. Idempotent bootstrap without realm import.
 
 Spike code is not merged.
@@ -143,10 +152,14 @@ explicitly not part of M4; another session handles it.
 ## 7. Open questions
 
 - Does Admin see the history of all users, while `user1` and `user2` see only
-  their own?
+  their own? Owner: story 34.5. Due: before story 34.5 starts.
 - Behaviour of the history and of the timeout rules (FR-29, FR-31) with
-  multiple concurrent users.
-- How the OTLP endpoint is secured.
-- Whether and where a session is stored.
+  multiple concurrent users. Owner: story 34.6. Due: before story 34.6
+  starts.
+- How the OTLP endpoint is secured. Owner: story 34.4. Due: before story
+  34.4 starts.
+- Whether and where a session is stored. Owner: story 34.5. Due: before
+  story 34.5 starts.
 - If the OTLP endpoint authenticates, the browser SDK needs a token — a
-  design question for story 34.5, not mere server configuration.
+  design question for story 34.5, not mere server configuration. Owner:
+  story 34.5. Due: before story 34.5 starts.
