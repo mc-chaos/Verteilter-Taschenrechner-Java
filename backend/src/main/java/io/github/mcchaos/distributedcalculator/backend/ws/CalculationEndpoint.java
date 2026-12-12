@@ -3,6 +3,7 @@ package io.github.mcchaos.distributedcalculator.backend.ws;
 import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationException;
 import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationRepository;
 import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationService;
+import io.github.mcchaos.distributedcalculator.backend.calculation.Calculator;
 import io.github.mcchaos.distributedcalculator.backend.reply.ReplyPublisher;
 import io.github.mcchaos.distributedcalculator.contract.CalculationContract;
 import io.micrometer.tracing.Span;
@@ -55,16 +56,16 @@ public class CalculationEndpoint {
         }
     };
 
-    private final CalculationService calculationService;
+    private final Calculator calculator;
     private final CalculationRepository calculationRepository;
     private final ReplyPublisher replyPublisher;
     private final ObjectProvider<Tracer> tracerProvider;
 
-    public CalculationEndpoint(CalculationService calculationService,
+    public CalculationEndpoint(Calculator calculator,
                                CalculationRepository calculationRepository,
                                ReplyPublisher replyPublisher,
                                ObjectProvider<Tracer> tracerProvider) {
-        this.calculationService = calculationService;
+        this.calculator = calculator;
         this.calculationRepository = calculationRepository;
         this.replyPublisher = replyPublisher;
         this.tracerProvider = tracerProvider;
@@ -99,7 +100,7 @@ public class CalculationEndpoint {
 
     private void handle(Element request, String correlationId) {
         try {
-            CalculationService.Evaluation evaluation = calculationService.evaluate(
+            CalculationService.Evaluation evaluation = calculator.evaluate(
                     childText(request, "a"),
                     childText(request, "b"),
                     childText(request, "operator"));
