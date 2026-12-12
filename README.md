@@ -85,7 +85,9 @@ bash scripts/demo.sh
 `scripts/demo.sh` posts a series of calculations (add, sub, mul, div,
 negatives, truncation, a 40-digit operand, zero result) and error cases
 (zero operand, division by zero, non-numeric, over-limit), polls each
-result, and prints the last 10 history rows. Example (shortened):
+result, and asserts the stored list (`count <= 10`, all results from this
+run present). The count depends on prior runs, so it is not a fixed 10.
+Example (shortened):
 
 ```text
 === add: 2 + 3 ===
@@ -98,7 +100,7 @@ Request: {"a":"2","b":"3","operator":"add"}
   POST HTTP 400 code=INVALID_OPERAND
   -> PASS: zero operand 400 INVALID_OPERAND
 ...
-history count: 10
+list count: 10; expected present: True; success this run: 8
 DEMO: all checks passed
 ```
 
