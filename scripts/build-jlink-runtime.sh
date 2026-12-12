@@ -17,6 +17,18 @@ cd "$ROOT_DIR"
 
 MODULE_OR_JAR="${1:-backend}"
 
+if [ ! -f "$ROOT_DIR/VERSION" ]; then
+    echo "ERROR: VERSION file not found at $ROOT_DIR/VERSION" >&2
+    exit 1
+fi
+VERSION="$(head -n 1 "$ROOT_DIR/VERSION")"
+VERSION="${VERSION#"${VERSION%%[![:space:]]*}"}"
+VERSION="${VERSION%"${VERSION##*[![:space:]]}"}"
+if [ -z "$VERSION" ]; then
+    echo "ERROR: VERSION file is empty ($ROOT_DIR/VERSION)" >&2
+    exit 1
+fi
+
 case "$MODULE_OR_JAR" in
     *.jar)
         JAR="$MODULE_OR_JAR"
@@ -25,7 +37,7 @@ case "$MODULE_OR_JAR" in
         JAR="$MODULE_OR_JAR"
         ;;
     *)
-        JAR="$ROOT_DIR/$MODULE_OR_JAR/target/$MODULE_OR_JAR-0.1.0.jar"
+        JAR="$ROOT_DIR/$MODULE_OR_JAR/target/$MODULE_OR_JAR-$VERSION.jar"
         ;;
 esac
 
