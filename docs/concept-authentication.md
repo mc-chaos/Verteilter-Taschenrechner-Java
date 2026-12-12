@@ -167,3 +167,33 @@ explicitly not part of M4; another session handles it.
 - If the OTLP endpoint authenticates, the browser SDK needs a token — a
   design question for story 34.5, not mere server configuration. Owner:
   story 34.5. Due: before story 34.5 starts.
+
+## 8. Security invariants
+
+The following invariants are requirements for the named stories:
+
+- **I1 Per-user authorization (stories 34.3, 34.5, 34.6):** Every read path
+  must enforce `owner = sub` from the token; `admin` is a server-side role
+  check, not a UI switch; foreign IDs must return 404.
+- **I2 Token validation (stories 34.4, 34.5):** Every resource server must
+  check `iss`, `exp`, its own `aud` and `typ: at+jwt`; an `id_token` must
+  never be accepted as a bearer token.
+- **I3 Service identity (stories 34.4, 34.5):** One client per workload,
+  with the smallest scope and its own audience; assign `azp` to a role
+  explicitly; the cleanup client must have no write access to the user
+  assignment.
+- **I4 Session (stories 34.4, 34.5):** No refresh tokens in `localStorage`;
+  use HttpOnly, Secure and SameSite cookies or a BFF; keep the access
+  token in memory; logout must use `id_token_hint` and a fixed
+  `post_logout_redirect_uri`.
+- **I5 OTLP browser token (story 34.5):** Use its own audience and scope,
+  short-lived, never the API token; silent dropping must remain.
+- **I6 IdP behind nginx (stories 34.4, 34.7):** Expose only the required
+  OIDC paths and block admin paths; verify the upstream against the
+  step-ca trust anchor instead of disabling verification.
+- **I7 Secrets (stories 34.4, 34.7):** Bootstrap secrets and the step-ca
+  provisioner key must come from environment variables or unversioned
+  files, be mounted read-only, and must land neither in the repository
+  nor in the image.
+- **I8 Browser tests (stories 34.7, 34.8):** Do not disable certificate
+  verification globally; keep chain verification and an expiry assertion.
