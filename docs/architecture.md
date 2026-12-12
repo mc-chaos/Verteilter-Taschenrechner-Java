@@ -55,6 +55,28 @@
 - **Error handling:** `{{error-handling}}`
 - **Configuration:** `{{configuration}}`
 
+## M3 microservices view
+
+In M3 the backend becomes a router. The frontend contract (SOAP over
+Artemis) stays unchanged; the backend dispatches each calculation to a
+stateless per-operator microservice over an internal HTTP/JSON hop.
+
+```text
+frontend (SOAP) -> backend (router) --HTTP/JSON, 1 s timeout--> operator-add/sub/mul/div
+backend -> H2
+```
+
+- Router: `Calculator` interface with `LocalCalculator` (default) and
+  `RemoteCalculator` (selected by `CALCULATOR_DISPATCH=remote`).
+- Operator services: one image, one operator per instance, selected by
+  `CALCULATOR_OPERATOR`; allow-listed operators only; stateless.
+- Internal hop: `POST /calculate` with JSON `{a,b,operator}`, 1 s connect
+  and read timeout (worst case 2 s), below the 4 s JMS reply budget.
+  Transport failures, 5xx and unparseable bodies become
+  `SERVICE_UNAVAILABLE`; business codes are preserved.
+- Operator URLs are allow-listed; no user input is interpolated into
+  routing.
+
 ## 9. Architecture decisions
 
 Important decisions are documented as ADRs:

@@ -27,3 +27,15 @@ management:
   otlp:
     tracing:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
+
+calculator:
+  # local keeps the in-process calculation; remote routes to the operator
+  # services below. The local path stays available as the fallback.
+  dispatch: ${CALCULATOR_DISPATCH:local}
+  # HTTP budget per operator call; must stay below the 4 s JMS reply budget.
+  timeout: 1s
+  operators:
+    add: ${OPERATOR_ADD_URL:http://operator-add:8082}
+    sub: ${OPERATOR_SUB_URL:http://operator-sub:8082}
+    mul: ${OPERATOR_MUL_URL:http://operator-mul:8082}
+    div: ${OPERATOR_DIV_URL:http://operator-div:8082}

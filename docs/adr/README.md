@@ -95,6 +95,7 @@ Create a new ADR file using this template:
 | [ADR-006](ADR-006-unauthenticated-otlp-endpoint.md) | Unauthenticated OTLP endpoint | accepted |
 | [ADR-007](ADR-007-java-25-and-maven.md) | Java 25 LTS and Maven | accepted |
 | [ADR-008](ADR-008-activemq-artemis.md) | ActiveMQ Artemis | accepted |
+| [ADR-009](ADR-009-internal-protocol-http-json.md) | Internal protocol router/operator over HTTP/JSON | accepted |
 
 ## Process
 

@@ -18,13 +18,18 @@ nginx. Single user, no authentication.
 ## Architecture
 
 ```text
-browser -> nginx (:8080) -> frontend -> (SOAP via Artemis) -> backend -> H2
+browser -> nginx (:8080) -> frontend -> (SOAP via Artemis) -> backend (router) -> operator-{add,sub,mul,div} (HTTP/JSON, 1 s timeout)
+backend -> H2
 ```
+
+Dispatch: `CALCULATOR_DISPATCH=remote|local` (default `local`). Operator
+services are stateless; only the backend writes to H2.
 
 | Path | Purpose |
 |------|---------|
 | `contract/` | Shared SOAP contract (WSDL/JAXB) |
-| `backend/` | Spring Boot SOAP service, computation, H2/Artemis writes |
+| `backend/` | Spring Boot SOAP service, router, H2/Artemis writes |
+| `backend/operator-service/` | Stateless per-operator microservice (add/sub/mul/div) |
 | `frontend/` | Spring Boot REST API, validation, SOAP client, reads |
 | `services/webui/` | Static HTML + JS served by nginx |
 | `services/db/` | H2 container image |

@@ -1,0 +1,10 @@
+server:
+  port: ${OPERATOR_PORT:8082}
+
+spring:
+  application:
+    name: operator-service
+
+calculator:
+  # Exactly one operator per instance: add, sub, mul or div.
+  operator: ${CALCULATOR_OPERATOR:add}
