@@ -8,6 +8,8 @@ SemVer is binding for every project. Version tags use the format
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
 ### Added
 
 - Obligation to clarify before project start: questions about tools and
