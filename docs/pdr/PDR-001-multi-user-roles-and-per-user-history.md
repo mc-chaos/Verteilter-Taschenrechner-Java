@@ -14,12 +14,11 @@
 
 ## Status
 
-`proposed`
+`accepted`
 
-The decisions in the Decision section that the human has already taken
-are recorded as decided. The open questions at the end are not decided
-by this record. This PDR becomes `accepted` only after the human
-answers them.
+The human decided the remaining questions Q1 to Q4 below on
+2026-12-12. The options considered are retained in those sections
+for traceability; the chosen and the rejected options are marked.
 
 ## Context
 
@@ -73,8 +72,10 @@ in story 34.4 and the design in story 34.5, not to this PDR.
    the admin user. There are no further roles or users in M4.
 3. **Per-user history replaces the global history.** The global
    display rule in FR-18 (newest 10 rows overall) is replaced by
-   per-user attribution. How many entries each user sees is an open
-   question below. The schema change this requires is specified in
+   per-user attribution. Visibility and depth are decided in Q1 and
+   Q2 below: `user1` and `user2` see their own newest 10 entries,
+   while `admin` sees the entries of all users. The schema change
+   this requires is specified in
    story 34.3 and built in story 34.7; this PDR only decides the
    product behaviour.
 4. **The IdP login page is the login.** The WebUI has no login form
@@ -85,35 +86,39 @@ in story 34.4 and the design in story 34.5, not to this PDR.
    identity, as proven in TASK-34.1.1.4). It must never appear as an
    author in a user's history.
 
-### Open questions for the human
+### Questions decided by the human on 2026-12-12
 
-Each question below needs a human decision before the story named
-with it starts. The recommendation is this PDR's proposal, not a
-decision.
+Each question below was decided by the human on 2026-12-12. The
+options are retained so the alternatives stay traceable; the chosen
+option and the rejected options are marked in each section. Parts
+that belong to the ADR or the design stay with the story named in
+each section.
 
 #### Q1 — Who sees whose history entries?
 
 Owner: story 34.5 (design). Due: before story 34.5 starts.
 
-- Option A: `admin` sees the history entries of all users, while
-  `user1` and `user2` each see only their own entries. Pro: the
-  admin role has a visible product effect, which fits an oversight
-  role in a demo. Con: the admin user can read calculations of the
-  other users.
-- Option B: every user, including `admin`, sees only their own
-  entries. Pro: uniform privacy, no cross-user reading. Con: in M4
-  the admin role then has no decided product-visible difference;
-  somebody must name another admin-only behaviour or the role is
-  distinction without effect.
-- Option C: `admin` sees own entries by default and all entries only
-  after an explicit switch in the UI. Pro: combines both. Con: adds
-  UI scope that no other document asks for.
+- **Option A — chosen:** `admin` sees the history entries of all
+  users, while `user1` and `user2` each see only their own entries.
+  Pro: the admin role has a visible product effect, which fits an
+  oversight role in a demo. Con: the admin user can read
+  calculations of the other users.
+- **Option B — rejected:** every user, including `admin`, sees only
+  their own entries. Pro: uniform privacy, no cross-user reading.
+  Con: in M4 the admin role then has no decided product-visible
+  difference; somebody must name another admin-only behaviour or
+  the role is distinction without effect.
+- **Option C — rejected:** `admin` sees own entries by default and
+  all entries only after an explicit switch in the UI. Pro:
+  combines both. Con: adds UI scope that no other document asks
+  for.
 
-Recommendation: Option A.
-
-Decision needed from the human: Does `admin` see the history
-entries of all users while `user1` and `user2` see only their own,
-or does every user see only their own history entries?
+**Decision (2026-12-12):** Option A is chosen. `admin` sees the
+entries of all users; `user1` and `user2` see only their own
+entries. Combined with Q2, the admin view spans the per-user sets
+of newest 10 entries. Reason: the admin role gets the visible
+oversight effect decided for M4, while the entries of the regular
+users stay private to them.
 
 #### Q2 — History depth and timeout rules with several users
 
@@ -125,18 +130,19 @@ replies after a 4 s TTL, and FR-31 keeps a timed-out result
 readable for 60 s. With several users, "the last 10" can mean two
 different things:
 
-- Option A: the last 10 entries **per user**. Pro: every user
-  always sees 10 of their own entries, independent of the others.
-  Con: the cleanup job must retain 10 entries per user instead of
-  10 overall, which changes FR-19 and FR-35.
-- Option B: the last 10 entries **overall**, filtered per user.
-  Pro: FR-19 and FR-35 stay unchanged. Con: a user can see far
-  fewer than 10 own entries, or none, depending on the activity of
-  the others; the displayed count becomes unpredictable.
+- **Option A — chosen:** the last 10 entries **per user**. Pro:
+  every user always sees 10 of their own entries, independent of
+  the others. Con: the cleanup job must retain 10 entries per user
+  instead of 10 overall, which changes FR-19 and FR-35.
+- **Option B — rejected:** the last 10 entries **overall**,
+  filtered per user. Pro: FR-19 and FR-35 stay unchanged. Con: a
+  user can see far fewer than 10 own entries, or none, depending on
+  the activity of the others; the displayed count becomes
+  unpredictable.
 
 For the timeout rules the options are to keep the 4 s TTL and the
 60 s grace period unchanged per calculation, or to re-tune them for
-multi-user load. Keeping them unchanged is recommended: FR-29
+multi-user load. Keeping them unchanged was recommended: FR-29
 discards late replies regardless of the user, FR-31 marks only the
 timed-out correlation ID, and a timeout result must be readable
 only by the user who submitted that calculation. How concurrent
@@ -144,13 +150,12 @@ requests are isolated technically (for example by correlation ID
 selector or by per-client queues) is a design question for stories
 34.5 and 34.6 and is deliberately not decided here.
 
-Recommendation: Option A for the per-user depth of 10, and unchanged
-4 s / 60 s rules per calculation.
-
-Decision needed from the human: Does "last 10" mean the last 10
-entries per user, and do the 4 s TTL (FR-29) and 60 s grace period
-(FR-31) stay unchanged when several users calculate at the same
-time?
+**Decision (2026-12-12):** "Last 10" means the last 10 entries per
+user (Option A chosen, Option B rejected). The 4 s TTL in FR-29 and
+the 60 s grace period in FR-31 stay unchanged per calculation;
+re-tuning them for multi-user load is rejected. Reason: every user
+gets a predictable count of their own entries, and the existing
+timeout semantics stay valid per calculation.
 
 #### Q3 — Telemetry when the browser has no valid token
 
@@ -161,28 +166,30 @@ The concept decides that every component authenticates, including
 the OTLP endpoint; this replaces the accepted risk in ADR-006. If
 the endpoint requires authentication, the browser SDK needs a token
 to send telemetry. That token can expire or be missing while the
-user keeps calculating. The product behaviour in that case is open:
+user keeps calculating. The product behaviour in that case was
+open:
 
-- Option A: unauthenticated telemetry is rejected, the calculation
-  itself keeps working, and the user is not told. Pro: the core
-  product never fails because of telemetry. Con: telemetry has
-  silent gaps until the token works again.
-- Option B: unauthenticated telemetry is rejected and the user gets
-  a visible notice, but calculation keeps working. Pro: the gap is
-  visible. Con: adds a user-facing state for an internal concern.
-- Option C: without a valid telemetry token the calculation is
-  blocked too. Pro: no gap can go unnoticed. Con: telemetry couples
-  into the core product path; a token problem would stop the demo.
+- **Option A — chosen:** unauthenticated telemetry is rejected, the
+  calculation itself keeps working, and the user is not told. Pro:
+  the core product never fails because of telemetry. Con: telemetry
+  has silent gaps until the token works again.
+- **Option B — rejected:** unauthenticated telemetry is rejected
+  and the user gets a visible notice, but calculation keeps
+  working. Pro: the gap is visible. Con: adds a user-facing state
+  for an internal concern.
+- **Option C — rejected:** without a valid telemetry token the
+  calculation is blocked too. Pro: no gap can go unnoticed. Con:
+  telemetry couples into the core product path; a token problem
+  would stop the demo.
 
 Which token the browser uses and how it is refreshed is a design
 question for story 34.5. This PDR decides only the visible product
-behaviour. Recommendation: Option A, with the gap visible to the
-operator (for example in logs or metrics), not to the user.
+behaviour.
 
-Decision needed from the human: If the browser token for telemetry
-is missing or expired, is telemetry silently rejected while
-calculation continues, is the user shown a notice, or is calculation
-blocked as well?
+**Decision (2026-12-12):** Option A is chosen. Telemetry without a
+valid token is silently discarded, and calculation continues. The
+user is not told. Reason: the core product must never fail because
+of telemetry; silent telemetry gaps are accepted.
 
 #### Q4 — Session and logout behaviour
 
@@ -191,32 +198,32 @@ Due: before story 34.5 starts.
 
 Where a session is stored (for example server-side or in the
 browser) is an architecture decision and stays open here. The
-product-visible behaviour after logout is open:
+product-visible behaviour after logout was open:
 
-- Option A: logout ends the session at the identity provider (the
-  candidate supports RP-initiated logout, proven in the spike) and
-  in the application. Afterwards every protected view requires a
-  new sign-in, and polling for results stops. Pro: logout really
-  signs the user out everywhere in this product. Con: the user
-  signs in again at the IdP page for the next calculation.
-- Option B: logout ends only the application session; the IdP
-  session continues, so the next sign-in can succeed without
-  entering credentials again. Pro: faster re-entry. Con: "logged
-  out" does not mean signed out at the IdP, which surprises users
-  on shared machines.
+- **Option A — chosen:** logout ends the session at the identity
+  provider (the candidate supports RP-initiated logout, proven in
+  the spike) and in the application. Afterwards every protected
+  view requires a new sign-in, and polling for results stops. Pro:
+  logout really signs the user out everywhere in this product.
+  Con: the user signs in again at the IdP page for the next
+  calculation.
+- **Option B — rejected:** logout ends only the application
+  session; the IdP session continues, so the next sign-in can
+  succeed without entering credentials again. Pro: faster
+  re-entry. Con: "logged out" does not mean signed out at the IdP,
+  which surprises users on shared machines.
 
-Related and also undecided: when a token or session expires while
-the user is active, the product either refreshes silently or asks
-for a new sign-in. That choice interacts with Q3, because the
-browser telemetry token is affected either way.
+Related was the behaviour when a token or session expires while
+the user is active: silent refresh, or a forced new sign-in. That
+choice interacts with Q3, because the browser telemetry token is
+affected either way.
 
-Recommendation: Option A for logout. For expiry, silent refresh
-while the IdP session is valid, with a new sign-in only after the
-IdP session ends.
-
-Decision needed from the human: Does logout end the session at the
-identity provider as well as in the application, and should an
-expiring token be refreshed silently or force a new sign-in?
+**Decision (2026-12-12):** Option A is chosen for logout:
+RP-initiated logout ends the IdP session and the application
+session. An expiring token is refreshed silently until the IdP
+session ends; only then is a new sign-in required. Option B is
+rejected. Reason: logout must sign the user out everywhere in this
+product, and silent refresh avoids interrupting an active user.
 
 ### Explicitly not part of M4
 
@@ -247,9 +254,10 @@ expiring token be refreshed silently or force a new sign-in?
 - Positive: the replacement of the global history by per-user
   attribution is named once, so story 34.3 can derive the SPEC delta
   without re-deciding product behaviour.
-- Negative: until the human answers Q1 to Q4, stories 34.3 to 34.6
-  cannot fully specify history visibility, retention, telemetry
-  failure behaviour, and session expiry.
+- Negative: the decisions are only product behaviour. The SPEC
+  delta, the schema change, and the implementation still follow in
+  stories 34.3 to 34.7; until then the specification stays
+  single-user.
 - Negative: per-user attribution and per-user retention require a
   schema change and a rework of the cleanup job (FR-19, FR-35).
 - Risks: the candidate IdP is a 0.x release; if the ADR in story
@@ -272,6 +280,8 @@ expiring token be refreshed silently or force a new sign-in?
 - Decide the open questions inside this PDR without the human —
   rejected, because history visibility, telemetry failure
   behaviour, and logout scope are product decisions for the human.
+  The human decided Q1 to Q4 on 2026-12-12; the rejected options
+  stay marked in those sections.
 
 ## References
 
