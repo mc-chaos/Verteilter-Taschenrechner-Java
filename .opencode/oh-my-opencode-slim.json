@@ -885,9 +885,7 @@
           "*backlog milestone list*": "allow"
         }
       },
-      "skills_add": [
-        "find-skills"
-      ]
+      "skills_add": []
     },
     "smith": {
       "description": "Use for implementing product code under src/, crates/ and services/. Makes the Prover's red test green without touching it. Not for writing tests, documentation or infrastructure.",
@@ -1010,20 +1008,15 @@
       },
       "skills_add": [
         "systematic-debugging",
-        "simplify",
-        "verification-planning",
-        "step-back",
-        "rust-best-practices",
-        "python-code-style",
-        "python-design-patterns",
-        "python-performance-optimization",
-        "python-configuration",
         "modern-javascript-patterns",
-        "typescript-advanced-types",
         "bash-defensive-patterns",
         "shellcheck-configuration",
         "frontend-craft",
         "api-design-principles",
+        "java-coding-standards",
+        "java-junit",
+        "java-springboot",
+        "java-docs",
         "project-manager-backlog",
         "ponytail",
         "caveman"
@@ -1074,10 +1067,7 @@
       },
       "skills_add": [
         "tdd",
-        "verification-planning",
-        "deanchor",
         "systematic-debugging",
-        "python-testing-patterns",
         "javascript-testing-patterns",
         "bats-testing-patterns",
         "e2e-testing-patterns",
@@ -1087,8 +1077,8 @@
         "rf-language",
         "rf-python-library",
         "rf-browser",
-        "rf-requests",
         "rf-setup",
+        "java-junit",
         "project-manager-backlog",
         "ponytail",
         "caveman"
@@ -1203,7 +1193,6 @@
         "docker-compose",
         "linux-hardening",
         "linux-administration",
-        "bash-linux",
         "secret-hygiene",
         "secrets-management",
         "opentelemetry",
