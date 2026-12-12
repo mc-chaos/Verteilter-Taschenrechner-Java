@@ -7,8 +7,8 @@
 **Worktree:**
 `worktrees/M4/task-34-authentication`
 **Branch:** `M4/task-34-authentication`
-**HEAD:** `c6a95f7` (the documentation-gate commit for
-story 34.2 follows after it)
+**HEAD:** `16794f6` (the documentation-gate commit for
+story 34.4 follows after it)
 
 ## Purpose
 
@@ -144,9 +144,47 @@ the same files.
 
 ### TASK-34.4 — Story: ADRs
 
-- Status: `To Do`. AC 1 to 6 unchecked. Nothing delivered.
-- Gates: none. Comments carry conditions G1 to G3 and findings
-  F2, F3, F4, F6, F7 from story 34.1 (see section 4).
+- Status: `In Progress` in the task file; AC 1 to 6 are
+  checked (6/6), as are all criteria of its eight children.
+  After this documentation gate the story is complete on
+  this branch; merge and push stay with the other session.
+- Delivered: five accepted ADRs — ADR-010 Rauthy 0.38.3 as
+  the IdP in compose with its login page as sign-in
+  (Keycloak comparison research only, Kanidm rejected);
+  ADR-011 step-ca TLS termination by nginx on port 8443
+  with about 24-hour leaves and renewal reload; ADR-012
+  one client per workload and a frontend token exchange
+  preserving `sub` with the backend audience; ADR-013
+  HttpOnly, Secure and SameSite session cookie, no
+  refresh token in `localStorage`, access token in memory
+  only and RP-initiated logout; ADR-014 authenticated
+  OTLP endpoint via the collector `oidcauthextension`
+  against the IdP JWKS. ADR-006 is `superseded` by
+  ADR-014, the ADR index is updated, and invariant I5 in
+  `docs/concept-authentication.md` carries the OTLP
+  exception of 2026-12-12.
+- Spikes (evidence as task comments, no code in the
+  branch): TASK-34.4.6 proved RS256 per client verified
+  by Spring Security 7.2 without a custom decoder with
+  explicit `iss`, `exp`, `aud` and `typ` checks and an
+  `id_token` rejected as bearer; EdDSA needs a custom
+  decoder. TASK-34.4.7 proved the collector extension
+  (contrib 0.167.0) checks the audience but no scope, a
+  missing token yields HTTP 401 with the calculation
+  unaffected, and `otelcol_receiver_accepted_spans`
+  proves the gap. TASK-34.4.8 proved the RFC 8693
+  exchange preserves `sub`, carries the backend audience
+  and `typ: at+jwt`, verifies offline via JWKS, and that
+  exchanging a service token keeps `sub` absent.
+- Gates: Test PASS (validator logs
+  `tmp/validator/task-34.4-*.log` in the project root);
+  Judge first FAIL with conditions J1 to J3, then PASS on
+  re-vote at `16794f6` after the human decisions closed
+  them; Devil (skeptic) Go with conditions D1 to D7,
+  routed to stories 34.5 and 34.7 (section 4); Review
+  (paladin) PASS with non-blocking findings 34.4-R1 to
+  34.4-R5, likewise routed (section 4); Documentation:
+  this gate.
 
 ### TASK-34.5 — Story: design
 
@@ -201,6 +239,15 @@ In order, oldest first. Nothing is pushed or merged.
 | `989448b` | Documentation gate |
 | `24abcba` | Trailing newlines in CHANGELOG and PDR README |
 | `c6a95f7` | Human decisions C1 to C3 in PDR-001 |
+| `686bb26` | Story 34.2 recorded, handover refreshed |
+| `cec5ef6` | Retention rule for the admin user |
+| `9b53a4e` | Task type required for an ADR corrected |
+| `2e40ace` | Missing trailing newline in ADR index |
+| `53c1d60` | TLS termination and OTLP protection |
+| `ddb4d80` | Session constraints for the WebUI |
+| `b4b7d99` | Token propagation by exchange |
+| `9e72ae2` | Identity provider choice |
+| `16794f6` | OTLP endpoint without client scope |
 
 ## 3. Human decisions (2026-12-12)
 
@@ -241,6 +288,16 @@ Each decision below was made by the human on 2026-12-12.
     without user attribution are assigned to the admin user;
     nothing is deleted in the migration and nothing is kept
     invisible.
+- Story 34.4 decisions (human, 2026-12-12):
+  - The OTLP endpoint is machine-to-machine communication
+    and carries no client scope; a valid token and the
+    endpoint's own audience are required, and no scope is
+    assigned or enforced (ADR-014, invariant I5).
+  - The concrete session store is decided in story 34.5,
+    not in ADR-013, which fixes only the browser-side
+    constraints of invariant I4.
+  - Rejection of a token without `sub` on a product user
+    read path is anchored in story 34.7 (its AC 7).
 - Open questions in the concept need an owner and a due anchor,
   not calendar dates. The Judge re-vote on TASK-34.1 accepts
   this reading for AC 5.
@@ -345,6 +402,45 @@ Each decision below was made by the human on 2026-12-12.
     per-user retention, story 34.7), and rephrase the silent
     refresh as intent with a verification condition (stories
     34.4 and 34.5).
+- Devil conditions from story 34.4 (skeptic, Go with
+  conditions; routing comments on TASK-34.5 and TASK-34.7):
+  - D1: story 34.7 (34.7.1 and 34.7.2) needs a verification
+    criterion and a fallback for the never spiked step-ca
+    core: JWK provisioner and renewal daemon with reload.
+  - D2: story 34.7 (34.7.8) re-proves the collector `oidc`
+    extension against the pinned contrib tag and against
+    the real IdP JWKS instead of a local one.
+  - D3: story 34.5 (34.5.1) fixes the physical token
+    carrier on the SOAP hop and on the JMS hop and whether
+    `sub` crosses from backend to the operator services.
+  - D4: story 34.5 (34.5.1) fixes the exact expected
+    audience per workload and names the negative test for
+    a token without that audience.
+  - D5: story 34.5 designs the admin API bootstrap for
+    `allowed_resources` under invariant I7 and proves it
+    idempotent; story 34.7 (34.7.3) implements it without
+    credentials in the repository or the image.
+  - D6: story 34.5 (34.5.1) fixes the concrete session
+    store, the SameSite value and CSRF protection, the
+    proof for silent refresh, and tests logout.
+  - D7: story 34.5 (34.5.1) fixes the lifetime and issuer
+    of the OTLP token; story 34.7 (34.7.9) fixes both and
+    addresses the flooding risk of a collector token.
+- Review findings from story 34.4 (paladin, PASS,
+  non-blocking; routing comments on TASK-34.5 and
+  TASK-34.7):
+  - 34.4-R1 (Medium): story 34.7 defines the storage of
+    the step-ca provisioner key and the CA password under
+    invariant I7.
+  - 34.4-R2 (Low): story 34.5 narrows the claim in
+    ADR-010 that ADR-013 and ADR-014 are spike-covered.
+  - 34.4-R3 (Low): story 34.7 verifies that the collector
+    enforces `typ: at+jwt` and rejects an `id_token` as
+    bearer token.
+  - 34.4-R4 (Low): story 34.7 pins the step-ca and nginx
+    image versions.
+  - 34.4-R5 (Low): story 34.5 fixes the SameSite value
+    and CSRF protection for the session cookie.
 
 ## 5. Known pitfalls
 
@@ -395,24 +491,24 @@ git status --short
 
 In the order in which they are due:
 
-1. Story 34.2 is complete after this documentation gate
-   (merge and push stay with the other session). Next step
-   is story 34.4, with the preconditions from section 4.
-2. Start story 34.4 after the conditions in section 4 are met:
-   RS256 or custom decoder proved, Keycloak comparison marked
-   as research, OTLP token path and collector extension fixed,
-   service identity not based on `azp` alone.
-3. Story 34.3 (SPEC delta), after the ADR, so that interfaces
-   are not rewritten twice. It treats G4 and note N2.
-4. Story 34.5 (design). It treats G3, G4, notes N1 and N2 and
-   findings F1 to F5 via invariants I1 to I5.
-5. Story 34.6 (fine concept and task list). It treats G4 and
-   note N1.
-6. Human decision on G5: whether story 34.7 is split.
-7. Story 34.7 (implementation), then story 34.8 (acceptance).
-8. TASK-34.8.1: transfer this file into `docs/uebergabe.md` in
-   the main checkout, coordinated with the other session, after
-   M4 is merged into `main` by the authorised lane.
+1. Story 34.4 is complete after this documentation gate
+   (merge and push stay with the other session).
+2. Story 34.3 (SPEC delta). It treats G4 and note N2.
+3. Stories 34.5.1 and 34.5.2 (design: identity, session,
+   token propagation and role checks; history schema,
+   read rule, retention and test design). They treat G3,
+   G4, notes N1 and N2, findings F1 to F5 and conditions
+   D3 to D7.
+4. Story 34.6 (fine concept and task list). It treats G4
+   and note N1.
+5. Story 34.7.x (implementation tasks 34.7.1 to 34.7.11),
+   treating conditions D1, D2, D5 and D7 and findings
+   34.4-R1, 34.4-R3 and 34.4-R4.
+6. Story 34.8 (acceptance).
+7. TASK-34.8.1: transfer this file into `docs/uebergabe.md`
+   in the main checkout, coordinated with the other
+   session, after M4 is merged into `main` by the
+   authorised lane.
 
 ## Rules a follow-up session must know
 

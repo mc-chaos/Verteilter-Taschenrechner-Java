@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning follows [Semantic Versioning](https://semver.org/).
 SemVer is binding for every project. Version tags use the format
-`v` followed by the version, for example `v{{version}}`.
+`v` followed by the version, for example `v1.0.0`.
 
 ## [Unreleased]
 
@@ -28,7 +28,8 @@ SemVer is binding for every project. Version tags use the format
 - Reply-consumer hardening (F5) and 43 JUnit tests (backend 18, frontend 25).
 - English unification of all project materials (docs, README, CHANGELOG,
   AGENTS.md, tests, scripts).
-- Gate chain with a documentation gate (chronicler updates README/CHANGELOG/docs).
+- Gate chain with a documentation gate (chronicler updates
+  README/CHANGELOG/docs).
 - Milestone order rule: a new milestone starts only after the previous one
   is fully finished.
 - Correlation id tagged on the frontend span (`correlationId` and
@@ -64,6 +65,46 @@ SemVer is binding for every project. Version tags use the format
   FR-18 change in story 34.3); `admin` may open other users' normal
   results but not their timeout entries; existing ownerless M1-M3
   entries are assigned to the admin user.
+- Story 34.4 ADRs, all `accepted`:
+  - ADR-010: Rauthy 0.38.3 in compose is the IdP and its login
+    page is the sign-in page; the Keycloak comparison rests on
+    research only and Kanidm is rejected as outdated.
+  - ADR-011: step-ca runs as its own container with a JWK
+    provisioner without ACME and leaf certificates of about
+    24 hours; renewal reloads nginx, which terminates TLS
+    on port 8443.
+  - ADR-012: each workload gets its own client, audience
+    and smallest scope; the frontend exchanges the user
+    token preserving `sub` for one with the backend
+    audience, and service tokens without `sub` are rejected
+    on user read paths.
+  - ADR-013: the browser-side session anchor is an
+    HttpOnly, Secure and SameSite cookie, with no refresh
+    token in `localStorage`, the access token in memory
+    only and RP-initiated logout; the concrete session
+    store is decided in story 34.5.
+  - ADR-014: the collector `oidcauthextension` protects
+    the OTLP endpoint against the IdP JWKS with its own
+    audience, and telemetry without a valid token is
+    silently dropped; ADR-006 is superseded by ADR-014.
+  - Spike TASK-34.4.6: RS256 per client is verified by
+    Spring Security 7.2 without a custom decoder when
+    `iss`, `exp`, `aud` and `typ` are checked explicitly;
+    EdDSA requires a custom decoder.
+  - Spike TASK-34.4.7: the collector extension checks the
+    audience but no scope; a missing token yields HTTP
+    401 while the calculation is unaffected, and the
+    accepted-spans metric makes the gap visible in tests.
+  - Spike TASK-34.4.8: the RFC 8693 exchange preserves
+    `sub`, carries the backend audience and `typ: at+jwt`
+    and verifies offline via JWKS; exchanging a service
+    token keeps `sub` absent.
+  - Human decisions of 2026-12-12: the OTLP endpoint is
+    machine-to-machine communication without a client
+    scope, requiring a valid token for its own audience;
+    the concrete session store belongs to story 34.5;
+    rejection of a token without `sub` on a product read
+    path is anchored in story 34.7.
 
 ### Removed
 
@@ -72,8 +113,9 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
-- Hooks hardened: Bash-4.4 gate for `020-hygiene` and `commit-msg/020-role-write-scope`,
-  temporary files under `.tmp/`, backup of foreign hooks before replacement,
+- Hooks hardened: Bash-4.4 gate for `020-hygiene` and
+  `commit-msg/020-role-write-scope`, temporary files under
+  `.tmp/`, backup of foreign hooks before replacement,
   derivation of hook types from existing directories and verification of the
   installed entries.
 - Write paths of `smith` and `warden` extended and writing manifests under
@@ -92,8 +134,9 @@ SemVer is binding for every project. Version tags use the format
   `--strict` makes the validator exit with status 1 only when an agent has
   no model. Other warnings do not block; without `--strict` the status is 0.
 - The root `pyproject.toml` carries a valid placeholder name (`projektname`)
-  instead of `{{project_name}}`. The previous value was not a valid package
-  name under PEP 508, so `uv` aborted on every project-reading call — even
+  instead of the earlier placeholder name. The previous value was
+  not a valid package name under PEP 508, so `uv` aborted on every
+  project-reading call — even
   in subprojects such as `examples/atdd-pricing`, because it reads the root
   `pyproject.toml`.
 - Cleanup CLI: non-interactive `--apply` now fails fast (exit 2) instead of
