@@ -1,10 +1,10 @@
 ---
 id: TASK-22
-title: 'M1.4: Härtung und Nachweis'
+title: 'M1.4: Hardening and proof'
 status: Done
 assignee: []
 created_date: '2026-12-11 16:44'
-updated_date: '2026-12-12 01:30'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M1
 dependencies: []
@@ -17,7 +17,7 @@ ordinal: 22000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Container gehärtet (non-root read-only tmpfs keine Capabilities) E2E mit Robot Framework gegen einen frischen Compose-Stack Observability-Tests über OTLP Doku aktualisiert.
+Hardened containers (non-root, read-only, tmpfs, no capabilities), E2E with Robot Framework against a fresh Compose stack, observability tests via OTLP, documentation updated.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

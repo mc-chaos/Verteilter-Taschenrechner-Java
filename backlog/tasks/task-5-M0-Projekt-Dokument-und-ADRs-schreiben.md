@@ -1,11 +1,11 @@
 ---
 id: TASK-5
-title: 'M0: Projekt-Dokument und ADRs schreiben'
+title: 'M0: Write the project document and ADRs'
 status: Done
 assignee:
   - documenter
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 15:26'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 5000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-docs/PROJECT.md und ADRs für die zentralen Technologieentscheidungen anlegen.
+Create docs/PROJECT.md and ADRs for the central technology decisions.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

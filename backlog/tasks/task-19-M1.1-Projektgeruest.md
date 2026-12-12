@@ -1,10 +1,10 @@
 ---
 id: TASK-19
-title: 'M1.1: Projektgerüst'
+title: 'M1.1: Project scaffold'
 status: Done
 assignee: []
 created_date: '2026-12-11 16:44'
-updated_date: '2026-12-11 17:29'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M1
 dependencies: []
@@ -17,7 +17,7 @@ ordinal: 19000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Maven-Multimodul-Gerüst (parent pom.xml; Module backend frontend und gemeinsame SOAP-Vertragsmodule); Package io.github.mcchaos.distributedcalculator; leere Spring-Boot-Apps die unter ./mvnw verify bauen und starten.
+Maven multi-module scaffold (parent pom.xml; modules backend, frontend and shared SOAP contract modules); package io.github.mcchaos.distributedcalculator; empty Spring Boot apps that build and start under ./mvnw verify.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -1,11 +1,11 @@
 ---
 id: TASK-3
-title: 'M0: Vorlagenreste entfernen'
+title: 'M0: Remove template remnants'
 status: Done
 assignee:
   - warden
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 15:15'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 3000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Python-Vorlagenreste entfernen und Projektbasis für Java bereinigen.
+Remove Python template remnants and clean up the project base for Java.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -1,11 +1,11 @@
 ---
 id: TASK-1
-title: 'M0: Konzept als Dokument festhalten'
+title: 'M0: Record the concept as a document'
 status: Done
 assignee:
   - documenter
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 14:26'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 1000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Abgenommenes Konzept aus der Konzeptrunde in docs/concept.md festhalten.
+Record the accepted concept from the concept round in docs/concept.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
