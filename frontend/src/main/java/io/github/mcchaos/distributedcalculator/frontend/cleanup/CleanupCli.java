@@ -24,7 +24,8 @@ import java.util.Locale;
  * {@code java -jar frontend.jar cleanup [--apply]}. Without {@code --apply} it
  * only prints how many rows would be deleted (dry-run, the default). With
  * {@code --apply} it prints the affected count and asks for interactive
- * confirmation before deleting.</p>
+ * confirmation before deleting; without an interactive terminal it refuses
+ * instead of waiting for input.</p>
  *
  * <p>The H2 connection is configured with the same environment variables as
  * the service: {@code H2_URL}, {@code H2_USER} and {@code H2_PASSWORD}.</p>
@@ -112,6 +113,11 @@ public final class CleanupCli {
             out.println("Nothing to delete; " + KEEP + " or fewer entries stored.");
             return 0;
         }
+        if (in == System.in && System.console() == null) {
+            err.println("Refusing to delete without confirmation: stdin is not an interactive terminal. "
+                    + "Run in a terminal or use the dry run.");
+            return 2;
+        }
         out.print("Delete " + affected + " entries, keeping the last " + KEEP + "? [y/N] ");
         out.flush();
         if (!confirmed(readLine(in))) {
@@ -177,7 +183,12 @@ public final class CleanupCli {
             connection.commit();
             return doomed.size();
         } catch (SQLException error) {
-            connection.rollback();
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackError) {
+                // Keep the original failure; a broken rollback must not mask it.
+                error.addSuppressed(rollbackError);
+            }
             throw error;
         } finally {
             connection.setAutoCommit(autoCommit);

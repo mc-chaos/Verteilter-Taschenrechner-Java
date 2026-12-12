@@ -59,6 +59,7 @@ async function calculate(a, b, operator) {
     return;
   }
   const { correlationId } = await res.json();
+  if (window.sendCalculateSpan) window.sendCalculateSpan(correlationId);
   const start = Date.now();
   let done = false;
   while (!done && Date.now() - start < 5000) {

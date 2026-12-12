@@ -17,7 +17,7 @@ exporters:
   otlphttp:
     endpoint: http://host.containers.internal:4318
   debug:
-    verbosity: basic
+    verbosity: ${env:DEBUG_VERBOSITY:-basic}
 
 service:
   pipelines:

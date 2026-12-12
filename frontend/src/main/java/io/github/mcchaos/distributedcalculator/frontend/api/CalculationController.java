@@ -92,6 +92,7 @@ public class CalculationController {
         Span span = tracer == null ? null : tracer.currentSpan();
         if (span != null) {
             span.tag("correlationId", correlationId);
+            span.tag("correlation.id", correlationId);
         }
     }
 }
