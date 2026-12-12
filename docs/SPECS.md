@@ -18,29 +18,55 @@ arithmetic.
 
 - Whole-number arithmetic (add, sub, mul, div) via a browser UI.
 - Distributed flow: REST → SOAP → compute → H2 + Artemis → poll result.
-- Last 10 calculations shown as history; manual cleanup job.
+- Per-user history (newest 10 per user; admin union); cleanup job.
 - Observability via OTLP through nginx; single entry point.
 
 ### Non-goals
 
-- Multi-user support, authentication, authorisation.
+- Multi-user support, authentication, authorisation —
+  **removed and narrowed by M4** (FR-22, FR-40 to FR-52,
+  NFR-18, NFR-27 to NFR-29; PDR-001, ADR-010 to ADR-014).
 - Floating point or decimal arithmetic.
 - Remote deployment beyond local compose and CI.
 - M3 per-operator microservices (only the dispatch seam is specified).
 
 ## 2. Actors and components
 
-- **User:** single browser user, no authentication.
-- **nginx:** sole entry point; serves static WebUI; proxies `/api/` and
-  `/otlp/`; injects trace tag.
-- **Frontend (Spring Boot):** REST API; input validation; SOAP client;
-  JMS reply consumer; H2 reader.
-- **Backend (Spring Boot):** SOAP endpoint `calculate`; computes; writes
-  H2 and Artemis; defensive divisor guard.
-- **H2 (TCP server mode):** stores every calculation.
+- **Authenticated user `admin`:** admin role; sees the union of the
+  newest 10 entries per user (at most 30 rows); may open normal
+  result entries of other users, but not their timeout entries
+  (FR-42; server-side check).
+- **Authenticated users `user1`, `user2`:** user role; each sees
+  only their own entries and opens only their own results.
+  There are no further roles or users in M4 (PDR-001).
+- **Service identities:** one OIDC client per workload, each
+  with its own audience and smallest scope; a service token
+  identifies a client, not a user, and carries no end-user role
+  (FR-49, invariants I2 and I3).
+- **Identity provider (Rauthy):** runs in compose; its login
+  page is the sign-in page; the WebUI has no login form of its
+  own (ADR-010, FR-46).
+- **step-ca:** own container; JWK provisioner, no ACME;
+  short-lived leaf certificates (about 24 h) (ADR-011, NFR-27).
+- **nginx:** sole entry point and TLS terminator on port 8443;
+  serves static WebUI; proxies `/api/` and `/otlp/`; injects
+  trace tag; passes the `Authorization` header to the collector
+  unchanged (ADR-014).
+- **Frontend (Spring Boot):** REST API; input validation; SOAP
+  client; JMS reply consumer; H2 reader; exchanges the user's
+  token for a backend-audience token preserving `sub`
+  (ADR-012, FR-50).
+- **Backend (Spring Boot):** SOAP endpoint `calculate`;
+  computes; writes H2 and Artemis; defensive divisor guard;
+  enforces `owner = sub` server-side (FR-41, FR-42).
+- **Cleanup job:** own service client without a user context;
+  never appears as author in a user's history (FR-51).
+- **H2 (TCP server mode):** stores every calculation with its
+  owner attribution (section 5).
 - **ActiveMQ Artemis:** carries the current result via reply queue.
-- **OTel Collector:** receives OTLP via nginx; exports to `otel-tui` and
-  `otel-mcp`.
+- **OTel Collector:** receives OTLP via nginx only with a valid
+  token for its own audience; exports to `otel-tui` and
+  `otel-mcp` (FR-52).
 
 ## 3. Functional requirements
 
@@ -60,14 +86,14 @@ arithmetic.
 | FR-12 | REST call returns immediately with a correlation ID; page polls every 500 ms. | Must | Correlation ID returned; polling observed. |
 | FR-13 | Frontend sends the calculation one-way over SOAP with a correlation ID in the SOAP header. | Must | One-way SOAP request contains correlation ID. |
 | FR-14 | Backend computes and writes the result to H2 and Artemis. | Must | Row and queue message created. |
-| FR-15 | Frontend reads the last 10 calculations from H2. | Must | History shows up to 10 rows. |
+| FR-15 | Frontend reads per-user history from H2 (see FR-18). | Must | Per-user rows shown. |
 | FR-16 | Frontend reads the current result from the Artemis reply queue (JMS request-reply). | Must | Result delivered to polling client. |
 | FR-17 | Shared reply queue with a JMS selector on the correlation ID; 4 s JMS timeout. | Must | Concurrent requests isolated by selector. |
-| FR-18 | History displays `ORDER BY id DESC LIMIT 10`. | Must | Newest first, max 10. |
-| FR-19 | Manual CLI cleanup job keeps only the last 10 entries (dry-run default, `--apply`). | Must | Dry-run prints count; apply asks confirmation. |
+| FR-18 | History: newest 10 entries per user; admin sees their union (at most 30 rows). | Must | Newest first per user; admin max 30. |
+| FR-19 | Manual CLI cleanup job (dry-run default, `--apply`) retains the newest 10 entries for `user1`/`user2` and all `admin` entries. | Must | Dry-run prints count; apply asks confirmation. |
 | FR-20 | WebUI language defaults to English with a DE/EN toggle stored in `localStorage`. | Must | Toggle persists across reload. |
 | FR-21 | Display is horizontally split: TOP input and current result, BOTTOM history. | Must | Top and bottom sections present in DOM. |
-| FR-22 | Single user; no authentication. | Must | No login required. |
+| FR-22 | Authenticated multi-user operation; roles `admin`/`user`. | Must | Login required; no anonymous use. |
 | FR-23 | WebUI is static HTML + vanilla JS served by nginx. | Must | Static assets served by nginx. |
 | FR-24 | nginx is the only entry point; `/api/` and `/otlp/` are proxied. | Must | No other service port published. |
 | FR-25 | Collector exports to `otel-tui` and `otel-mcp`; no collector port published to host. | Must | OTLP only via nginx. |
@@ -75,30 +101,58 @@ arithmetic.
 | FR-27 | Page ships CSP `default-src 'self'; script-src 'self'; connect-src 'self'`. | Must | CSP header present. |
 | FR-28 | Reply-consumer lifecycle: frontend creates the consumer before the SOAP send, arms it before send, removes it after success or timeout, and marks the stored result `timeout` on 4 s expiry. | Must | Consumer lifecycle observable in tests. |
 | FR-29 | Late replies: reply messages carry a 4 s TTL (equal to the consumer lifetime); a reply arriving within 4 s is processed, a later one expires by TTL and the client sees the timeout; undeliverable replies go to the DLQ. | Must | Expired reply discarded; DLQ receives undeliverable. |
-| FR-30 | Unknown or already cleaned-up correlation ID returns HTTP 404. | Must | 404 on unknown or cleaned-up ID. |
+| FR-30 | Unknown, cleaned-up or not permitted correlation ID returns HTTP 404, indistinguishable for the caller. | Must | Uniform 404; existence not revealed. |
 | FR-31 | Order of expiry: at 4 s the consumer times out and the entry gets status `timeout`; a periodic sweep removes resolved entries only after a 60 s grace period. `GET` returns 200 with `timeout` for 60 s, then 404. | Must | Order verified by tests. |
 | FR-32 | Correlation ID is a UUID generated by the frontend. | Must | UUID format validated. |
 | FR-33 | H2 schema is initialised on startup. | Must | Tables present after boot. |
 | FR-34 | Over-long operands are rejected by input validation (frontend, HTTP 400); the backend does not validate length. | Must | HTTP 400 on over-long operand. |
-| FR-35 | Cleanup job edge cases: fewer than 10 rows leaves all rows; concurrent runs are serialised. | Must | Both edge cases covered by tests. |
+| FR-35 | Cleanup edge cases per retention rule: below the newest-10 cap for `user1`/`user2` nothing is deleted (`admin` entries are kept in full); concurrent runs are serialised. | Must | Both edge cases covered by tests. |
 | FR-36 | Translated UI texts for DE and EN for all user-facing messages. | Must | All messages present in both languages. |
 | FR-37 | Dispatch seam: `Calculator` interface with an operator-to-implementation map; allow-listed operators and destinations; no user input interpolated into routing. | Must | Routing test with allow-list. |
 | FR-38 | REST errors use schema `{code, message}`; operator set is {add, sub, mul, div}; operands are digits with optional leading minus; errors are generic (no stack traces or internal paths). | Must | Error schema validated. |
 | FR-39 | Complete error path: invalid input returns 400 with no writes; the backend sends an error reply message (same correlation ID, error flag, generic code) to the reply queue, which the frontend exposes as `status: error` with a generic code; the defensive divisor guard uses the same error-reply channel; Artemis or H2 outage returns a generic 503. No HTTP 502 and no SOAP fault is used for business errors. SOAP faults occur only for protocol-level errors before message acceptance. | Must | Each path exercised by tests. |
+| FR-40 | Every component authenticates, service-to-service included (WebUI, frontend, backend, operator services, OTLP endpoint). | Must | Unauthenticated request rejected. |
+| FR-41 | Per-user authorisation is enforced server-side on every read path: `owner = sub` from the token; the owner and any admin flag never come from request input; a foreign ID returns the same uniform 404 as an unknown ID (for non-admin users this covers every foreign entry; for `admin` it covers foreign timeout entries, FR-42). | Must | Foreign and unknown IDs indistinguishable. |
+| FR-42 | `admin` may open normal result entries of other users via `GET /api/results/{correlationId}`, but not their timeout entries; a timeout entry is readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41. | Must | Normal entry opens; timeout entry refused uniformly. |
+| FR-43 | The write path derives the owner from the token `sub`, never from request input. | Must | Forged owner input has no effect. |
+| FR-44 | Each history row carries `status`, `correlationId` and `owner` in addition to the existing fields (section 4). | Must | All three fields present per row. |
+| FR-45 | Existing entries from M1 to M3 without an owner are assigned to the admin user; the migration deletes nothing and keeps no entry invisible (this note is migration-only). | Must | Ownerless rows appear as admin entries. |
+| FR-46 | Sign-in happens on the IdP login page; the WebUI has no login form of its own. | Must | No WebUI login form; IdP page is the login. |
+| FR-47 | Session: no refresh token in `localStorage`; access token in memory only; HttpOnly, Secure and SameSite cookie anchor; RP-initiated logout ends the IdP and application sessions, stops polling and requires a new sign-in for protected views; an expiring token is refreshed silently until the IdP session ends. | Must | Logout ends both sessions; no token in `localStorage`. |
+| FR-48 | Receiving services check `iss`, `exp`, their own `aud` and `typ: at+jwt`, and never accept an `id_token` as a bearer token; user read paths reject a token without `sub`. | Must | Wrong `aud`/`typ` or missing `sub` rejected. |
+| FR-49 | One OIDC client per workload, with its own audience and the smallest scope; a service token identifies a client, not a user, and carries no end-user role; service-to-service authorisation uses the workload client, its audience and scope, not `sub`. | Must | Each hop proves its workload identity. |
+| FR-50 | The frontend exchanges the signed-in user's token for a token carrying the backend audience and the user's `sub` unchanged; the backend requires its own audience and rejects a token without `sub` on user paths; if the exchange fails the request is rejected, with no fallback to a service token without user context. | Must | Backend enforces `owner = sub` from the exchanged token. |
+| FR-51 | The cleanup job acts under its own client without a user context, has no write access to the user assignment and never appears as an author in a user's history. | Must | No cleanup author in history. |
+| FR-52 | The OTLP endpoint requires a valid token for its own audience, separate from the API access token and never the API token; no scope is assigned or enforced for this machine-to-machine endpoint; telemetry without a valid token is silently dropped while calculation continues and the user is not told. | Must | Invalid telemetry dropped; calculation unaffected. |
 
 ## 4. Interfaces
 
 ### REST (via nginx `/api/`)
 
+All REST endpoints require an authenticated user context
+(FR-40, FR-48). The owner is always derived from the token
+`sub`, never from request input (FR-43).
+
 - `POST /api/calculate` — body `{"a":str,"b":str,"operator":str}`.
   Returns `202 {"correlationId":str}` (UUID). `400` on input error
   with error object `{"code":str,"message":str}`.
 - `GET /api/results/{correlationId}` — returns `202` while pending;
-  `200` with `{"status":"done|error|timeout","result":str|null,"error":obj|null}`
-  once resolved; `404` for an unknown or already cleaned-up ID.
-  Polling endpoint.
-- `GET /api/history` — returns list of the last 10 calculations
-  `{id,a,b,operator,result}`.
+  `200` with `{"status":"done|error|timeout",`
+  `"result":str|null,"error":obj|null}` once resolved; `404`
+  for an unknown or already cleaned-up ID.
+  Polling endpoint. The read rule of FR-41 and FR-42 applies:
+  `owner = sub` is enforced server-side; `admin` may open normal
+  entries of other users but not their timeout entries; every
+  refusal is the same uniform `404` as for an unknown ID, so the
+  caller cannot tell a forbidden timeout entry from an unknown
+  ID (FR-30).
+- `GET /api/history` — returns, per row,
+  `{id,a,b,operator,result,status,correlationId,owner}`:
+  `user1` and `user2` see their own newest 10 entries; `admin`
+  sees the union of the newest 10 entries per user, at most 30
+  rows with the three M4 users (FR-15, FR-18, FR-44). `admin`
+  sees foreign timeout rows in this list but cannot open them
+  (FR-42).
 
 Error schema: `{"code":str,"message":str}`. Operator set:
 `add`, `sub`, `mul`, `div`. Operands: digits with optional leading
@@ -133,6 +187,21 @@ response element.
   correlation ID, error flag, generic code) to the reply queue.
 - Undeliverable replies go to the DLQ.
 
+Token carrier on the SOAP and JMS hops is not fixed in this
+specification; concrete client, audience and scope values per
+workload likewise remain design detail (ADR-012, section 10).
+Hops without a user reference carry the calling workload's
+service token (FR-49); the user context reaches the backend as
+the exchanged token of FR-50.
+
+### OTLP (via nginx `/otlp/`)
+
+- nginx passes the `Authorization` header to the collector
+  unchanged (ADR-014).
+- The collector requires a valid token for its own audience
+  (FR-52). Telemetry without a valid token is silently
+  dropped; calculation continues and the user notices nothing.
+
 ## 5. Data model
 
 Table `CALCULATION` (H2):
@@ -145,9 +214,29 @@ Table `CALCULATION` (H2):
 | `operator` | `VARCHAR(8)` | add, sub, mul, div |
 | `result` | `VARCHAR(255)` | computed result |
 | `created_at` | `TIMESTAMP` | row creation time |
+| `owner` | `VARCHAR(255)` | submitting user's `sub`, derived from the token (FR-43) |
+| `status` | `VARCHAR(255)` | `done`, `error` or `timeout` (section 4) |
+| `correlation_id` | `VARCHAR(255)` | correlation ID of the calculation (FR-32) |
 
 Index on `id` descending for history queries. Every calculation stored.
 Schema initialised on startup.
+
+Per-user attribution (M4): the write path stores the token
+`sub` as `owner`, never a value from request input (FR-43).
+Existing entries from M1 to M3 without an owner are assigned
+to the admin user by the migration; the migration deletes
+nothing and keeps no entry invisible (FR-45, migration-only).
+
+Display and retention are two different rules. Display
+(FR-18): `user1` and `user2` see their own newest 10 entries;
+`admin` sees the union of the newest 10 entries per user, at
+most 30 rows. Retention (FR-19, FR-35): the newest 10 entries
+are kept for `user1` and `user2`; the entries of the admin
+user are kept in full and are not truncated to the 10 shown
+per user. How the cleanup job, which has no `sub`, determines
+the owners for this retention, and the per-user semantics of
+dry-run and confirmation in FR-19 and FR-35, remain open
+(section 10).
 
 ## 6. Calculation rules
 
@@ -182,7 +271,7 @@ Schema initialised on startup.
 | NFR-15 | CSP `default-src 'self'; script-src 'self'; connect-src 'self'`. | Security | present |
 | NFR-16 | Credentials for H2 and Artemis (own, non-default). | Security | configured |
 | NFR-17 | Operand length bound (100 digits) for CPU/memory. | Performance | 100 digits |
-| NFR-18 | Single user; multi-user out of scope. | Scope | single |
+| NFR-18 | Multi-user operation in scope since M4 (FR-22). | Scope | M4 multi-user |
 | NFR-19 | Version source is the `VERSION` file. | Versioning | VERSION |
 | NFR-20 | Observability: OTLP via nginx; trace tag injection; collector exports. | Observability | as specified |
 | NFR-21 | Tools installed project-locally; no global installs. | Tooling | local only |
@@ -191,6 +280,9 @@ Schema initialised on startup.
 | NFR-24 | Credentials for H2/Artemis come from env vars or untracked local config; no committed defaults or passwords. | Security | env only |
 | NFR-25 | Container hardening: non-root, read-only root filesystem, dropped capabilities. | Container | hardened |
 | NFR-26 | Reply queue backlog bounded by 4 s TTL and a max of 1000 messages or 10 MB; when the bound is reached new publishes fail with a generic error. DB growth depends on the manual cleanup job. | Performance | 1000 msg / 10 MB |
+| NFR-27 | TLS: step-ca as its own container, JWK provisioner without ACME, short-lived leaf certificates (about 24 h); nginx remains the TLS terminator on port 8443; renewal reloads nginx; the dev CA is the trust anchor for tests, scripts and the IdP upstream check, without disabling certificate verification globally. | Security | HTTPS 8443 via step-ca |
+| NFR-28 | The IdP runs in compose behind nginx; only the required OIDC paths are exposed and admin paths stay blocked; the upstream is verified against the step-ca trust anchor instead of disabling verification. | Security | OIDC paths only |
+| NFR-29 | Bootstrap secrets for the IdP and the step-ca provisioner key come from environment variables or unversioned read-only mounted files; they land neither in the repository nor in the image (extends NFR-24). | Security | env / read-only mounts |
 
 ## 8. Acceptance scenarios
 
@@ -205,8 +297,31 @@ Schema initialised on startup.
   message and nothing written to DB or MQ.
 - **Given** non-numeric input, **when** submitted, **then** HTTP 400 with
   a message.
-- **Given** more than 10 calculations, **when** history is shown,
-  **then** only the last 10 appear, newest first.
+- **Given** more than 10 calculations by one user, **when** that
+  user's history is shown, **then** only their newest 10 appear,
+  newest first; **`admin`** sees the union of the newest 10 per
+  user, at most 30 rows (FR-18).
+- **Given** an unauthenticated caller, **when** calculating or
+  reading history, **then** the request is rejected and no
+  calculation or history entry is disclosed (FR-40).
+- **Given** `user1`'s result ID, **when** `user2` opens it,
+  **then** the response is the same uniform 404 as for an
+  unknown ID (FR-41, FR-30).
+- **Given** `user1`'s normal result entry, **when** `admin`
+  opens it, **then** it is returned (FR-42).
+- **Given** `user1`'s timeout entry, **when** `admin` tries to
+  open it, **then** the same uniform 404 as for an unknown ID is
+  returned, while `user1` can still open their own entry
+  (FR-42).
+- **Given** ownerless entries from M1 to M3, **when** the
+  migration has run, **then** they appear as entries of the
+  admin user and none was deleted by the migration (FR-45).
+- **Given** more than 10 entries of `user1` and many `admin`
+  entries, **when** retention is applied, **then** the newest
+  10 of `user1` are kept and all admin entries remain (FR-19).
+- **Given** telemetry without a valid token, **when** it is
+  sent to `/otlp/`, **then** it is silently dropped and the
+  calculation still succeeds without any user notice (FR-52).
 - **Given** the language toggle, **when** switched to DE and reloaded,
   **then** DE is shown (persisted in `localStorage`).
 - **Given** an expired reply, **when** the JMS TTL elapses, **then** the
@@ -247,21 +362,66 @@ requirement IDs.
 | 24 | FR-18, FR-19, FR-35 |
 | 25 | NFR-23 |
 
+### M4 delta traceability (TASK-34.3)
+
+- FR-15, FR-18, FR-19, FR-35, sections 4 and 5 (per-user
+  history, display and retention): TASK-34.2 (PDR-001,
+  Q1, Q2, C1, C4), specified here by TASK-34.3.
+- FR-22, NFR-18, section 1 non-goals, section 2 actors:
+  TASK-34.2 (PDR-001, decided items 1 and 2), TASK-34.3.
+- FR-30, FR-41, FR-42, FR-43: TASK-34.1 review findings
+  routed to TASK-34.3, TASK-34.2 (PDR-001 C2; conditions
+  C10, R3, R5), invariant I1.
+- FR-44: TASK-34.2 conditions C10 and R2, TASK-34.3.
+- FR-45: TASK-34.2 (PDR-001 C3), condition R6, TASK-34.3.
+- FR-40, FR-46, FR-48, FR-49, FR-50, FR-51: TASK-34.4
+  (ADR-010, ADR-012), invariants I2 and I3.
+- FR-47: TASK-34.4 (ADR-013), TASK-34.2 (PDR-001 Q4),
+  invariant I4.
+- FR-52: TASK-34.4 (ADR-014), TASK-34.2 (PDR-001 Q3),
+  invariant I5 as amended by ADR-014.
+- NFR-27: TASK-34.4 (ADR-011), invariants I6 and I8.
+- NFR-28: TASK-34.4 (ADR-010), invariant I6.
+- NFR-29: invariant I7, TASK-34.4 (ADR-010, ADR-011).
+
 ## 10. Open points
 
 - Exact REST polling path and JSON field names to be finalised in M1.
 - Queue names subject to Artemis naming constraints (M1).
 - `scratch` + `jlink` feasibility validated by M0 spike (owner `warden`).
-- Multi-user preconditions (per-client reply queues, TTLs) deferred.
+- Multi-user operation is decided for M4 (FR-22, FR-40 to
+  FR-52); the following M4 questions remain open:
+  - How the cleanup job, which has no `sub`, determines the
+    owners for per-user retention, and the per-user semantics
+    of FR-19 and FR-35 (dry-run and confirmation) — stories
+    34.5 and 34.6 (PDR-001, C4, partially open).
+  - How a token is physically carried on the SOAP and JMS
+    hops, and the concrete audience and scope per workload —
+    story 34.5 (ADR-012).
+  - Whether the session cookie carries tokens or references a
+    server-side session, which store it uses, and numeric
+    token and session lifetimes — story 34.5 (ADR-013).
+  - How the browser obtains and refreshes its OTLP token —
+    story 34.5 (ADR-014 decision on the endpoint stands).
+  - How concurrent requests of several users are isolated
+    technically — stories 34.5 and 34.6 (PDR-001, Q2).
 
 ## 11. References
 
 - [docs/index.md](index.md) — documentation index
 - [docs/concept.md](concept.md) — approved concept
 - [docs/architecture.md](architecture.md) — architecture
+- [concept-authentication.md](concept-authentication.md) —
+  M4 rough concept, invariants I1 to I8
+- [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)
+  — multi-user roles and per-user history decisions
+- [ADR-010](adr/ADR-010-rauthy-as-identity-provider.md) to
+  [ADR-014](adr/ADR-014-authenticated-otlp-endpoint.md) —
+  IdP, TLS, token propagation, session, OTLP endpoint
 
 ## 12. Change history
 
 | Date | Version | Change | Author |
 |------|---------|--------|--------|
 | 2026-12-11 | 0.1.0 | Initial specification | Documenter |
+| 2026-12-12 | M4 delta (TASK-34.3) | Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29) | Governance |
