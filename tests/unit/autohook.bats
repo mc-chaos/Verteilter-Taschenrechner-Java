@@ -1,27 +1,27 @@
 #!/usr/bin/env bats
-# Tests für den Hook-Dispatcher .githooks/autohook.sh.
+# Tests for the hook dispatcher .githooks/autohook.sh.
 #
-# Der Dispatcher wird wie von Git aufgerufen: über einen Symlink
-# .git/hooks/<typ> -> ../../.githooks/autohook.sh in einem temporären
-# Git-Repository. Die Kopie von autohook.sh bleibt inhaltlich unverändert
-# (cat-Redirect); nur das Execute-Bit wird gesetzt. Als Hook-Typ dient
-# `pre-push`, damit auch der stdin-Pfad (Temp-Datei unter <repo>/.tmp/)
-# durchlaufen wird. Es werden ausschließlich Stub-Hooks ausgeführt.
+# The dispatcher is invoked as Git would invoke it: via a symlink
+# .git/hooks/<type> -> ../../.githooks/autohook.sh in a temporary
+# Git repository. The copy of autohook.sh stays unchanged in content
+# (cat redirect); only the execute bit is set. `pre-push` serves as the
+# hook type so that the stdin path (temp file under <repo>/.tmp/) is
+# exercised as well. Only stub hooks are executed.
 #
-# Alle Temporärpfade liegen unter <worktree>/tmp/ (gitignored); TMPDIR
-# zeigt dorthin, nicht auf den Systemstandard. Aufräumen erfolgt in
-# teardown per `find -depth -delete` (rm ist für diese Lane gesperrt).
+# All temporary paths live under <worktree>/tmp/ (gitignored); TMPDIR
+# points there, not at the system default. Cleanup happens in
+# teardown via `find -depth -delete` (rm is locked for this lane).
 
 setup() {
 	WT_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd -P)"
 	AUTOHOOK_SRC="$WT_ROOT/.githooks/autohook.sh"
 	if [ ! -f "$AUTOHOOK_SRC" ]; then
-		fail "autohook.sh nicht gefunden: $AUTOHOOK_SRC"
+		fail "autohook.sh not found: $AUTOHOOK_SRC"
 	fi
 
 	SCRATCH="$WT_ROOT/tmp/autohook-bats.$BATS_TEST_NUMBER"
-	# Reste eines abgebrochenen früheren Laufs entfernen, damit Marker
-	# nicht aus einem alten Lauf stammen können.
+	# Remove leftovers from an aborted earlier run so that markers
+	# cannot originate from an old run.
 	if [ -d "$SCRATCH" ]; then
 		find "$SCRATCH" -depth -delete
 	fi
@@ -29,10 +29,10 @@ setup() {
 	mkdir -p "$SCRATCH/tmpdir"
 	export TMPDIR="$SCRATCH/tmpdir"
 
-	# --template= unterdrückt globale Hook-Templates: keine echten Hooks
-	# im Test-Repository.
+	# --template= suppresses global hook templates: no real hooks
+	# in the test repository.
 	git init -q --template= "$TEST_REPO"
-	# Leeres Template: git legt dann auch .git/hooks nicht selbst an.
+	# Empty template: git then does not create .git/hooks itself either.
 	mkdir -p "$TEST_REPO/.git/hooks"
 	mkdir -p "$TEST_REPO/.githooks/hooks/pre-push"
 	cat "$AUTOHOOK_SRC" >"$TEST_REPO/.githooks/autohook.sh"
@@ -46,9 +46,9 @@ teardown() {
 	fi
 }
 
-# Stub-Hook erzeugen: schreibt einen Marker und endet mit dem gewünschten
-# Exit-Code. Der Marker beweist, dass der Dispatcher den Hook wirklich
-# ausgeführt hat (sonst wäre Exit 0 bei fehlenden Hooks ein leerer Sieg).
+# Create a stub hook: writes a marker and exits with the desired
+# exit code. The marker proves that the dispatcher really executed
+# the hook (otherwise exit 0 with missing hooks would be an empty victory).
 make_stub() {
 	local name="$1" code="$2"
 	printf '#!/usr/bin/env bash\nprintf ran > "%s"\nexit %s\n' \
@@ -57,7 +57,7 @@ make_stub() {
 	chmod +x "$TEST_REPO/.githooks/hooks/pre-push/$name"
 }
 
-@test "Dispatcher endet mit Exit 0, wenn alle Stub-Hooks mit 0 enden" {
+@test "dispatcher exits 0 when all stub hooks exit 0" {
 	make_stub 010-ok 0
 	make_stub 020-ok 0
 
@@ -65,21 +65,21 @@ make_stub() {
 	run ./.git/hooks/pre-push </dev/null
 
 	[ "$status" -eq 0 ]
-	# Beide Hooks müssen gelaufen sein, nicht nur "Dispatcher irgendwie 0".
+	# Both hooks must have run, not just "dispatcher exited 0 somehow".
 	[ -f "$TEST_REPO/marker-010-ok" ]
 	[ -f "$TEST_REPO/marker-020-ok" ]
 }
 
-@test "Dispatcher endet ungleich 0, wenn ein Stub-Hook mit 7 endet" {
-	# Der Plan verlangt keine bestimmte Zahl, nur != 0. Tatsächlich
-	# beobachteter Wert: 7 (der Dispatcher reicht den Hook-Exit-Code durch).
+@test "dispatcher exits non-zero when a stub hook exits 7" {
+	# The plan requires no particular number, only != 0. Actually
+	# observed value: 7 (the dispatcher passes the hook exit code through).
 	make_stub 010-fail 7
 
 	cd "$TEST_REPO"
 	run ./.git/hooks/pre-push </dev/null
 
 	[ "$status" -ne 0 ]
-	# Der Fehler muss vom Hook stammen, nicht von einem Dispatcher-Abbruch
-	# vor der Hook-Ausführung.
+	# The failure must originate from the hook, not from a dispatcher abort
+	# before hook execution.
 	[ -f "$TEST_REPO/marker-010-fail" ]
 }

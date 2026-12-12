@@ -1,4 +1,5 @@
-# Testautomatisierung (ATDD)
+# Test automation (ATDD)
 
-Das frühere Robot-Framework-Beispiel unter `examples/atdd-pricing/` wurde entfernt.
-Diese Dokumentation bleibt als Platzhalter für projektspezifische ATDD-Setups.
+The former Robot Framework example under `examples/atdd-pricing/` was
+removed. This documentation remains as a placeholder for project-specific
+ATDD setups.

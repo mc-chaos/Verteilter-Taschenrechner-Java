@@ -1,49 +1,51 @@
-# Dokumentation — Index
+# Documentation — Index
 
 [README](../README.md) → **docs/index.md** → [PROJECT.md](PROJECT.md)
 
-Zentraler Einstiegspunkt für die Projektdokumentation. Von hier aus sind alle
-vorhandenen Dokumente unter `docs/` erreichbar. Das README verlinkt auf diesen
-Index und auf `docs/PROJECT.md`.
+Central entry point for the project documentation. From here all
+existing documents under `docs/` are reachable. The README links to this
+index and to `docs/PROJECT.md`.
 
-## Dokumente
+## Documents
 
-| Dokument | Pfad | Beschreibung |
-|----------|------|--------------|
-| README | [../README.md](../README.md) | Einstieg, Setup und Nutzung |
-| Grundprinzipien | [principles.md](principles.md) | Verbindliche Arbeitsprinzipien |
-| Projektstart | [project-start.md](project-start.md) | Walking Skeleton, Spikes, Gates, Metriken |
-| Projektdokumentation | [PROJECT.md](PROJECT.md) | Projektübersicht (Zielbild, Scope, Architektur) |
-| Architektur | [architecture.md](architecture.md) | Architektur-Grundgerüst (C4, Schnittstellen) |
-| Spezifikation | [SPECS.md](SPECS.md) | Anforderungs- und Spezifikations-Grundgerüst |
-| Architekturentscheidungen | [adr/README.md](adr/README.md) | ADR-Verzeichnis, Vorlage und Prozess |
-| Produktentscheidungen | [pdr/README.md](pdr/README.md) | PDR-Verzeichnis, Vorlage und Prozess |
-| Empfohlene Skills | [suggested_skills.md](suggested_skills.md) | Empfohlene Agent-Skills und Installation |
-| Workflow | [workflow.md](workflow.md) | Branches, Commits, Workflow-Befehle |
-| Qualität | [quality.md](quality.md) | Hooks und sprachneutrale Qualitätsprüfungen |
-| Sicherheit | [security.md](security.md) | Sicherheitsregeln |
-| Task-Management | [task-management.md](task-management.md) | Backlog und Aufgaben |
-| Tests | [testing.md](testing.md) | Teststrategie und Testnachweise |
-| Observability | [observability.md](observability.md) | Logs, Metriken und Traces |
-| Language Server | [lsp.md](lsp.md) | OpenCode-Konfiguration und Language Server |
-| Werkzeuge und Bezugsquellen | [tools.md](tools.md) | Bezugsquellen und projektlokale Beschaffung der Werkzeuge |
-| Testautomatisierung (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot-Framework-ATDD (Beispiel entfernt) |
-| Projektrichtlinien | [../AGENTS.md](../AGENTS.md) | Agenten-Regeln und Workflow |
-| Judge-Skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Prüfung im Judge-Gate |
+| Document | Path | Description |
+|----------|------|-------------|
+| README | [../README.md](../README.md) | Entry point, setup and usage |
+| Basic principles | [principles.md](principles.md) | Binding working principles |
+| Project start | [project-start.md](project-start.md) | Walking skeleton, spikes, gates, metrics |
+| Project documentation | [PROJECT.md](PROJECT.md) | Project overview (target picture, scope, architecture) |
+| Architecture | [architecture.md](architecture.md) | Architecture foundation (C4, interfaces) |
+| Specification | [SPECS.md](SPECS.md) | Requirements and specification foundation |
+| Architecture decisions | [adr/README.md](adr/README.md) | ADR directory, template and process |
+| Product decisions | [pdr/README.md](pdr/README.md) | PDR directory, template and process |
+| Recommended skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
+| Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
+| Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
+| Security | [security.md](security.md) | Security rules |
+| Task management | [task-management.md](task-management.md) | Backlog and tasks |
+| Tests | [testing.md](testing.md) | Test strategy and test evidence |
+| Observability | [observability.md](observability.md) | Logs, metrics and traces |
+| Language Server | [lsp.md](lsp.md) | OpenCode configuration and language server |
+| Tools and sources | [tools.md](tools.md) | Sources and project-local procurement of tools |
+| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework ATDD (example removed) |
+| Project guidelines | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
+| Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Examination in the Judge gate |
 
-## Vorlagen
+## Templates
 
-- [feature.md](templates/feature.md) — Feature-Prompt-Template
-- [bug.md](templates/bug.md) — Bug-Prompt-Template
-- [refactor.md](templates/refactor.md) — Refactoring-Prompt-Template
-- [review.md](templates/review.md) — Review-Prompt-Template
-- [adr.md](templates/adr.md) — ADR-Prompt-Template
-- [spec-delta.md](templates/spec-delta.md) — Spezifikationsänderung
-- [spec.md](templates/spec.md) — Vorlage für eine neue Spezifikation
+> Note: `{{...}}` placeholders in the template files below are intentional
+> fill-in fields, not open TODOs.
+- [feature.md](templates/feature.md) — Feature prompt template
+- [bug.md](templates/bug.md) — Bug prompt template
+- [refactor.md](templates/refactor.md) — Refactoring prompt template
+- [review.md](templates/review.md) — Review prompt template
+- [adr.md](templates/adr.md) — ADR prompt template
+- [spec-delta.md](templates/spec-delta.md) — Specification change
+- [spec.md](templates/spec.md) — Template for a new specification
 
-## Anker-Kette
+## Anchor chain
 
-Die Dokumente verweisen in einer festen Reihenfolge aufeinander:
+The documents refer to each other in a fixed order:
 
 ```text
 README.md  ->  docs/index.md  ->  docs/PROJECT.md
@@ -72,19 +74,19 @@ README.md  ->  docs/index.md  ->  docs/tools.md
 README.md  ->  docs/index.md  ->  docs/robotframework-atdd.md
 ```
 
-- [README.md](../README.md) verlinkt auf diesen Index.
-- Dieser Index verlinkt auf alle vorhandenen Dokumente unter `docs/`.
-- Die Detail-Docs (`workflow`, `quality`, `security`, `task-management`,
-  `project-start`) verlinken zurück zu `AGENTS.md` und diesem Index.
+- [README.md](../README.md) links to this index.
+- This index links to all existing documents under `docs/`.
+- The detail docs (`workflow`, `quality`, `security`, `task-management`,
+  `project-start`) link back to `AGENTS.md` and this index.
 
-## Geplante Dokumente
+## Planned documents
 
-- Das Verzeichnis `backlog/` ist nach dem Klonen noch nicht vorhanden. Ein
-  Projekt muss `backlog init` ausführen; Aufgaben liegen danach in
-  `backlog/tasks/` (siehe [Task-Management](task-management.md)).
+- The `backlog/` directory is not yet present after cloning. A project must
+  run `backlog init`; tasks are then located in `backlog/tasks/` (see
+  [Task management](task-management.md)).
 
-## Hinweise
+## Notes
 
-- Ein Thema pro Datei (kurze, fokussierte Markdown-Dateien).
-- Neue Dokumente werden hier im Index eingetragen und in die Anker-Kette
-  aufgenommen.
+- One topic per file (short, focused Markdown files).
+- New documents are registered here in the index and added to the anchor
+  chain.

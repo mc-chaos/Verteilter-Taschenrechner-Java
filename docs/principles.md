@@ -1,115 +1,116 @@
-# Grundprinzipien
+# Basic principles
 
 [README](../README.md) → [docs/index.md](index.md) → **principles.md**
 
-Verbindliche Arbeitsprinzipien für alle Agenten und Mitwirkenden.
-Rückverweis: [AGENTS.md](../AGENTS.md)
+Binding working principles for all agents and contributors.
+Back-reference: [AGENTS.md](../AGENTS.md)
 
-## 1. Ein Kanal zum Menschen
+## 1. One channel to the human
 
-Nur der Haupt-Agent spricht mit dem Menschen. Subagenten stellen keine Fragen
-an den Menschen, auch nicht indirekt über Dateien.
+Only the lead agent speaks with the human. Subagents ask no questions of
+the human, not even indirectly via files.
 
-**Konsequenz:** Subagenten melden `Blocked` mit präziser Fehlmeldung. Der
-Haupt-Agent verdichtet offene Punkte zu einer Entscheidungsfrage.
+**Consequence:** Subagents report `Blocked` with a precise error message. The
+lead agent consolidates open points into a decision question.
 
-## 2. Wissen lebt in Dateien
+## 2. Knowledge lives in files
 
-Jede Information, die eine späte Session braucht, steht in einer Datei im
-Projektverzeichnis. Chat-Verlauf ist flüchtig und zählt nicht als Übergabe.
+Any information a later session needs resides in a file in the project
+directory. Chat history is ephemeral and does not count as a handover.
 
-**Konsequenz:** Entscheidungen in ADRs, Aufgaben in `backlog/`, Stand im
-`CHANGELOG.md`, Regeln in `AGENTS.md` und `docs/`. Keine Übergabe nur im Chat.
+**Consequence:** Decisions in ADRs, tasks in `backlog/`, status in
+`CHANGELOG.md`, rules in `AGENTS.md` and `docs/`. No handover only in chat.
 
-## 3. Kleinste prüfbare Einheit
+## 3. Smallest verifiable unit
 
-Jede Aufgabe wird so weit zerlegt, bis ein einzelner Agent sie in einer Session
-abschließen kann — mit eindeutig prüfbarem Ergebnis.
+Every task is broken down until a single agent can complete it in one
+session — with a clearly verifiable result.
 
-**Konsequenz:** Ein Task, ein Ziel, mindestens ein Akzeptanzkriterium, ein
-Nachweis.
+**Consequence:** One task, one goal, at least one acceptance criterion, one
+piece of evidence.
 
-## 4. Nachvollziehbarkeit vor Tempo
+## 4. Traceability before speed
 
-Jede Entscheidung hat einen Datensatz, jede Änderung einen Task, jeder Task
-einen Nachweis.
+Every decision has a record, every change a task, every task evidence.
 
-**Konsequenz:** Task-ID im Branch/PR, ADR bei Grundsatzentscheidungen,
-Commit-Historie und Checks als Beleg. Task und Dokumentation verweisen in beide
-Richtungen: Der Task nennt Dokumentation über `--doc` und Quellen über `--ref`;
-ADRs, PDRs und `docs/SPECS.md` nennen die auslösende Task-ID. Für
-`CHANGELOG.md` als Release-Dokumentation gilt diese Rückverlinkung nicht.
+**Consequence:** Task ID in branch/PR, ADR for fundamental decisions,
+commit history and checks as proof. Task and documentation refer to each
+other in both directions: the task names documentation via `--doc` and
+sources via `--ref`; ADRs, PDRs and `docs/SPECS.md` name the triggering
+task ID. This back-reference does not apply to `CHANGELOG.md` as release
+documentation.
 
-## 5. Trennung von Herstellen und Prüfen
+## 5. Separation of making and checking
 
-Wer etwas baut, prüft es nicht allein. Wer prüft, hat es nicht gebaut.
+Whoever builds something does not check it alone. Whoever checks did not
+build it.
 
-**Konsequenz:** Review durch eine andere Person oder einen separaten Agenten.
-Der Autor merged nicht allein auf Basis eigener Prüfung. Der Orchestrator darf
-eigene Änderungen nicht selbst freigeben; für sie müssen Judge und Review
-zwingend delegiert werden.
+**Consequence:** Review by another person or a separate agent. The author
+does not merge on the basis of their own check alone. The orchestrator may
+not approve its own changes; for them Judge and Review must be delegated
+obligatorily.
 
-## 6. Spec vor Code
+## 6. Spec before code
 
-Erst Spezifikation, dann Vertrag, dann Test, dann Implementierung.
+First specification, then contract, then test, then implementation.
 
-**Konsequenz:** Anforderungen in `docs/SPECS.md`, Schnittstellen in
-`docs/architecture.md`, Test vor Implementierung (TDD).
+**Consequence:** Requirements in `docs/SPECS.md`, interfaces in
+`docs/architecture.md`, test before implementation (TDD).
 
-## 7. Ein Zweig, eine Rolle
+## 7. One branch, one role
 
-Schreibrechte sind räumlich begrenzt. Ein Zweig gehört genau einer Rolle.
+Write rights are spatially limited. A branch belongs to exactly one role.
 
-**Konsequenz:** Schreibbereiche in `docs/workflow.md` (Abschnitt 7); niemand
-ändert Dateien außerhalb seines Bereichs. Konflikte werden als Task übergeben,
-nicht still mitgeändert.
+**Consequence:** Write areas in `docs/workflow.md` (section 7); no one
+changes files outside their area. Conflicts are handed over as a task, not
+silently co-edited.
 
-## 8. Keine Annahmen über das Ziel
+## 8. No assumptions about the target
 
-Fehlt eine Information, wird sie erfragt — nicht erfunden.
+If information is missing, it is asked for — not invented.
 
-**Konsequenz:** Bei Unklarheit stoppen und fragen. Keine stillen Annahmen in
-Code, Doku oder Task-Beschreibung.
-Zum Projektstart gilt die
-[Klärungspflicht](project-start.md#klärung-vor-dem-startschuss): Jede offene
-Frage wird vor der ersten Architekturentscheidung gestellt.
+**Consequence:** When unclear, stop and ask. No silent assumptions in code,
+documentation or task description. At project start the
+[clarification obligation](project-start.md#clarification-before-the-start-signal)
+applies: every open question is asked before the first architecture
+decision.
 
-## 9. Bewusste Kompromisse und Messwerte
+## 9. Conscious compromises and metrics
 
-Ein bewusster Kompromiss wird im Code mit einem Kommentar dieser Form markiert:
+A conscious compromise is marked in the code with a comment of this form:
 
 ```text
-shortcut: {{grenze}}, {{wann-hochstufen}}
+shortcut: {{limit}}, {{when-to-escalate}}
 ```
 
-Ein solcher Kommentar dokumentiert eine Entscheidung und ist für sich genommen
-kein Mangel. Ebenso werden keine Ersparnis- oder Verbesserungszahlen behauptet,
-wenn dafür keine gemessene Baseline vorliegt.
+Such a comment documents a decision and is not in itself a defect. Likewise,
+no savings or improvement figures are claimed when no measured baseline
+exists.
 
-## Anti-Ziele
+## Anti-goals
 
-Das Vorhaben ist gescheitert, auch wenn der Code läuft, wenn:
+The undertaking has failed, even if the code runs, when:
 
-- der Mensch mehrfach dieselbe Auskunft geben muss, weil sie nicht dokumentiert
-  wurde,
-- Tasks ohne Abnahmekriterien existieren,
-- Tests nachträglich an die Implementierung angepasst wurden,
-- Entscheidungen nur im Chat existieren,
-- ein Agent außerhalb seiner Hoheit geschrieben hat,
-- das Ergebnis ohne den Menschen nicht startbar ist,
-- niemand belegen kann, warum eine Technologie gewählt wurde.
+- the human has to give the same information several times because it was
+  not documented,
+- tasks without acceptance criteria exist,
+- tests were adapted to the implementation afterwards,
+- decisions exist only in chat,
+- an agent has written outside its authority,
+- the result cannot be started without the human,
+- no one can prove why a technology was chosen.
 
-## Gate-Manipulation
+## Gate manipulation
 
-Unzulässig und ein roter Vorfall:
+Impermissible and a red incident:
 
-- Tests lockern, überspringen oder mit geänderten Schwellenwerten ausführen,
-- Coverage-Ausnahmen ohne dokumentierte Entscheidung hinzufügen,
-- Nachweise aus einem anderen Lauf oder Stand verwenden,
-- Hooks mit `--no-verify` umgehen (Ausnahme nur auf ausdrückliche Anweisung des
-  Menschen, dokumentiert),
-- ein Prüfvotum behaupten, ohne es als Datei abzulegen,
-- den eigenen Task-Status selbst setzen,
-- Skills oder Werkzeuge ohne Eintrag installieren.
+- loosening, skipping or running tests with changed thresholds,
+- adding coverage exceptions without a documented decision,
+- using evidence from another run or state,
+- bypassing hooks with `--no-verify` (exception only on explicit
+  instruction by the human, documented),
+- claiming a review vote without filing it as a file,
+- setting one's own task status,
+- installing skills or tools without an entry.
 
-**Konsequenz:** roter Vorfall. Arbeit stoppt, Eskalation an den Menschen.
+**Consequence:** red incident. Work stops, escalation to the human.

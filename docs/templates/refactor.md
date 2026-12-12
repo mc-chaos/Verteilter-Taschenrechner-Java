@@ -1,39 +1,39 @@
-# Refactoring: {{titel}}
+# Refactoring: {{title}}
 
-Vor einer Umsetzung erstelle einen Plan im Feld `--plan` des Backlog-Tasks oder
-ergänze ihn direkt im Task. Er umfasst betroffene Dateien, Vorgehen, Risiken und
-Randfälle. Der Plan gehört nicht nach `docs/SPECS.md`. Nur der Haupt-Agent klärt
-offene Fragen mit dem Menschen; Subagenten fragen nicht.
+Before implementation create a plan in the `--plan` field of the backlog task
+or add it directly in the task. It covers affected files, approach, risks and
+edge cases. The plan does not belong in `docs/SPECS.md`. Only the lead agent
+clarifies open questions with the human; subagents do not ask.
 
-> Die eigentlichen Tasks werden im Task-Management-Tool **backlog.md** abgelegt
-> (CLI `backlog`). Siehe [Task-Management](../task-management.md).
+> The actual tasks are stored in the task management tool **backlog.md**
+> (CLI `backlog`). See [Task management](../task-management.md).
 
-## Ausgangslage
+## Initial situation
 
-{{aktueller-zustand}}
+{{current-state}}
 
-## Ziel
+## Goal
 
-{{angestrebte-verbesserung}}
+{{intended-improvement}}
 
 ## Scope
 
-- {{umfang}}
+- {{scope}}
 
-## Nicht im Scope
+## Not in scope
 
-- {{nicht-im-umfang}}
+- {{not-in-scope}}
 
-## Risiken
+## Risks
 
-- {{risiken}}
+- {{risks}}
 
-## Akzeptanzkriterien
+## Acceptance criteria
 
-- [ ] Verhalten nach außen unverändert
-- [ ] Alle Tests grün
+- [ ] Behavior externally unchanged
+- [ ] All tests green
 
-## Referenzen
+## References
 
 - `docs/SPECS.md`
 - `docs/architecture.md`

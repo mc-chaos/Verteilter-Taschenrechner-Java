@@ -1,267 +1,263 @@
-# Task-Management
+# Task management
 
 [README](../README.md) → [docs/index.md](index.md) → **task-management.md**
 
-Aufgabenverwaltung mit backlog.md. Das Backlog ist nach dem Klonen noch nicht
-initialisiert; dafür muss das Projekt `backlog init` ausführen.
-Rückverweis: [AGENTS.md](../AGENTS.md)
+Task management with backlog.md. The backlog is not yet initialized after
+cloning; for that the project must run `backlog init`.
+Back-reference: [AGENTS.md](../AGENTS.md)
 
 ## 1. Tool
 
-- Task-Management über **backlog.md** (CLI `backlog`).
-- Passender Agent-Skill: **`project-manager-backlog`**.
-- Tasks liegen unter `backlog/tasks/`.
+- Task management via **backlog.md** (CLI `backlog`).
+- Matching agent skill: **`project-manager-backlog`**.
+- Tasks live under `backlog/tasks/`.
 
-## 2. Befehle
+## 2. Commands
 
 ```bash
-# Backlog initialisieren (einmalig)
-# --agent-instructions none verhindert, dass backlog eine eigene AGENTS.md
-# schreibt und die Projektregeln überschreibt.
+# Initialize backlog (once)
+# --agent-instructions none prevents backlog from writing its own AGENTS.md
+# and overwriting the project rules.
 backlog init "{{projekt-name}}" --agent-instructions none
 
-# Aufgaben auflisten
+# List tasks
 backlog task list --plain
 
-# Neue Aufgabe anlegen: je Kriterium ein --ac, keine Kommas im Text.
-# Die Ebene steht im Titel, nicht im Typ; siehe Abschnitt 4.
-backlog task create "[epic] {{epic-titel}}" \
+# Create a new task: one --ac per criterion, no commas in the text.
+# The level stands in the title, not in the type; see section 4.
+backlog task create "[epic] {{epic-title}}" \
   --type task \
-  --ref docs/SPECS.md#4-funktionale-anforderungen \
-  --ac "{{epic-abnahmekriterium}}"
+  --ref docs/SPECS.md#4-functional-requirements \
+  --ac "{{epic-acceptance-criterion}}"
 
-backlog task create "[story] {{story-titel}}" \
+backlog task create "[story] {{story-title}}" \
   --type task \
   --parent {{epic-task-id}} \
-  --ref docs/SPECS.md#4-funktionale-anforderungen \
-  --ac "{{story-abnahmekriterium}}"
+  --ref docs/SPECS.md#4-functional-requirements \
+  --ac "{{story-acceptance-criterion}}"
 
-backlog task create "{{task-titel}}" \
+backlog task create "{{task-title}}" \
   --type feature \
   --parent {{parent-task-id}} \
   --dep {{dependency-task-id}} \
-  --ref docs/SPECS.md#4-funktionale-anforderungen \
+  --ref docs/SPECS.md#4-functional-requirements \
   --doc docs/architecture.md \
-  --ac "{{abnahmekriterium-1}}" \
-  --ac "{{abnahmekriterium-2}}"
+  --ac "{{acceptance-criterion-1}}" \
+  --ac "{{acceptance-criterion-2}}"
 
-# Architektur- oder Produktentscheidung anlegen
-backlog task create "[decision] {{entscheidungs-titel}}" \
+# Create an architecture or product decision
+backlog task create "[decision] {{decision-title}}" \
   --type task \
-  --doc docs/adr/ADR-NNN-{{kurztitel}}.md \
-  --ref docs/SPECS.md#4-funktionale-anforderungen \
-  --ac "{{entscheidung-und-record-nachvollziehbar}}"
+  --doc docs/adr/ADR-NNN-{{short-title}}.md \
+  --ref docs/SPECS.md#4-functional-requirements \
+  --ac "{{decision-and-record-traceable}}"
 
-# Felder nachreichen, wenn sie erst spaeter bekannt sind
+# Add fields later when they are only known later
 backlog task edit {{task-id}} \
-  --modified-file {{dateipfad-1}} \
-  --modified-file {{dateipfad-2}} \
-  --plan "1. Vertrag festlegen 2. Umsetzung erstellen"
+  --modified-file {{file-path-1}} \
+  --modified-file {{file-path-2}} \
+  --plan "1. Define contract 2. Create implementation"
 ```
 
-**Keine Kommas in `--ac`-Werten.** Die CLI zerlegt Kommas in separate Kriterien;
-aus neun werden sonst einundzwanzig Fragmente. Aufzählungen mit „und“, „—“ oder
-„:“ formulieren.
+**No commas in `--ac` values.** The CLI splits commas into separate
+criteria; nine become twenty-one fragments. Formulate enumerations with
+"and", "—" or ":".
 
-Der Umsetzungsplan gehört in das Backlog-Feld `--plan` beziehungsweise in den
-Task, nicht in `docs/SPECS.md`. Nur der Orchestrator stimmt offene Fragen mit
-dem Menschen ab; Subagenten fragen nicht (siehe
-[Grundprinzipien](principles.md)).
+The implementation plan belongs in the backlog field `--plan` or in the
+task, not in `docs/SPECS.md`. Only the orchestrator clarifies open questions
+with the human; subagents do not ask (see [Basic principles](principles.md)).
 
-Der Orchestrator **liest** Task-Dateien nicht, um sie zu verstehen. Er fragt
-`backlog task list --plain` ab und routet. Die Task-Datei ist die
-Arbeitsgrundlage der Lane.
+The orchestrator **does not read** task files in order to understand them. It
+queries `backlog task list --plain` and routes. The task file is the working
+basis of the lane.
 
 ## 3. Definition of Ready (leaf)
 
-Ein Task ist startbar, wenn alle Punkte erfüllt sind:
+A task is startable when all points are fulfilled:
 
-1. Ergebnis in einem Satz beschreibbar.
-2. Abnahmekriterien einzeln prüfbar, keine Oder-Bedingungen.
-3. Genau eine ausführende Rolle.
-4. Schreibbedarf vollständig in einem Bereich.
-5. In einer Session abschließbar, ohne Kontextwechsel.
-6. Abhängigkeiten benannt und erledigt oder als Vorbedingung markiert.
-7. Testart und Nachweis benannt.
-8. Keine offene Frage, die nur der Mensch beantworten kann.
+1. Result describable in one sentence.
+2. Acceptance criteria individually verifiable, no OR conditions.
+3. Exactly one executing role.
+4. Write need fully within one area.
+5. Completable in one session without context switch.
+6. Dependencies named and done or marked as precondition.
+7. Test type and evidence named.
+8. No open question that only the human can answer.
 
-Verletzt ein Task einen Punkt, wird er zerlegt. Nach drei erfolglosen
-Zerlegungsversuchen: `Blocked` und Analyse-Task.
+If a task violates a point, it is broken down. After three unsuccessful
+breakdown attempts: `Blocked` and an analysis task.
 
-## 4. Task-Typen und Hierarchie
+## 4. Task types and hierarchy
 
-Dieser Abschnitt ist die **einzige** Deklaration der Task-Typen. `AGENTS.md`
-verweist hierher und wiederholt die Liste nicht.
+This section is the **only** declaration of task types. `AGENTS.md` refers
+here and does not repeat the list.
 
-### Vom CLI akzeptierte Typen
+### Types accepted by the CLI
 
-`backlog task create --type` akzeptiert in der verbreiteten Version 1.49.2
-ausschließlich:
+`backlog task create --type` accepts in the common version 1.49.2
+exclusively:
 
 `bug`, `feature`, `enhancement`, `task`, `chore`, `docs`, `spike`
 
-Ein Aufruf mit `--type epic`, `--type story` oder `--type decision` bricht
-mit `Invalid type` ab.
+A call with `--type epic`, `--type story` or `--type decision` aborts with
+`Invalid type`.
 
-### Fachliche Ebenen
+### Functional levels
 
-Die fachliche Ebene ist davon unabhängig und wird im **Titel** kenntlich
-gemacht:
+The functional level is independent of this and is marked in the **title**:
 
-| Ebene | Titelpräfix | CLI-Typ |
+| Level | Title prefix | CLI type |
 | --- | --- | --- |
 | Epic | `[epic]` | `task` |
 | Story | `[story]` | `task` |
-| Entscheidung | `[decision]` | `task` |
-| Task | ohne Präfix | `feature`, `enhancement`, `task`, `chore`, `docs`, `spike`, `bug` |
-| Subtask | ohne Präfix | wie Task |
+| Decision | `[decision]` | `task` |
+| Task | without prefix | `feature`, `enhancement`, `task`, `chore`, `docs`, `spike`, `bug` |
+| Subtask | without prefix | like Task |
 
-Beispiel: `backlog task create "[decision] Redis Streams statt AMQP"
+Example: `backlog task create "[decision] Redis Streams instead of AMQP"
 --type task --doc docs/adr/ADR-001-....md`.
 
-Der Präfix ist Pflicht, damit `backlog task list --plain` die Ebene zeigt,
-ohne dass eine zweite Typquelle existiert. Die `--parent`-Verknüpfung bleibt
-unverändert und trägt die Hierarchie.
+The prefix is mandatory so that `backlog task list --plain` shows the level
+without a second type source existing. The `--parent` link remains unchanged
+and carries the hierarchy.
 
-### Warum nicht der Typ
+### Why not the type
 
-Ein Typ, den das CLI nicht kennt, ist keine Abstraktion, sondern ein
-Vertrag, den das Werkzeug bricht. Die Ebene im Titel zu führen, hält die
-Hierarchie sichtbar und die Task-Datei trotzdem gültig.
+A type the CLI does not know is not an abstraction but a contract the tool
+breaks. Leading the level in the title keeps the hierarchy visible and the
+task file still valid.
 
-Die Hierarchie wird jeweils mit `--parent` verknüpft:
+The hierarchy is linked with `--parent` in each case:
 
-| Ebene | Bedeutung |
+| Level | Meaning |
 | --- | --- |
-| Epic | Ein Epic bündelt ein größeres Ergebnis in Stories; es ist kein einzelner umsetzbarer Task. |
-| Story | Eine Story beschreibt ein nutzer- oder fachlich sichtbares Ergebnis innerhalb eines Epics; sie ist kein Implementierungs-Task. |
-| Task | Ein Task liefert ein eigenständig prüfbares Ergebnis für eine Story oder direkt für ein Epic; er ist keine Sammelstelle für mehrere unabhängige Ergebnisse. |
-| Subtask | Ein Subtask zerlegt einen Task in einen kleineren Arbeitsschritt; er ist kein eigenständiger Ersatz für das übergeordnete Ergebnis. |
+| Epic | An epic bundles a larger result into stories; it is not a single implementable task. |
+| Story | A story describes a user- or domain-visible result within an epic; it is not an implementation task. |
+| Task | A task delivers an independently verifiable result for a story or directly for an epic; it is not a collection point for several independent results. |
+| Subtask | A subtask breaks a task into a smaller work step; it is not a standalone replacement for the overarching result. |
 
-Verknüpfung: `Epic → Story → Task → Subtask`. Ein Child erhält die ID seines
-direkten Parents über `--parent`. Tasks dürfen auch direkt unter einem Epic
-liegen, wenn keine Story-Ebene erforderlich ist.
+Linkage: `Epic → Story → Task → Subtask`. A child receives the ID of its
+direct parent via `--parent`. Tasks may also lie directly under an epic when
+no story level is required.
 
-### Definition of Ready nach Ebene
+### Definition of Ready by level
 
-- **Epic:** Ziel, Scope und messbares Ergebnis sind beschrieben; die Stories
-  lassen sich daraus ableiten.
-- **Story:** Nutzer- oder Fachnutzen und prüfbare Abnahmekriterien sind
-  beschrieben; Abhängigkeiten und zugehöriges Epic sind benannt.
-- **Task und Subtask:** Es gelten vollständig und unverändert die acht
-  verbindlichen Leaf-Task-Regeln aus Abschnitt 3.
+- **Epic:** Goal, scope and measurable result are described; the stories can
+  be derived from them.
+- **Story:** User or domain benefit and verifiable acceptance criteria are
+  described; dependencies and the associated epic are named.
+- **Task and subtask:** The eight binding leaf-task rules from section 3 apply
+  completely and unchanged.
 
-### Definition of Done nach Ebene
+### Definition of Done by level
 
-- **Epic:** Alle zugeordneten Stories sind abgeschlossen und das Epic-Ergebnis
-  ist anhand seiner Kriterien nachgewiesen.
-- **Story:** Alle zugeordneten Tasks sind abgeschlossen und die Story-Kriterien
-  sind nachgewiesen.
-- **Task und Subtask:** Abnahmekriterien sind erfüllt, Tests und Nachweise
-  liegen vor, Änderungen sind geprüft und der Backlog-Status ist abgeschlossen.
-- **Decision:** Der verknüpfte Record ist `accepted` oder die Entscheidung wurde
-  dort begründet verworfen; der Record nennt die Task-ID zurück.
+- **Epic:** All assigned stories are complete and the epic result is proven
+  against its criteria.
+- **Story:** All assigned tasks are complete and the story criteria are
+  proven.
+- **Task and subtask:** Acceptance criteria fulfilled, tests and evidence
+  present, changes reviewed and backlog status complete.
+- **Decision:** The linked record is `accepted` or the decision was
+  justifiedly rejected there; the record names the task ID back.
 
-Ein `decision`-Task betrifft eine Architektur- oder Produktentscheidung.
-Pflichtfeld `--doc` verweist auf
-`docs/adr/ADR-NNN-{{kurztitel}}.md` oder
-`docs/pdr/PDR-NNN-{{kurztitel}}.md`; die Record-Datei nennt die auslösende
-Task-ID. Siehe [ADR-Prozess](adr/README.md) und
-[PDR-Prozess](pdr/README.md).
+A `decision` task concerns an architecture or product decision. Mandatory
+field `--doc` points to `docs/adr/ADR-NNN-{{short-title}}.md` or
+`docs/pdr/PDR-NNN-{{short-title}}.md`; the record file names the triggering
+task ID. See [ADR process](adr/README.md) and
+[PDR process](pdr/README.md).
 
-### Verknüpfung zwischen Task und Dokumentation
+### Link between task and documentation
 
-Der Task verweist mit `--doc` auf die zugehörige Dokumentation und mit `--ref`
-auf Spezifikationen und weitere Quellen. Ein ADR, PDR oder
-[docs/SPECS.md](SPECS.md) nennt die ID des Tasks, der den Eintrag ausgelöst hat.
-Für `CHANGELOG.md` gilt diese Rückverlinkung nicht, da es Release-Dokumentation
-ist. Vorlagen: [Spezifikation](templates/spec.md),
-und [Spec-Delta](templates/spec-delta.md).
+The task refers with `--doc` to the associated documentation and with `--ref`
+to specifications and further sources. An ADR, PDR or
+[docs/SPECS.md](SPECS.md) names the ID of the task that triggered the entry.
+This back-reference does not apply to `CHANGELOG.md`, since it is release
+documentation. Templates: [Specification](templates/spec.md),
+and [Spec delta](templates/spec-delta.md).
 
-## 5. Pflichtfelder und Soll-Felder
+## 5. Mandatory and desired fields
 
-Pflicht (die CLI erzwingt nur den Titel, fachlich gilt mehr):
+Mandatory (the CLI enforces only the title, functionally more applies):
 
-- Titel als Ergebnisformulierung
-- `-d` Beschreibung: Ergebnis und Kontext, mit Verweis auf die Spezifikation
-- `--ac` je Abnahmekriterium, einzeln prüfbar
-- Schreibbereich: `--ref` für Spec/Quellen und betroffene Pfade
-- ausführende Rolle (`--assignee`)
-- Testart und Nachweis
+- Title as result formulation
+- `-d` description: result and context, with reference to the specification
+- `--ac` per acceptance criterion, individually verifiable
+- Write area: `--ref` for spec/sources and affected paths
+- Executing role (`--assignee`)
+- Test type and evidence
 
-Nach Möglichkeit füllen (soll, nicht muss):
+Fill when possible (should, not must):
 
-| Feld | Flag | Wann |
+| Field | Flag | When |
 | --- | --- | --- |
-| Typ | `--type` | immer; erlaubte Typen in Abschnitt 4 |
-| Parent | `--parent <ID>` | bei Stories, Tasks und Subtasks; nur bei `create` |
-| Abhängigkeiten | `--depends-on` / `--dep` | wenn Vorbedingungs-Tasks existieren |
-| Referenzen | `--ref` | Spezifikation, Quellen, betroffene Dateien |
-| Dokumentation | `--doc` | zugehörige Doku; Pflicht für `decision` |
-| Geänderte Dateien | `--modified-file` | nach der Arbeit, project-root-relativ |
-| Plan | `--plan` | bei Arbeitsbeginn; bei `create` nur in aktivem Status erlaubt |
-| Milestone | `--milestone` | ab Projektstart; Regeln in Abschnitt 6 |
-| Labels | `--labels` (create), `--add-label` (edit) | wenn sinnvoll |
-| Priorität | `--priority` | wenn sinnvoll |
-| DoD | `--dod` | projektspezifische Punkte zusätzlich zu den Defaults |
+| Type | `--type` | always; allowed types in section 4 |
+| Parent | `--parent <ID>` | for stories, tasks and subtasks; only on `create` |
+| Dependencies | `--depends-on` / `--dep` | when precondition tasks exist |
+| References | `--ref` | specification, sources, affected files |
+| Documentation | `--doc` | associated docs; mandatory for `decision` |
+| Changed files | `--modified-file` | after the work, project-root-relative |
+| Plan | `--plan` | at work start; on `create` only allowed in active status |
+| Milestone | `--milestone` | from project start; rules in section 6 |
+| Labels | `--labels` (create), `--add-label` (edit) | when sensible |
+| Priority | `--priority` | when sensible |
+| DoD | `--dod` | project-specific points in addition to the defaults |
 
-Regel: Ein Feld nur füllen, wenn die Information existiert. Nicht erfinden.
-Fehlt sie, wird sie als offene Frage im Task vermerkt oder der Task geht auf
+Rule: fill a field only when the information exists. Do not invent it. If
+it is missing, note it as an open question in the task or set the task to
 `Blocked`.
 
 ## 6. Milestones
 
-Die Kennung folgt `M<Zahl>`, bei Bedarf mit Unterstufe `M<Zahl>.<Zahl>`, etwa
-`M1` oder `M1.1`. Zulässige Statuswerte sind `geplant`, `aktiv`,
-`abgeschlossen` und `abgebrochen`.
+The identifier follows `M<number>`, optionally with a sub-level
+`M<number>.<number>`, for example `M1` or `M1.1`. Permitted status values
+are `planned`, `active`, `completed` and `cancelled`.
 
-Ein Milestone wird im Backlog angelegt und in der Milestone-Tabelle von
-[docs/PROJECT.md](PROJECT.md) geführt; die Tabelle pflegt eine andere Lane und
-wird hier nicht dupliziert. Der zugehörige Branch folgt dem Muster in
-[workflow.md](workflow.md#1-branch-namenskonvention).
+A milestone is created in the backlog and led in the milestone table of
+[docs/PROJECT.md](PROJECT.md); that table is maintained by another lane and
+is not duplicated here. The associated branch follows the pattern in
+[workflow.md](workflow.md#1-branch-naming-convention).
 
-Ein Milestone ist `abgeschlossen`, wenn alle zugeordneten Tasks abgeschlossen,
-Gate-Nachweise verlinkt, Milestone-Metriken erfasst und eine Retro durchgeführt
-sind. Abgeschlossene und abgebrochene Milestones bleiben mit ihrem Status in
-der Tabelle erhalten; ihre Tasks wandern ins Backlog-Archiv.
+A milestone is `completed` when all assigned tasks are complete, gate
+evidence linked, milestone metrics captured and a retro conducted. Completed
+and cancelled milestones remain with their status in the table; their tasks
+move into the backlog archive.
 
-## 7. Nachweis
+## 7. Evidence
 
-- Status, Kommentare, Abnahmekriterien und sonstige Backlog-Daten werden tagsüber
-  im Haupt-Checkout und immer über die `backlog`-CLI geändert — auch von Lanes,
-  die in einem Worktree arbeiten. Dafür ist kein eigener Worktree nötig.
-- Am Ende des Arbeitstages, spätestens vor einer Übergabe, legt
-  `fast-generic` im Haupt-Checkout den täglichen Branch
-  `backlog/<JJJJ-MM-TT>` an, committet den Backlog-Stand mit dem Trailer
-  `Role: backlog` und mergt ihn mit `git merge --no-ff` nach `main`.
-- Der Commit darf ausschließlich Pfade unter `backlog/` enthalten; jeder andere
-  Pfad im selben Commit fällt unter die Goldene Regel. Bis zum Merge sind die
-  Änderungen nur im Haupt-Checkout sichtbar.
-- Jede Änderung hat einen Nachweis: Kommando plus Ausgabe, Datei oder
-  Prüfergebnis.
-- „Läuft“ ist keine Aussage.
-- Übergabe an die nächste Rolle als Datei, nicht über Erinnerung.
-- Vorschlag: `.handoff/{{task-id}}.md` mit Ziel, Änderungen, Kommandos,
-  Ergebnissen und Risiken. Höchstens 15 Zeilen, Details in verlinkten Dateien.
-- Voten der Prüfrolle als **Kommentar im Task**:
+- Status, comments, acceptance criteria and other backlog data are changed
+  during the day in the main checkout and always through the `backlog` CLI —
+  even by lanes working in a worktree. No own worktree is needed for this.
+- At the end of the working day, at the latest before a handover,
+  `fast-generic` creates the daily branch `backlog/<YYYY-MM-DD>` in the
+  main checkout, commits the backlog state with the trailer `Role: backlog`
+  and merges it with `git merge --no-ff` into `main`.
+- The commit may contain only paths under `backlog/`; any other path in the
+  same commit falls under the golden rule. Until the merge the changes are
+  visible only in the main checkout.
+- Every change has evidence: command plus output, file or test result.
+- "Runs" is not a statement.
+- Handover to the next role as a file, not via memory.
+- Suggestion: `.handoff/{{task-id}}.md` with goal, changes, commands,
+  results and risks. At most 15 lines, details in linked files.
+- Votes of the review role as **comment in the task**:
   `backlog task edit <task-id> --comment "..." --comment-author <agent>`.
-- Abnahmekriterien hakt der Prüfer mit `--check-ac <index>` ab.
-- Der Status wird von der Lane gesetzt, die die Arbeit beendet hat — nicht
-  vom Orchestrator.
-- Lange Nachweise liegen als Datei unter `docs/nachweise/<task-id>.md` und
-  werden aus dem Task verlinkt. Ein Protokoll unter `tmp/` ist kein
-  dauerhafter Verweis; siehe
-  [Testkonzept](testing.md#nachweise-müssen-versioniert-sein).
+- Acceptance criteria are checked off by the reviewer with `--check-ac <index>`.
+- The status is set by the lane that finishes the work — not by the
+  orchestrator.
+- Long evidence lies as a file under `docs/nachweise/<task-id>.md` and is
+  linked from the task. A protocol under `tmp/` is not a permanent
+  reference; see [Test concept](testing.md#evidence-must-be-versioned).
 
-## 8. Regeln
+## 8. Rules
 
-- Aufgaben nach den Regeln des Skills anlegen: atomar, testbar, eine PR pro Task.
-- Backlog-Änderungen laufen über die tägliche Branch-Ausnahme in Abschnitt 7,
-  nicht über einen eigenen Worktree; bei vorhandenem Remote wird `main` per
-  Pull Request aus dem Backlog-Branch aktualisiert. Ohne Remote genügt der
-  lokale Merge.
-- **Pre-Projekt-Ausnahme:** Solange es kein initialisiertes Backlog gibt,
-  entfallen Milestone und Task-ID. Der PR ist dann der Nachweis. Ab
-  Projektstart gilt die Task-Pflicht ohne Ausnahme.
-- Task-Gate-Nachweise:
-  [project-start.md](project-start.md#6-task-abschluss-und-nachweise).
+- Create tasks according to the skill rules: atomic, testable, one PR per
+  task.
+- Backlog changes go through the daily branch exception in section 7, not
+  through an own worktree; with an existing remote, `main` is updated via a
+  pull request from the backlog branch. Without a remote the local merge
+  suffices.
+- **Pre-project exception:** as long as there is no initialized backlog,
+  milestone and task ID are omitted. The PR is then the evidence. From
+  project start the task obligation applies without exception.
+- Task gate evidence:
+  [project-start.md](project-start.md#6-task-completion-and-evidence).

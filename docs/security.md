@@ -1,49 +1,50 @@
-# Sicherheit
+# Security
 
 [README](../README.md) → [docs/index.md](index.md) → **security.md**
 
-Sicherheitsregeln für alle Agenten und Mitwirkenden.
-Rückverweis: [AGENTS.md](../AGENTS.md)
+Security rules for all agents and contributors.
+Back-reference: [AGENTS.md](../AGENTS.md)
 
 ## 1. Secrets
 
-- **Keine Secrets** (Passwörter, Tokens, API-Keys, IP-Adressen) im Repository.
-- Sensible Werte ausschließlich in der lokalen Konfigurationsdatei, die in der
-  `.gitignore` steht — niemals in Markdown, Code oder Commit-Historie.
-- Platzhalter verwenden (z. B. `{{api-key}}`).
+- **No secrets** (passwords, tokens, API keys, IP addresses) in the repository.
+- Sensitive values exclusively in the local configuration file that is listed
+  in `.gitignore` — never in Markdown, code or commit history.
+- Use placeholders (e.g. `{{api-key}}`).
 
-## 2. Befehle
+## 2. Commands
 
-- Keine destruktiven Befehle (rekursives Löschen, globale Rechteänderungen,
-  `sudo` ohne Not) ohne ausdrückliche Rückfrage.
+- No destructive commands (recursive deletion, global permission changes,
+  `sudo` without need) without explicit confirmation.
 
-## 3. Fremdcode und Skills
+## 3. Foreign code and skills
 
-- Neue Skills vor Verwendung einem Security-Review unterziehen.
-- `.agents/` ist von den Projekt-Lintern ausgeschlossen (vendorte Fremd-Skills
-  werden nicht mit unserer Konfiguration geprüft).
+- New skills undergo a security review before use.
+- `.agents/` is excluded from the project linters (vendored foreign skills are
+  not checked with our configuration).
 
-## 4. Lokale LLM-Konfiguration
+## 4. Local LLM configuration
 
-- `.claude/` und `.opencode/` sind rechnergebunden und stehen in `.gitignore`.
-  Sie werden nicht versioniert, damit keine LLM-spezifischen Pfade ins
-  Repository wandern.
-- **Ausnahme:** `.opencode/plugins/` und `.opencode/commands/` sind portabel
-  und werden versioniert. Die `.gitignore` nutzt dafür das Inhaltsmuster
-  `.opencode/*` mit Negationen; ein ignoriertes Verzeichnis selbst würde die
-  Ausnahmen unwirksam machen.
-- **Dritte Ausnahme:** `.opencode/omoslim-free-model-config/` wird ebenfalls
-  versioniert. Der Skill pflegt das Free-Preset von oh-my-opencode-slim und
-  liest und schreibt die Modell-Konfiguration des jeweiligen Rechners. Er
-  enthält keine Zugangsdaten; ein Projekt ohne dieses Setup entfernt ihn.
-  Die mitgelieferte Kopie liegt unter
-  `.agents/skills/omoslim-free-model-config/`; der Pfad unter `.opencode/` ist
-  für Projekte reserviert, die den Skill dort installieren.
-- Folge: Schutzregeln in der ignorierten Konfiguration (z. B. Deny-Regeln für
-  Umgebungsdateien oder das `block-env`-Plugin) existieren nach einem frischen
-  Klon nicht automatisch.
-- Beim Einrichten lokal neu anlegen. Die Regeln selbst gehören in diese Datei,
-  nicht nur in die lokale Konfiguration.
-- `.agents/` bleibt der Ort für portables Agentenwissen; `.opencode/plugins/`,
-  `.opencode/commands/` und `.opencode/omoslim-free-model-config/` sind die
-  versionierten Ausnahmen unter `.opencode/`.
+- `.claude/` and `.opencode/` are machine-bound and listed in `.gitignore`.
+  They are not versioned, so that no LLM-specific paths enter the
+  repository.
+- **Exception:** `.opencode/plugins/` and `.opencode/commands/` are portable
+  and versioned. For this, `.gitignore` uses the content pattern
+  `.opencode/*` with negations; an ignored directory itself would make the
+  exceptions ineffective.
+- **Third exception:** `.opencode/omoslim-free-model-config/` is also
+  versioned. The skill maintains the free preset of oh-my-opencode-slim and
+  reads and writes the model configuration of the respective machine. It
+  contains no credentials; a project without this setup removes it. The
+  shipped copy lives under
+  `.agents/skills/omoslim-free-model-config/`; the path under `.opencode/` is
+  reserved for projects that install the skill there.
+- Consequence: protection rules in the ignored configuration (e.g. deny
+  rules for environment files or the `block-env` plugin) do not exist
+  automatically after a fresh clone.
+- Re-establish them locally during setup. The rules themselves belong in this
+  file, not only in the local configuration.
+- `.agents/` remains the place for portable agent knowledge;
+  `.opencode/plugins/`, `.opencode/commands/` and
+  `.opencode/omoslim-free-model-config/` are the versioned exceptions under
+  `.opencode/`.

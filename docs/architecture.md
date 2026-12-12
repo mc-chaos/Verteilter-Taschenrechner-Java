@@ -1,74 +1,73 @@
-# Architektur — {{projektname}}
-
+# Architecture — Distributed Calculator
 [README](../README.md) → [docs/index.md](index.md) → **architecture.md**
 
-> Grundgerüst für die Architekturdokumentation. Alle Platzhalter im Format
-> `{{name}}` sind zu ersetzen.
+> Scaffold for the architecture documentation. All placeholders in the format
+> `{{name}}` are to be replaced.
 
-## 1. Überblick
+## 1. Overview
 
-{{kurze-architekturbeschreibung}}
+{{short-architecture-description}}
 
-## 2. Kontext und Ziele
+## 2. Context and goals
 
-- **Fachlicher Kontext:** `{{fachlicher-kontext}}`
-- **Technische Ziele:** `{{technische-ziele}}`
-- **Qualitätsmerkmale:** `{{qualitaetsmerkmale}}`
+- **Business context:** `{{business-context}}`
+- **Technical goals:** `{{technical-goals}}`
+- **Quality attributes:** `{{quality-attributes}}`
 
-## 3. Systemkontext (C4 Level 1)
+## 3. System context (C4 Level 1)
 
-| Akteur/System | Beschreibung | Beziehung |
-|---------------|--------------|-----------|
-| `{{akteur-oder-system}}` | `{{beschreibung}}` | `{{beziehung}}` |
+| Actor/System | Description | Relationship |
+|--------------|-------------|--------------|
+| `{{actor-or-system}}` | `{{description}}` | `{{relationship}}` |
 
 ```text
-{{systemkontext-diagramm}}
+{{system-context-diagram}}
 ```
 
-## 4. Container/Komponenten (C4 Level 2/3)
+## 4. Containers/components (C4 Level 2/3)
 
-| Container/Komponente | Verantwortung | Technologie |
-|----------------------|---------------|-------------|
-| `{{komponente}}` | `{{verantwortung}}` | `{{technologie}}` |
+| Container/Component | Responsibility | Technology |
+|---------------------|----------------|------------|
+| `{{component}}` | `{{responsibility}}` | `{{technology}}` |
 
-## 5. Datenmodell
+## 5. Data model
 
-- **Entitäten:** `{{entitaeten}}`
-- **Beziehungen:** `{{beziehungen}}`
-- **Persistenz:** `{{datenhaltung}}`
+- **Entities:** `{{entities}}`
+- **Relationships:** `{{relationships}}`
+- **Persistence:** `{{data-storage}}`
 
-## 6. Schnittstellen
+## 6. Interfaces
 
-| Schnittstelle | Typ | Beschreibung |
-|---------------|-----|--------------|
-| `{{schnittstelle}}` | `{{typ}}` | `{{beschreibung}}` |
+| Interface | Type | Description |
+|-----------|------|-------------|
+| `{{interface}}` | `{{type}}` | `{{description}}` |
 
-## 7. Deployment und Betrieb
+## 7. Deployment and operation
 
-- **Umgebungen:** `{{umgebungen}}`
+- **Environments:** `{{environments}}`
 - **Deployment:** `{{deployment}}`
-- **Observability:** siehe [Observability-Konzept](observability.md); hier
-  Signale, Exportweg, Backend und Verantwortliche eintragen.
+- **Observability:** see [Observability concept](observability.md); enter
+  signals, export path, backend and responsible parties here.
 
-## 8. Querschnittsthemen
+## 8. Cross-cutting concerns
 
-- **Sicherheit:** `{{sicherheit}}`
-- **Fehlerbehandlung:** `{{fehlerbehandlung}}`
-- **Konfiguration:** `{{konfiguration}}`
+- **Security:** `{{security}}`
+- **Error handling:** `{{error-handling}}`
+- **Configuration:** `{{configuration}}`
 
-## 9. Architekturentscheidungen
+## 9. Architecture decisions
 
-Wichtige Entscheidungen werden als ADR dokumentiert:
+Important decisions are documented as ADRs:
 [docs/adr/README.md](adr/README.md)
 
-## 10. Offene Fragen
+## 10. Open questions
 
-- [ ] `{{frage}}`
+- [ ] `{{question}}`
 
-## 11. Referenzen
+## 11. References
 
-- [docs/index.md](index.md) — Dokumentations-Index
-- [docs/PROJECT.md](PROJECT.md) — Projektübersicht
+- [docs/index.md](index.md) — documentation index
+- [docs/PROJECT.md](PROJECT.md) — project overview
 - [docs/adr/README.md](adr/README.md) — Architecture Decision Records
 
 ## jlink spike

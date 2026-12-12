@@ -1,12 +1,17 @@
 {
   "$schema": "https://opencode.ai/config.json",
 
-  // Language Server aktivieren. OpenCode startet damit die eingebauten
-  // Language Server für die im Projekt erkannten Sprachen und zeigt
-  // Diagnosen in der Oberfläche. Ob Agenten LSP-Daten nutzen können, hängt
-  // vom Berechtigungsschlüssel `lsp` und der Agenten-Konfiguration ab.
-  // Details: docs/lsp.md
-  "lsp": true,
+  // Language Server (projekt-lokal). Details: docs/lsp.md
+  "lsp": {
+    "jdtls": {
+      "command": [".tools/jdtls/bin/jdtls"],
+      "extensions": [".java"]
+    },
+    "robotframework": {
+      "command": [".venv/bin/robotframework_ls"],
+      "extensions": [".robot", ".resource"]
+    }
+  },
 
   // Der Agent-Bus als lokaler MCP-Server. Das Skript liegt im Workroot;
   // der Befehl läuft im Projektverzeichnis, daher ../scripts.
