@@ -60,7 +60,9 @@ class PendingResultsTest {
             shortLived.arm("slow", timedOut::countDown);
 
             assertThat(timedOut.await(2, TimeUnit.SECONDS)).isTrue();
-            assertThat(shortLived.get("slow").status()).isEqualTo(PendingResults.TIMEOUT);
+            assertThat(shortLived.get("slow"))
+                    .extracting(Snapshot::status, Snapshot::errorCode)
+                    .containsExactly(PendingResults.TIMEOUT, PendingResults.TIMEOUT);
         } finally {
             shortLived.shutdown();
         }

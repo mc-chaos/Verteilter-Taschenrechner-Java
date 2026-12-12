@@ -45,14 +45,9 @@ public final class CleanupCli {
 
     /** Executable entry point, separated from {@link #main} so it stays testable. */
     public static int run(String[] args, InputStream in, PrintStream out, PrintStream err) {
-        boolean apply = false;
-        for (String arg : args) {
-            if ("--apply".equals(arg)) {
-                apply = true;
-            } else if (!"cleanup".equals(arg)) {
-                err.println("Unknown argument: " + arg + " (expected --apply)");
-                return 2;
-            }
+        Boolean apply = parseApply(args, err);
+        if (apply == null) {
+            return 2;
         }
 
         String url = envOrDefault("H2_URL", DEFAULT_URL);
@@ -66,31 +61,67 @@ public final class CleanupCli {
         }
 
         try (Connection connection = DriverManager.getConnection(url, user, credential == null ? "" : credential)) {
-            if (!apply) {
-                int excess = excessIds(connection).size();
-                out.println("Dry run: would delete " + excess + " entries (keeping the last " + KEEP + ").");
-                return 0;
-            }
-
-            int affected = excessIds(connection).size();
-            if (affected == 0) {
-                out.println("Nothing to delete; " + KEEP + " or fewer entries stored.");
-                return 0;
-            }
-            out.print("Delete " + affected + " entries, keeping the last " + KEEP + "? [y/N] ");
-            out.flush();
-            if (!confirmed(readLine(in))) {
-                out.println("Aborted; nothing deleted.");
-                return 0;
-            }
-
-            int deleted = deleteExcess(connection);
-            out.println("Deleted " + deleted + " entries; the last " + KEEP + " remain.");
-            return 0;
+            return apply(apply, in, out, err, connection);
         } catch (SQLException error) {
             err.println("Cleanup failed: " + error.getMessage());
             return 1;
         }
+    }
+
+    /**
+     * Same behaviour as {@link #run(String[], InputStream, PrintStream, PrintStream)}
+     * but against an existing connection, so tests can use an in-memory database.
+     */
+    static int run(String[] args, InputStream in, PrintStream out, PrintStream err, Connection connection) {
+        Boolean apply = parseApply(args, err);
+        if (apply == null) {
+            return 2;
+        }
+        try {
+            return apply(apply, in, out, err, connection);
+        } catch (SQLException error) {
+            err.println("Cleanup failed: " + error.getMessage());
+            return 1;
+        }
+    }
+
+    /** Returns the parsed mode, or {@code null} for an unknown argument. */
+    private static Boolean parseApply(String[] args, PrintStream err) {
+        boolean apply = false;
+        for (String arg : args) {
+            if ("--apply".equals(arg)) {
+                apply = true;
+            } else if (!"cleanup".equals(arg)) {
+                err.println("Unknown argument: " + arg + " (expected --apply)");
+                return null;
+            }
+        }
+        return apply;
+    }
+
+    private static int apply(boolean apply, InputStream in, PrintStream out, PrintStream err,
+                             Connection connection) throws SQLException {
+        if (!apply) {
+            int excess = excessIds(connection).size();
+            out.println("Dry run: would delete " + excess + " entries (keeping the last " + KEEP + ").");
+            return 0;
+        }
+
+        int affected = excessIds(connection).size();
+        if (affected == 0) {
+            out.println("Nothing to delete; " + KEEP + " or fewer entries stored.");
+            return 0;
+        }
+        out.print("Delete " + affected + " entries, keeping the last " + KEEP + "? [y/N] ");
+        out.flush();
+        if (!confirmed(readLine(in))) {
+            out.println("Aborted; nothing deleted.");
+            return 0;
+        }
+
+        int deleted = deleteExcess(connection);
+        out.println("Deleted " + deleted + " entries; the last " + KEEP + " remain.");
+        return 0;
     }
 
     /**

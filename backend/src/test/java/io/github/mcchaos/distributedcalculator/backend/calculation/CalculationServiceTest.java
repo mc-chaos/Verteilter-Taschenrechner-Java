@@ -7,6 +7,7 @@ import java.math.BigInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CalculationServiceTest {
 
@@ -37,6 +38,33 @@ class CalculationServiceTest {
     void negativeOperandsAreAllowed() {
         assertThat(service.evaluate("-2", "3", "add").result()).isEqualTo("1");
         assertThat(service.evaluate("-5", "-3", "sub").result()).isEqualTo("-2");
+    }
+
+    @Test
+    void zeroResultIsAllowed() {
+        assertThat(service.evaluate("5", "5", "sub").result()).isEqualTo("0");
+        assertThat(service.evaluate("-3", "3", "add").result()).isEqualTo("0");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"add", "sub", "mul"})
+    void zeroOperandIsRejectedForEveryOperator(String operator) {
+        assertThatThrownBy(() -> service.evaluate("0", "7", operator))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("INVALID_OPERAND");
+        assertThatThrownBy(() -> service.evaluate("7", "0", operator))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("INVALID_OPERAND");
+    }
+
+    @Test
+    void zeroDividendIsRejectedAndZeroDivisorIsADivisionError() {
+        assertThatThrownBy(() -> service.evaluate("0", "7", "div"))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("INVALID_OPERAND");
+        assertThatThrownBy(() -> service.evaluate("7", "0", "div"))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("DIVISION_BY_ZERO");
     }
 
     @Test

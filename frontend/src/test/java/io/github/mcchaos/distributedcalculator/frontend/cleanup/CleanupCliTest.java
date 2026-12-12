@@ -2,6 +2,10 @@ package io.github.mcchaos.distributedcalculator.frontend.cleanup;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -120,6 +124,76 @@ class CleanupCliTest {
             first.close();
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void runDryRunPrintsTheCountAndChangesNothing() throws SQLException {
+        insertRows(15);
+
+        Result result = run(new String[] {"cleanup"}, "");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Dry run: would delete 5 entries");
+        assertThat(count()).isEqualTo(15);
+    }
+
+    @Test
+    void runApplyDeletesAfterConfirmation() throws SQLException {
+        insertRows(15);
+
+        Result result = run(new String[] {"cleanup", "--apply"}, "y\n");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Deleted 5 entries");
+        assertThat(count()).isEqualTo(10);
+    }
+
+    @Test
+    void runApplyAbortsWithoutConfirmation() throws SQLException {
+        insertRows(15);
+
+        Result result = run(new String[] {"cleanup", "--apply"}, "n\n");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Aborted; nothing deleted.");
+        assertThat(count()).isEqualTo(15);
+    }
+
+    @Test
+    void runApplyWithFewerThanTenRowsIsANoOp() throws SQLException {
+        insertRows(3);
+
+        Result result = run(new String[] {"cleanup", "--apply"}, "y\n");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Nothing to delete");
+        assertThat(count()).isEqualTo(3);
+    }
+
+    @Test
+    void runRejectsUnknownArgument() throws SQLException {
+        insertRows(12);
+
+        Result result = run(new String[] {"--force"}, "");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("Unknown argument");
+        assertThat(count()).isEqualTo(12);
+    }
+
+    private Result run(String[] args, String input) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        int exit = CleanupCli.run(
+                args,
+                new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
+                new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                connection);
+        return new Result(exit, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
+    }
+
+    private record Result(int exit, String out, String err) {
     }
 
     private void insertRows(int rows) throws SQLException {
