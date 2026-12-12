@@ -2,7 +2,8 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **concept-authentication.md**
 
-**Status:** Rough concept, decision basis only — not a decision. The IdP candidate for the spike is Rauthy.
+**Status:** Rough concept, decision basis only — not a decision. The IdP
+candidate for the spike is Rauthy.
 **Date:** 2026-12-12
 **Task:** TASK-34.1 (M4: Authentication)
 **Source:** Interview with the human; M4 approved to start.
