@@ -1,17 +1,17 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-commit/010-lint-and-format
-# Testing: bash -n; manuell mit gestagten YAML-/JSON-/Markdown-Dateien
+# Testing: bash -n; manually with staged YAML/JSON/Markdown files
 # Frameworks: shellcheck, yamllint (optional),
 #             markdownlint (optional), megalinter (optional)
 #
-# Es werden ausschliesslich gestagte Dateien geprueft. Fehlt ein Werkzeug oder
-# ist eine Pruefung nicht anwendbar, wird sie mit klarem Hinweis uebersprungen
-# (Exit 0). Geblockt wird nur bei einem echten Befund.
+# Only staged files are checked. If a tool is missing or a check does
+# not apply, it is skipped with a clear notice (exit 0). A block only
+# happens on a real finding.
 
 set -euo pipefail
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[pre-commit] FEHLER: Bash 4 oder neuer wird benoetigt (gefunden: $BASH_VERSION)." >&2
+  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
   exit 1
 fi
 
@@ -20,24 +20,24 @@ cd "$repo_root"
 
 mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
 if [ "${#staged[@]}" -eq 0 ]; then
-  echo "[pre-commit] Keine gestagten Dateien, Linting uebersprungen."
+  echo "[pre-commit] No staged files, linting skipped."
   exit 0
 fi
 
-# --- YAML: nur gestagte *.yml/*.yaml ---
+# --- YAML: only staged *.yml/*.yaml ---
 mapfile -t yaml_files < <(
   printf '%s\n' "${staged[@]}" | grep -v '^\.agents/' | grep -E '\.ya?ml$' || true
 )
 if [ "${#yaml_files[@]}" -gt 0 ]; then
   if command -v yamllint > /dev/null 2>&1; then
-    echo "[pre-commit] Linting gestagter YAML-Dateien mit yamllint..."
+    echo "[pre-commit] Linting staged YAML files with yamllint..."
     yamllint -- "${yaml_files[@]}"
   else
-    echo "[pre-commit] Hinweis: YAML-Linting uebersprungen (yamllint nicht installiert)."
+    echo "[pre-commit] Hint: YAML linting skipped (yamllint not installed)."
   fi
 fi
 
-# --- JSON: gestagte *.json ohne tsconfig*.json und ohne *.jsonc ---
+# --- JSON: staged *.json except tsconfig*.json and *.jsonc ---
 mapfile -t json_files < <(
   printf '%s\n' "${staged[@]}" \
     | grep -v '^\.agents/' \
@@ -46,44 +46,44 @@ mapfile -t json_files < <(
 )
 if [ "${#json_files[@]}" -gt 0 ]; then
   if command -v python3 > /dev/null 2>&1; then
-    echo "[pre-commit] Validating gestagter JSON-Dateien..."
+    echo "[pre-commit] Validating staged JSON files..."
     for json_file in "${json_files[@]}"; do
       python3 -m json.tool "$json_file" > /dev/null
     done
   else
-    echo "[pre-commit] Hinweis: JSON-Validierung uebersprungen (python3 nicht installiert)."
+    echo "[pre-commit] Hint: JSON validation skipped (python3 not installed)."
   fi
 fi
 
-# --- Markdown: nur Hinweis, kein Blocker ---
+# --- Markdown: notice only, no blocker ---
 mapfile -t md_files < <(
   printf '%s\n' "${staged[@]}" | grep -v '^\.agents/' | grep -E '\.md$' || true
 )
 if [ "${#md_files[@]}" -gt 0 ]; then
   if [ -x "node_modules/.bin/markdownlint" ]; then
-    echo "[pre-commit] Linting gestagter Markdown-Dateien mit markdownlint (projektlokal)..."
+    echo "[pre-commit] Linting staged Markdown files with markdownlint (project-local)..."
     node_modules/.bin/markdownlint "${md_files[@]}" || true
-    echo "[pre-commit] Hinweis: markdownlint-Fehler oben sind Hinweise, kein Commit-Blocker."
+    echo "[pre-commit] Hint: markdownlint errors above are notices, not a commit blocker."
   elif command -v markdownlint > /dev/null 2>&1; then
-    echo "[pre-commit] Linting gestagter Markdown-Dateien mit markdownlint..."
+    echo "[pre-commit] Linting staged Markdown files with markdownlint..."
     markdownlint "${md_files[@]}" || true
-    echo "[pre-commit] Hinweis: markdownlint-Fehler oben sind Hinweise, kein Commit-Blocker."
+    echo "[pre-commit] Hint: markdownlint errors above are notices, not a commit blocker."
   else
-    echo "[pre-commit] Hinweis: markdownlint-cli nicht installiert. Markdown-Linting uebersprungen."
-    echo "[pre-commit]   Projektlokal installieren mit: npm install --save-dev markdownlint-cli"
+    echo "[pre-commit] Hint: markdownlint-cli not installed. Markdown linting skipped."
+    echo "[pre-commit]   Install locally with: npm install --save-dev markdownlint-cli"
   fi
 fi
 
-# --- MegaLinter: nur wenn installiert, dann weiterhin blockierend ---
+# --- MegaLinter: only when installed, still blocking ---
 if command -v megalinter > /dev/null 2>&1; then
   echo "[pre-commit] Running MegaLinter (all languages)..."
   megalinter run --runtimes auto
-  echo "[pre-commit] MegaLinter abgeschlossen."
+  echo "[pre-commit] MegaLinter finished."
 else
-  echo "[pre-commit] Hinweis: megalinter nicht installiert. MegaLinter-Pruefung uebersprungen."
+  echo "[pre-commit] Hint: megalinter not installed. MegaLinter check skipped."
   echo "[pre-commit]   Installation: https://megalinter.io/latest/installation/"
-  echo "[pre-commit]   Ausfuehren mit: megalinter run --runtimes auto"
+  echo "[pre-commit]   Run with: megalinter run --runtimes auto"
 fi
 
-echo "[pre-commit] Alle Pre-Commit-Pruefungen bestanden."
+echo "[pre-commit] All pre-commit checks passed."
 exit 0

@@ -1,14 +1,14 @@
 #!/bin/bash
 # Linting: shellcheck -x .githooks/hooks/pre-push/020-tag-version-consistency
-# Testing: bash -n; manuell mit gueltigem/ungueltigem Tag
+# Testing: bash -n; manually with valid/invalid tag
 # Frameworks: python3 (optional), jq (optional), git
 #
-# Die Versionsquelle ist ausschliesslich VERSION (erste nichtleere Zeile,
-# Leerraum entfernt).
-# Geprueft wird nur, wenn tatsaechlich ein refs/tags/v*-Ref gepusht wird.
-# Fehlt die Quelle oder das noetige Werkzeug, wird der Check mit Hinweis
-# uebersprungen (Exit 0), damit Pushes in sprachneutralen Repos nicht
-# scheitern.
+# The version source is exclusively VERSION (first non-empty line,
+# whitespace trimmed).
+# Checked only when a refs/tags/v* ref is actually pushed.
+# If the source or the required tool is missing, the check is skipped
+# with a notice (exit 0), so pushes in language-neutral repos do not
+# fail.
 
 set -euo pipefail
 
@@ -17,9 +17,9 @@ version=""
 version_source=""
 version_loaded=0
 
-# Liest die Version aus der ersten vorhandenen Quelle. Gibt bei fehlender
-# Quelle, fehlendem Werkzeug oder unlesbarer Version einen Hinweis aus und
-# liefert 1, damit der Aufrufer den Check ueberspringt.
+# Reads the version from the first available source. On missing source,
+# missing tool or unreadable version it prints a notice and returns 1,
+# so the caller skips the check.
 read_version() {
   local source_file=""
   local version_value=""
@@ -37,12 +37,12 @@ read_version() {
       fi
     done < "$source_file"
   else
-    echo "[pre-push] Hinweis: keine Versionsquelle (VERSION) gefunden; Tag-Versionscheck uebersprungen." >&2
+    echo "[pre-push] Hint: no version source (VERSION) found; tag version check skipped." >&2
     return 1
   fi
 
   if [ -z "$version_value" ]; then
-    echo "[pre-push] Hinweis: Versionsquelle $version_source enthaelt keine Version; Tag-Versionscheck uebersprungen." >&2
+    echo "[pre-push] Hint: version source $version_source contains no version; tag version check skipped." >&2
     return 1
   fi
 
@@ -56,7 +56,7 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
     *) continue ;;
   esac
 
-  # Tag-Loeschung (Null-SHA) nicht pruefen.
+  # Tag deletion (null SHA) is not checked.
   case "$local_sha" in
     *[!0]*) ;;
     *) continue ;;
@@ -71,8 +71,8 @@ while read -r _local_ref local_sha remote_ref _remote_sha; do
 
   tag="${remote_ref#refs/tags/}"
   if [ "$tag" != "v$version" ]; then
-    echo "[pre-push] FEHLER: Tag '$tag' passt nicht zur Version '$version' aus $version_source." >&2
-    echo "[pre-push] Der Tag muss exakt 'v$version' sein. Version in $version_source erhoehen oder Tag korrigieren." >&2
+    echo "[pre-push] ERROR: tag '$tag' does not match version '$version' from $version_source." >&2
+    echo "[pre-push] The tag must be exactly 'v$version'. Increase the version in $version_source or correct the tag." >&2
     exit 1
   fi
 done

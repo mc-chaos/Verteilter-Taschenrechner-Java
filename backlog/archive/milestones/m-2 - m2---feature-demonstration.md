@@ -1,5 +1,5 @@
 ---
-id: m-3
+id: m-2
 title: "M2 - Feature demonstration"
 ---
 
