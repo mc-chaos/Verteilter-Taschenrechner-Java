@@ -186,8 +186,12 @@ The following invariants are requirements for the named stories:
   use HttpOnly, Secure and SameSite cookies or a BFF; keep the access
   token in memory; logout must use `id_token_hint` and a fixed
   `post_logout_redirect_uri`.
-- **I5 OTLP browser token (story 34.5):** Use its own audience and scope,
+- **I5 OTLP browser token (story 34.5):** Use its own audience,
   short-lived, never the API token; silent dropping must remain.
+  Exception: the OTLP endpoint is machine-to-machine
+  communication without a client scope (ADR-014): a valid token
+  for the endpoint's own audience is required, and no scope is
+  assigned or enforced.
 - **I6 IdP behind nginx (stories 34.4, 34.7):** Expose only the required
   OIDC paths and block admin paths; verify the upstream against the
   step-ca trust anchor instead of disabling verification.

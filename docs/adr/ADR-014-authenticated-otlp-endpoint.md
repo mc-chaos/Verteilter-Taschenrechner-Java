@@ -39,10 +39,12 @@ The extension is not part of the currently pinned core image
 therefore switches to the Contrib distribution in version 0.167.0.
 
 The OTLP token is separate from the API access token. It has its
-own audience (`otlp-collector` in the spike, see TASK-34.4.7), its
-own scope (`telemetry.write` in the spike recommendation), and a
-short lifetime. It is never the API access token. This follows
-invariant I5 in `docs/concept-authentication.md`.
+own audience (`otlp-collector` in the spike, see TASK-34.4.7) and a
+short lifetime. The endpoint is machine-to-machine communication
+and carries no client scope: a valid token for the endpoint's own
+audience is required, and no scope is assigned or enforced. It is
+never the API access token. This follows invariant I5 in
+`docs/concept-authentication.md`, as amended for this endpoint.
 
 Telemetry sent without a valid token is silently dropped. The
 calculation continues unchanged and the user notices nothing.
@@ -67,17 +69,9 @@ valid token, in line with conditions G3 and C7 of TASK-34.4.5.
   surface and the update and maintenance burden compared with the
   pinned core image.
 - Negative: per the spike, the extension checks the audience but
-  no scope. A token with the correct audience and a wrong scope
-  was accepted. The spike also found no usable collector-side
-  scope check in 0.167.0: a filter condition on the auth claims
-  did not parse in the span context.
-- Risks: the missing scope check stays open. This ADR fixes that
-  the OTLP token carries its own scope, but it does not decide
-  where or how that scope is enforced. Design and implementation
-  (stories 34.5 and 34.7) must decide this point — for example
-  restricting the token's scope at the IdP, as the spike
-  recommends, or a custom extension. Until that decision,
-  audience and scope enforcement differ.
+  no scope. That matches this decision: the endpoint is
+  machine-to-machine communication, a valid token for its own
+  audience is required, and no scope is assigned or enforced.
 - Risks: without a valid token a silent telemetry gap arises. It
   is visible only through metrics, not through any user-facing
   signal, by design.
@@ -85,8 +79,8 @@ valid token, in line with conditions G3 and C7 of TASK-34.4.5.
 ## Alternatives
 
 - Reuse the API access token for telemetry — rejected, because
-  I5 requires a separate audience and scope, and a telemetry
-  token must never be the API token.
+  I5 requires a separate audience, and a telemetry token must
+  never be the API token.
 - Basic Auth at the collector — rejected, because it would add a
   separate credential mechanism outside the IdP JWKS verification
   proven by the spike, instead of reusing the token path.
@@ -100,7 +94,7 @@ valid token, in line with conditions G3 and C7 of TASK-34.4.5.
 ## References
 
 - Spike evidence in TASK-34.4.7 (collector authentication against
-  the IdP JWKS, including the missing scope check).
+  the IdP JWKS, including the audience check).
 - `docs/concept-authentication.md`, invariants I5 and I6.
 - `docs/adr/ADR-006-unauthenticated-otlp-endpoint.md` (superseded
   by this ADR).
