@@ -12,7 +12,9 @@ arithmetic.
 - **Scope:** functional and non-functional requirements, interfaces,
   data model, calculation rules, acceptance scenarios, traceability.
 - **Version:** 1.0.0
-- **Status:** Draft for review (concept approved, development not started)
+- **Status:** Milestones M1 to M3 are implemented and released as
+  `1.0.0`; the M4 delta is approved as a concept, its
+  implementation is still outstanding.
 
 ### Goals
 
@@ -33,9 +35,9 @@ arithmetic.
 ## 2. Actors and components
 
 - **Authenticated user `admin`:** admin role; sees the union of the
-  newest 10 entries per user (at most 30 rows); may open normal
-  result entries of other users, but not their timeout entries
-  (FR-42; server-side check).
+  newest 10 entries per user (at most 30 rows); may open other
+  users' entries with status `done` or `error`, but not those
+  with status `timeout` (FR-42; server-side check).
 - **Authenticated users `user1`, `user2`:** user role; each sees
   only their own entries and opens only their own results.
   There are no further roles or users in M4 (PDR-001).
@@ -112,8 +114,8 @@ arithmetic.
 | FR-38 | REST errors use schema `{code, message}`; operator set is {add, sub, mul, div}; operands are digits with optional leading minus; errors are generic (no stack traces or internal paths). | Must | Error schema validated. |
 | FR-39 | Complete error path: invalid input returns 400 with no writes; the backend sends an error reply message (same correlation ID, error flag, generic code) to the reply queue, which the frontend exposes as `status: error` with a generic code; the defensive divisor guard uses the same error-reply channel; Artemis or H2 outage returns a generic 503. No HTTP 502 and no SOAP fault is used for business errors. SOAP faults occur only for protocol-level errors before message acceptance. | Must | Each path exercised by tests. |
 | FR-40 | Every component authenticates, service-to-service included (WebUI, frontend, backend, operator services, OTLP endpoint). | Must | Unauthenticated request rejected. |
-| FR-41 | Per-user authorisation is enforced server-side on every read path: `owner = sub` from the token; the owner and any admin flag never come from request input; the response when opening an entry returns the same uniform 404 for a foreign, not permitted entry as for an unknown ID (for non-admin users this covers every foreign entry; for `admin` it covers foreign timeout entries, FR-42); visibility of a row in the history list is unaffected. | Must | On opening: foreign and unknown indistinguishable. |
-| FR-42 | `admin` may open normal result entries of other users via `GET /api/results/{correlationId}`, but not their timeout entries; a timeout entry is readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41; the response on opening does not distinguish a foreign timeout entry from an unknown ID, and the row's visibility in the history list is unaffected. | Must | Normal entry opens; timeout entry refused uniformly. |
+| FR-41 | Per-user authorisation is enforced server-side on every read path: `owner = sub` from the token; the owner and any admin flag never come from request input; the response when opening an entry returns the same uniform 404 for a foreign, not permitted entry as for an unknown ID (for non-admin users this covers every foreign entry; for `admin` the entries not permitted are exactly those with status `timeout`, FR-42); visibility of a row in the history list is unaffected. | Must | On opening: foreign and unknown indistinguishable. |
+| FR-42 | `admin` may open entries of other users via `GET /api/results/{correlationId}` when their status is `done` or `error`; an entry with status `error` is treated like a regular result entry. Entries with status `timeout` are refused to `admin` and readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41; the response on opening does not distinguish a foreign timeout entry from an unknown ID, and the row's visibility in the history list is unaffected. | Must | Admin opens `done`/`error`; `timeout` refused uniformly. |
 | FR-43 | The write path derives the owner from the token `sub`, never from request input. | Must | Forged owner input has no effect. |
 | FR-44 | Each history row carries `status`, `correlationId` and `owner` in addition to the existing fields (section 4). | Must | All three fields present per row. |
 | FR-45 | Existing entries from M1 to M3 without an owner are assigned to the admin user; the migration deletes nothing and keeps no entry invisible (this note is migration-only). | Must | Ownerless rows appear as admin entries. |
@@ -141,8 +143,9 @@ All REST endpoints require an authenticated user context
   `"result":str|null,"error":obj|null}` once resolved; `404`
   for an unknown or already cleaned-up ID.
   Polling endpoint. The read rule of FR-41 and FR-42 applies:
-  `owner = sub` is enforced server-side; `admin` may open normal
-  entries of other users but not their timeout entries; every
+  `owner = sub` is enforced server-side; `admin` may open other
+  users' entries with status `done` or `error` but not those
+  with status `timeout`; every
   refusal is the same uniform `404` as for an unknown ID, so the
   caller cannot tell a forbidden timeout entry from an unknown
   ID (FR-30).
@@ -275,7 +278,7 @@ dry-run and confirmation in FR-19 and FR-35, remain open
 | NFR-19 | Version source is the `VERSION` file. | Versioning | VERSION |
 | NFR-20 | Observability: OTLP via nginx; trace tag injection; collector exports. | Observability | as specified |
 | NFR-21 | Tools installed project-locally; no global installs. | Tooling | local only |
-| NFR-22 | Milestone workflow M0-M3; GitHub upload after each milestone via merged PRs. | Process | M0-M3 |
+| NFR-22 | Milestone workflow M0-M4; GitHub upload after each milestone via merged PRs. | Process | M0-M4 |
 | NFR-23 | Development starts only after human approval of the concept. | Process | approved |
 | NFR-24 | Credentials for H2/Artemis come from env vars or untracked local config; no committed defaults or passwords. | Security | env only |
 | NFR-25 | Container hardening: non-root, read-only root filesystem, dropped capabilities. | Container | hardened |
@@ -307,8 +310,8 @@ dry-run and confirmation in FR-19 and FR-35, remain open
 - **Given** `user1`'s result ID, **when** `user2` opens it,
   **then** the response is the same uniform 404 as for an
   unknown ID (FR-41, FR-30).
-- **Given** `user1`'s normal result entry, **when** `admin`
-  opens it, **then** it is returned (FR-42).
+- **Given** `user1`'s entry with status `done` or `error`,
+  **when** `admin` opens it, **then** it is returned (FR-42).
 - **Given** `user1`'s timeout entry, **when** `admin` tries to
   open it, **then** the same uniform 404 as for an unknown ID is
   returned, while `user1` can still open their own entry
@@ -370,8 +373,8 @@ requirement IDs.
 - FR-22, NFR-18, section 1 non-goals, section 2 actors:
   TASK-34.2 (PDR-001, decided items 1 and 2), TASK-34.3.
 - FR-30, FR-41, FR-42, FR-43: TASK-34.1 review findings
-  routed to TASK-34.3, TASK-34.2 (PDR-001 C2; conditions
-  R3, R5), invariant I1.
+  routed to TASK-34.3, TASK-34.2 (PDR-001 C2, as amended
+  2026-12-13; conditions R3, R5), invariant I1.
 - FR-44: TASK-34.2 conditions C10 and R2, TASK-34.3.
 - FR-45: TASK-34.2 (PDR-001 C3), condition R6, TASK-34.3.
 - FR-40, FR-46, FR-48, FR-49, FR-50, FR-51: TASK-34.4
@@ -431,4 +434,4 @@ requirement IDs.
 | Date | Version | Change | Author |
 |------|---------|--------|--------|
 | 2026-12-11 | 0.1.0 | Initial specification | Documenter |
-| 2026-12-12 | 0.1.0 | M4 delta (TASK-34.3): Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29) | Governance |
+| 2026-12-12 | 1.0.0 | M4 delta (TASK-34.3): Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29). Implementation of this delta is still outstanding; milestones M1 to M3 are released as 1.0.0. | Governance |

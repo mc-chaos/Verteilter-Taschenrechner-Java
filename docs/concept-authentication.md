@@ -176,8 +176,9 @@ The following invariants are requirements for the named stories:
   must enforce `owner = sub` from the token; `admin` is a server-side role
   check, not a UI switch; foreign IDs must return 404.
   Exception: the `admin` read path (PDR-001, decisions C1 and C2;
-  FR-41 and FR-42 in `docs/SPECS.md`): `admin` may open normal
-  result entries of other users, but not their timeout entries;
+  FR-41 and FR-42 in `docs/SPECS.md`): `admin` may open other
+  users' entries with status `done` or `error`, but not those
+  with status `timeout`;
   the refusal is a uniform 404 that does not reveal existence.
 - **I2 Token validation (stories 34.4, 34.5):** Every resource server must
   check `iss`, `exp`, its own `aud` and `typ: at+jwt`; an `id_token` must

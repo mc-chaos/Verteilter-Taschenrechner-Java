@@ -23,7 +23,9 @@ On the same date the human also decided conditions C1 to C3 from
 the Devil gate to TASK-34.2; they are recorded below Q4. On
 2026-12-12 the human also partially answered Devil-gate condition
 C4 to TASK-34.2; the decision and the parts that remain open are
-recorded in the C4 section below Q4.
+recorded in the C4 section below Q4. On 2026-12-13 the human
+amended decision C2: entries with status `error` are treated
+for `admin` like normal result entries (amendment below Q4).
 
 ## Context
 
@@ -315,6 +317,17 @@ open and belong to stories 34.5 and 34.6: how the cleanup job,
 which has no `sub`, determines the owners of entries, and the
 semantics of FR-19 and FR-35, namely dry-run and confirmation.
 This PDR does not decide those two parts.
+
+#### Amendment of 2026-12-13 — `error` entries for `admin`
+
+**Amendment (2026-12-13):** The human clarified decision C2
+above: entries with status `error` are treated for `admin`
+like normal result entries. `admin` may therefore open other
+users' entries with status `done` or `error` via
+`GET /api/results/{id}`; only entries with status `timeout`
+remain refused to `admin` and readable only by the submitting
+user. Decision C2 as recorded on 2026-12-12 is otherwise
+unchanged.
 
 ### Explicitly not part of M4
 
