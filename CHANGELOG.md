@@ -19,6 +19,13 @@ SemVer is binding for every project. Version tags use the format
   compose stack.
 - M1.2 walking skeleton: SOAP backend, H2, Artemis, REST frontend, WebUI,
   E2E tests, OTLP and trace propagation.
+- M1.3 breadth: all four operators on BigInteger, negative operands, truncating
+  integer division, null-operand rejection, 100-digit limit, server timeout
+  display (DE/EN), and the cleanup CLI (keep last 10 rows).
+- Cleanup CLI manual job: `java -jar frontend.jar cleanup [--apply]` keeps the
+  newest 10 calculation rows in H2; dry-run by default, `--apply` asks for
+  confirmation before deleting.
+- Reply-consumer hardening (F5) and 43 JUnit tests (backend 18, frontend 25).
 - English unification of all project materials (docs, README, CHANGELOG,
   AGENTS.md, tests, scripts).
 - Gate chain with a documentation gate (chronicler updates README/CHANGELOG/docs).
@@ -43,6 +50,7 @@ SemVer is binding for every project. Version tags use the format
 
 ### Fixed
 
+- WebUI result polling now URL-encodes the correlation ID (F1).
 - The model configuration validator now also considers Marketplace and
   user-defined agents. Agents without a model are reported as a warning;
   `--strict` makes the validator exit with status 1 only when an agent has

@@ -63,7 +63,7 @@ async function calculate(a, b, operator) {
   let done = false;
   while (!done && Date.now() - start < 5000) {
     await new Promise(r => setTimeout(r, 500));
-    const r = await fetch("/api/results/" + correlationId);
+    const r = await fetch("/api/results/" + encodeURIComponent(correlationId));
     if (r.status === 404) { done = true; resultArea.textContent = t("error"); break; }
     const data = await r.json();
     if (r.status === 200) {
