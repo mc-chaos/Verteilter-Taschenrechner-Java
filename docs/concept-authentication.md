@@ -2,7 +2,7 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **concept-authentication.md**
 
-**Status:** Rough concept, decision basis only — not a decision.
+**Status:** Rough concept, decision basis only — not a decision. The IdP candidate for the spike is Rauthy.
 **Date:** 2026-12-12
 **Task:** TASK-34.1 (M4: Authentication)
 **Source:** Interview with the human; M4 approved to start.
@@ -67,16 +67,31 @@ must trigger the reload.
 
 Candidates:
 
+- Rauthy `ghcr.io/sebadob/rauthy:0.38.3`: Rust, embedded Hiqlite (Postgres
+  optional), memory in the tens of MB. Authorization Code with PKCE (S256),
+  refresh tokens, `client_credentials` in discovery with offline-verifiable JWT
+  via JWKS, introspection with client authentication, revocation, device flow,
+  RP-initiated and backchannel logout. Roles as `roles` claim in the access
+  token; groups only with the `groups` scope. Global issuer, audience per
+  client; token lifetimes per client. Declarative JSON bootstrap for clients,
+  users, roles and groups with `reconcile` on every start. `/health` and
+  `/ready` endpoints. Risks: 0.x maturity with possible breaking changes, no
+  official Spring Boot example, exact configuration of `pub_url`, `rp_id`,
+  `rp_origin`, `proxy_mode` and `trusted_proxies` required.
 - Kanidm `kanidm/server:1.12.3`: single container, embedded SQLite, 61 MB
   image. Roles only in `id_token` and `userinfo`, not in the access token.
   `client_credentials` returns an opaque JWE token and is not listed in
   discovery. No RP-initiated logout. No realm import. TLS mandatory even
   behind nginx. PKCE enforced even for confidential clients. Access-token
-  lifetime fixed at 15 minutes. Issuer and audience per client.
+  lifetime fixed at 15 minutes. Issuer and audience per client. Evaluated but
+  not selected for the spike; the started spike was abandoned.
 - Keycloak in dev mode: embedded H2, realm import, roles in the access token,
   standard-compliant `client_credentials`, RP logout, HTTP allowed in dev
   mode, but substantially larger memory footprint.
 - Zitadel: PostgreSQL mandatory, multiple containers, largest of the three.
+
+The human decided the spike evaluates Rauthy against Keycloak; the IdP choice
+itself remains in story 34.4.
 
 Kanidm must be pinned to `1.12.3`: on master / 1.13-dev, access tokens for
 OIDC clients become encrypted JWE and no opt-out has been merged.
@@ -89,7 +104,8 @@ A timeboxed spike answers five questions before the ADR:
 1. Role path to the backend and to the Operator-Services within the
    1-second budget.
 2. Token for service-to-service and the cleanup job: verifiable offline or
-   via introspection.
+   via introspection. For Rauthy, `client_credentials` is listed in discovery
+   and the token is expected to be offline-verifiable; to be verified.
 3. PKCE with Spring Security.
 4. Operation behind nginx with the step-ca certificate and a matching
    `origin`.
