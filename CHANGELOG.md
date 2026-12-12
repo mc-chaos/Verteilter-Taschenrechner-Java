@@ -36,6 +36,10 @@ SemVer is binding for every project. Version tags use the format
 - Trace-propagation proof: `tests/observability/trace_propagation.sh`
   verifies one request yields one trace spanning frontend and backend, with
   the correlation id as a span attribute and distinct span ids per service.
+- End-to-end demo smoke script `scripts/demo.sh`: posts add/sub/mul/div,
+  negatives, truncation, a 40-digit operand, a zero result and error cases,
+  polls each result and prints the last 10 history rows.
+
 ### Removed
 
 - ATDD example under `examples/atdd-pricing/` (Robot Framework) with its own

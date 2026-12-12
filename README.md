@@ -71,6 +71,39 @@ Start the stack:
 
 Open `http://localhost:8080`.
 
+## Demo
+
+Start the stack, then run the end-to-end smoke script against the WebUI:
+
+```bash
+export H2_PASSWORD=... ARTEMIS_USER=... ARTEMIS_PASSWORD=...
+./scripts/compose-up.sh
+# in another shell:
+bash scripts/demo.sh
+```
+
+`scripts/demo.sh` posts a series of calculations (add, sub, mul, div,
+negatives, truncation, a 40-digit operand, zero result) and error cases
+(zero operand, division by zero, non-numeric, over-limit), polls each
+result, and asserts the stored list (`count <= 10`, all results from this
+run present). The count depends on prior runs, so it is not a fixed 10.
+Example (shortened):
+
+```text
+=== add: 2 + 3 ===
+Request: {"a":"2","b":"3","operator":"add"}
+  correlationId=b774...6b09
+  polled: status=done result=5 errorCode=
+  -> PASS: add result 5
+...
+=== error: zero operand ===
+  POST HTTP 400 code=INVALID_OPERAND
+  -> PASS: zero operand 400 INVALID_OPERAND
+...
+list count: 10; expected present: True; success this run: 8
+DEMO: all checks passed
+```
+
 ## API overview
 
 - `POST /api/calculate` — body `{"a","b","operator"}`; `202` with
