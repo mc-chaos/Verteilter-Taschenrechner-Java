@@ -2,7 +2,7 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **concept-authentication.md**
 
-**Status:** Rough concept (Grob-Konzept), decision basis only — not a decision.
+**Status:** Rough concept, decision basis only — not a decision.
 **Date:** 2026-12-12
 **Task:** TASK-34.1 (M4: Authentication)
 **Source:** Interview with the human; M4 approved to start.
@@ -27,9 +27,9 @@ Authentication and authorization are both in scope (not authentication alone).
   FR-18) and needs per-user attribution plus a schema change.
 - IdP runs in compose; the IdP's own login page is accepted (no custom
   login page in the WebUI).
-- Users/roles as named by the human: Admin, User1, User2. Whether these are
-  three users or three roles, and whether Admin sees the history of all
-  users, is open (see section 7).
+- Roles are two groups: an admin group and a user group. Three users exist,
+  with usernames matching their role: `admin` in the admin group, `user1`
+  and `user2` in the user group.
 - E2E covers both: login in the browser and API tests with a token.
 
 Note: this supersedes the earlier accepted risk D1 (unauthenticated OTLP
@@ -81,7 +81,7 @@ Candidates:
 Kanidm must be pinned to `1.12.3`: on master / 1.13-dev, access tokens for
 OIDC clients become encrypted JWE and no opt-out has been merged.
 
-Fallstrick: older Nimbus versions reject `typ: at+jwt` (Kanidm issue #4769,
+Pitfall: older Nimbus versions reject `typ: at+jwt` (Kanidm issue #4769,
 fix PR #4757 closed and not merged). Verify with Spring Boot 4.2.
 
 A timeboxed spike answers five questions before the ADR:
@@ -125,9 +125,11 @@ explicitly not part of M4; another session handles it.
 
 ## 7. Open questions
 
-- Role model: three users or three roles; does Admin see the history of all
-  users?
+- Does Admin see the history of all users, while `user1` and `user2` see only
+  their own?
 - Behaviour of the history and of the timeout rules (FR-29, FR-31) with
   multiple concurrent users.
 - How the OTLP endpoint is secured.
 - Whether and where a session is stored.
+- If the OTLP endpoint authenticates, the browser SDK needs a token — a
+  design question for story 34.5, not mere server configuration.

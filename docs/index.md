@@ -22,7 +22,8 @@ index and to `docs/PROJECT.md`.
 | Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
-| Authentication concept | [concept-authentication.md](concept-authentication.md) | Rough concept for authentication and authorization (M4) || Task management | [task-management.md](task-management.md) | Backlog and tasks |
+| Authentication concept | [concept-authentication.md](concept-authentication.md) | Rough concept for authentication and authorization (M4) |
+| Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
 | Language Server | [lsp.md](lsp.md) | OpenCode configuration and language server |
@@ -35,6 +36,7 @@ index and to `docs/PROJECT.md`.
 
 > Note: `{{...}}` placeholders in the template files below are intentional
 > fill-in fields, not open TODOs.
+
 - [feature.md](templates/feature.md) — Feature prompt template
 - [bug.md](templates/bug.md) — Bug prompt template
 - [refactor.md](templates/refactor.md) — Refactoring prompt template
@@ -59,7 +61,8 @@ README.md  ->  docs/index.md  ->  docs/suggested_skills.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
-README.md  ->  docs/index.md  ->  docs/concept-authentication.mdREADME.md  ->  docs/index.md  ->  docs/task-management.md
+README.md  ->  docs/index.md  ->  docs/concept-authentication.md
+README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md
 README.md  ->  docs/index.md  ->  docs/templates/refactor.md
