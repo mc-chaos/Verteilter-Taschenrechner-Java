@@ -152,7 +152,7 @@ the backlog. This is recorded as a justified exception to the milestone
 order rule. Cleanup of worktrees, old branches and milestone closures is
 explicitly not part of M4; another session handles it.
 
-## 7. Open questions
+## 7. Open questions and decisions
 
 - Does Admin see the history of all users, while `user1` and `user2` see only
   their own? Owner: story 34.5. Decided: PDR-001 on 2026-12-12.

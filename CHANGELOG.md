@@ -46,6 +46,19 @@ SemVer is binding for every project. Version tags use the format
   over HTTP/JSON (1 s timeout), selected by `CALCULATOR_DISPATCH=remote|local`.
 - 59 JUnit tests (backend + operator service), `scripts/demo.sh` and
   `tests/observability/trace_propagation.sh` green.
+- M4 rough concept for authentication and authorization
+  (`docs/concept-authentication.md`): decided scope (real multi-user,
+  per-user history, two roles and three users, IdP login page, TLS via
+  step-ca) and security invariants I1 to I8.
+- IdP spike against Rauthy with evidence (TASK-34.1.1.3,
+  TASK-34.1.1.4): `roles` claim in the access token,
+  `client_credentials` verifiable offline via JWKS, Authorization
+  Code with PKCE (S256) and RP-initiated logout proven.
+- PDR-001 (`docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md`,
+  accepted): the human's decisions of 2026-12-12 on multi-user
+  operation, admin visibility, per-user history depth (FR-29/FR-31
+  unchanged), silent telemetry dropping without a valid token, and
+  RP-initiated logout with silent token refresh.
 
 ### Removed
 
