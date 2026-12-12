@@ -44,18 +44,36 @@ public class ReplyConsumer {
         this.pending = pending;
     }
 
-    /** Creates the selector consumer and arms the 4 s timeout. */
+    /**
+     * Creates the selector consumer and arms the 4 s timeout.
+     *
+     * <p>Correlation IDs are unique per request. Arming an ID that is already
+     * armed is rejected with {@link IllegalStateException} rather than replacing
+     * the existing consumer.</p>
+     */
     public void arm(String correlationId) {
+        Session session = null;
+        MessageConsumer consumer = null;
         try {
-            Session session = connection().createSession(false, Session.AUTO_ACKNOWLEDGE);
+            session = connection().createSession(false, Session.AUTO_ACKNOWLEDGE);
             Queue queue = session.createQueue(CalculationContract.REPLY_QUEUE);
             String selector = "JMSCorrelationID = '" + correlationId.replace("'", "''") + "'";
-            MessageConsumer consumer = session.createConsumer(queue, selector);
+            consumer = session.createConsumer(queue, selector);
             consumer.setMessageListener(message -> handle(correlationId, message));
-            handles.put(correlationId, new Handle(session, consumer));
-            pending.arm(correlationId, () -> disarm(correlationId));
+            Handle handle = new Handle(session, consumer);
+            if (handles.putIfAbsent(correlationId, handle) != null) {
+                closeQuietly(handle);
+                throw new IllegalStateException(
+                        "Reply consumer already armed for correlation id: " + correlationId);
+            }
+            try {
+                pending.arm(correlationId, () -> disarm(correlationId));
+            } catch (RuntimeException error) {
+                disarm(correlationId);
+                throw error;
+            }
         } catch (JMSException error) {
-            disarm(correlationId);
+            closeQuietly(session, consumer);
             throw new IllegalStateException("Reply consumer could not be armed", error);
         }
     }
@@ -95,10 +113,47 @@ public class ReplyConsumer {
 
     private synchronized Connection connection() throws JMSException {
         if (connection == null) {
-            connection = connectionFactory.createConnection();
-            connection.start();
+            Connection created = connectionFactory.createConnection();
+            try {
+                created.start();
+            } catch (JMSException error) {
+                // Never retain a half-initialised connection: close it and
+                // let the next arm() attempt build a fresh one.
+                closeQuietly(created);
+                throw error;
+            }
+            connection = created;
         }
         return connection;
+    }
+
+    private static void closeQuietly(Handle handle) {
+        closeQuietly(handle.session(), handle.consumer());
+    }
+
+    private static void closeQuietly(Session session, MessageConsumer consumer) {
+        if (consumer != null) {
+            try {
+                consumer.close();
+            } catch (JMSException ignored) {
+                // Best effort; the session close below is the fallback.
+            }
+        }
+        if (session != null) {
+            try {
+                session.close();
+            } catch (JMSException ignored) {
+                // Nothing left to clean up.
+            }
+        }
+    }
+
+    private static void closeQuietly(Connection connection) {
+        try {
+            connection.close();
+        } catch (JMSException ignored) {
+            // The caller rethrows the original failure.
+        }
     }
 
     private record Reply(String result, String errorCode) {
