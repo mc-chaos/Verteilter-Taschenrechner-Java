@@ -1,11 +1,11 @@
 ---
 id: TASK-6
 title: 'M0: Align the agent configuration with the project roles'
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-12 02:54'
+updated_date: '2026-12-12 09:26'
 labels: []
 milestone: m-0
 dependencies: []
