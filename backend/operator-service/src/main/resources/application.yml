@@ -8,3 +8,9 @@ spring:
 calculator:
   # Exactly one operator per instance: add, sub, mul or div.
   operator: ${CALCULATOR_OPERATOR:add}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

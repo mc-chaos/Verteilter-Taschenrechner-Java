@@ -20,6 +20,10 @@ spring:
     pub-sub-domain: false
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
   tracing:
     enabled: true
     sampling:
