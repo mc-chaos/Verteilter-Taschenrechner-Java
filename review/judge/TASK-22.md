@@ -1,12 +1,12 @@
-# Judge-Votum TASK-22 — M1.4: Härtung und Nachweis
+# Judge-Votum TASK-22 — M1.4: Härtung und Nachweis (Neuprüfung)
 
 - **Task:** TASK-22 (Abnahmekriterien #1–#3)
 - **Gate:** judge
 - **Datum:** 2026-12-12
 - **Geprüfter Stand:** Worktree `worktrees/m1-task-22-hardening`, Branch
-  `M1/task-22-hardening`, Commit `a93d87c` (clean; `ca122b7`, `df3c231`,
-  `7ad9a5a`, `a93d87c` seit `ae97992`)
-- **Votum:** `fail-mit-Auflagen`
+  `M1/task-22-hardening`, Commit `7e5c43f` (HEAD `3103a05` fügt nur dieses
+  Votum hinzu; `ca122b7`, `df3c231`, `7ad9a5a`, `a93d87c` seit `ae97992`)
+- **Votum:** `pass` (ersetzt `fail-mit-Auflagen` vom Erstvotum)
 
 ## Eigener Nachweis
 
@@ -44,16 +44,14 @@
   `CleanupCli.java:116` verweigert `--apply` ohne interaktives Terminal
   (Exit 2), `:186-190` hängt den Rollback-Fehler als suppressed an, statt
   die `SQLException` zu maskieren.
-- **#3 CHANGELOG aktualisiert: NICHT erfüllt.** Kein Commit des Tasks
-  berührt `CHANGELOG.md`: `git diff ae97992..HEAD -- CHANGELOG.md` ist
-  leer; die vier Commits `ca122b7`/`df3c231`/`7ad9a5a`/`a93d87c` ändern
-  nur `CleanupCli.java`, `nginx.conf`, `CalculationController.java`,
-  `config/otel-collector.yaml` sowie `tests/observability/`. Unter
-  `## [Unreleased]` (`CHANGELOG.md:9`) stehen M1.2 (`:20`) und M1.3
-  (`:22`); ein Eintrag zu M1.4 (Härtung, Trace-Propagation-Nachweis,
-  Collector-Debug) fehlt. Anders als in TASK-21 ist die CHANGELOG-Pflege
-  hier ausdrückliches Abnahmekriterium #3 und damit Judge-Gegenstand,
-  nicht nur Aufgabe des nachfolgenden Documentation-Gates.
+- **#3 CHANGELOG aktualisiert: erfüllt (nach Auflage A1).** Commit
+  `7e5c43f` (`Role: governance`) ergänzt unter `## [Unreleased]`
+  (`CHANGELOG.md:9`) fünf Einträge zu M1.4: Correlation-ID-Tagging
+  (`:34`), Trace-Propagation-Nachweis (`:36`), Collector-Debug-`detailed`
+  (`:55`), Cleanup-CLI-Härtung (`:70`) und 16-Hex-W3C-Span-ID (`:73`).
+  Beleg: `git diff ae97992..HEAD -- CHANGELOG.md` zeigt genau diese
+  13 eingefügten Zeilen. Im Erstvotum war #3 nicht erfüllt (leerer Diff,
+  kein M1.4-Eintrag); das ist durch A1 geschlossen.
 
 ## Auflagen aus früheren Gates
 
@@ -63,15 +61,13 @@ früheres Votum nennt TASK-22 (`grep -rn TASK-22 review/` → keine Treffer
 vor diesem Votum). Die dort vermerkte fehlende `--help`-Option der
 Cleanup-CLI ist kein Abnahmekriterium und bleibt Hinweis, keine Auflage.
 
-## Auflage
+## Auflage aus dem Erstvotum — geschlossen
 
-- **A1 (prüfbar):** `CHANGELOG.md` unter `## [Unreleased]` um die
-  M1.4-Änderungen ergänzen (Cleanup-CLI-Härtung/W3C-Span-ID aus
-  `ca122b7`, Correlation-ID-Tag aus `df3c231`, detailliertes
-  Collector-Debug aus `7ad9a5a`, Observability-Nachweis aus `a93d87c`).
-  Erfüllung prüfbar per `git log --oneline ae97992..HEAD -- CHANGELOG.md`
-  (mindestens ein Commit) und Sichtprüfung des Eintrags. Danach ist das
-  Votum ohne erneute Prüfung von #1/#2 auf `pass` zu stellen.
+- **A1:** geschlossen durch `7e5c43f` (siehe Kriterium #3 oben). Seit
+  `a93d87c` ändern `7e5c43f` und `3103a05` nur `CHANGELOG.md` und dieses
+  Votum (`git diff --stat a93d87c..HEAD` → 2 Dateien); #1 und #2 sind
+  daher wie im Erstvotum angekündigt nicht erneut geprüft, ihre
+  Nachweise oben gelten unverändert. Keine weiteren Auflagen offen.
 
 ## Hinweise (keine Auflagen)
 
