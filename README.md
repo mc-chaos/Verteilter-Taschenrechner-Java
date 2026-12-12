@@ -80,6 +80,19 @@ Open `http://localhost:8080`.
   cleaned-up ID.
 - `GET /api/history` — last 10 calculations `{id,a,b,operator,result}`.
 
+## Manual cleanup
+
+The frontend jar ships a cleanup job that keeps the newest 10 calculation rows
+in H2:
+
+```bash
+java -jar frontend.jar cleanup          # dry run: prints how many rows would be deleted
+java -jar frontend.jar cleanup --apply  # delete after interactive confirmation
+```
+
+The H2 connection uses `H2_URL`, `H2_USER` and `H2_PASSWORD` (default URL
+`jdbc:h2:tcp://h2:9092/./data/calculator`).
+
 ## Testing
 
 ```bash

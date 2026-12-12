@@ -113,6 +113,8 @@ services:
     user: "10001:10001"
     volumes:
       - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro,Z
+    environment:
+      - DEBUG_VERBOSITY=detailed  # demo-only: enables detailed span dump for observability proof
     command:
       - --config=/etc/otelcol/config.yaml
 

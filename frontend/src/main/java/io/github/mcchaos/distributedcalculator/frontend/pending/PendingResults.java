@@ -99,12 +99,19 @@ public class PendingResults {
         scheduler.scheduleWithFixedDelay(this::sweep, 5, 5, TimeUnit.SECONDS);
     }
 
-    /** Registers a pending entry and starts its timeout. */
+    /**
+     * Registers a pending entry and starts its timeout.
+     *
+     * <p>Correlation IDs are unique per request (a frontend-generated UUID).
+     * Arming an ID that is already pending or still within its grace period is
+     * rejected with {@link IllegalStateException} instead of silently replacing
+     * the existing entry: replacing it would orphan the old timeout task, which
+     * could later disarm the new consumer. Callers must use a fresh ID.</p>
+     */
     public void arm(String correlationId, Runnable onTimeout) {
         Entry entry = new Entry();
-        Entry previous = entries.put(correlationId, entry);
-        if (previous != null) {
-            previous.cancelTimeout();
+        if (entries.putIfAbsent(correlationId, entry) != null) {
+            throw new IllegalStateException("Correlation id already in use: " + correlationId);
         }
         ScheduledFuture<?> task = scheduler.schedule(() -> {
             if (entry.expire()) {

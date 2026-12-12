@@ -12,10 +12,14 @@ function readTraceparent() {
 
 function nowNs() { return (BigInt(Date.now()) * 1000000n).toString(); }
 
-async function sendCalculateSpan() {
+async function sendCalculateSpan(correlationId) {
   const ctx = readTraceparent();
   if (!ctx) return;
   const spanId = (crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "").slice(0, 16) : ("" + Math.random()).slice(2, 18);
+  const attributes = [{ key: "operation", value: { stringValue: "calculate" } }];
+  if (correlationId) {
+    attributes.push({ key: "correlation.id", value: { stringValue: correlationId } });
+  }
   const start = nowNs();
   // end after a tick; fire-and-forget
   setTimeout(async () => {
@@ -31,7 +35,7 @@ async function sendCalculateSpan() {
             kind: 3,
             startTimeUnixNano: start,
             endTimeUnixNano: end,
-            attributes: [{ key: "operation", value: { stringValue: "calculate" } }],
+            attributes: attributes,
           }],
         }],
       }],
@@ -46,7 +50,6 @@ async function sendCalculateSpan() {
   }, 10);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const btn = document.getElementById("calculate");
-  if (btn) btn.addEventListener("click", () => sendCalculateSpan());
-});
+// The correlation id is only known after the POST response, so app.js calls
+// this once it has one; the span stays fire-and-forget.
+window.sendCalculateSpan = sendCalculateSpan;
