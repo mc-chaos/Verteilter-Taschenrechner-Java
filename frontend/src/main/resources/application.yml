@@ -19,6 +19,10 @@ spring:
       time-to-live: 4s
 
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
   tracing:
     enabled: true
     sampling:
