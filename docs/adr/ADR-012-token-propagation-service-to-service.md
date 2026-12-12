@@ -49,16 +49,26 @@ spike, the user token and the service token carried the same
 `azp` value (`confidential-app`), so `azp` alone does not
 separate a user from a service (TASK-34.1.1.3, TASK-34.1.1.4;
 condition G1). Identity follows from the workload's own client,
-its own audience and its scope instead.
+its own audience and its scope instead. For each workload
+client, `azp` is assigned to a role explicitly (invariant I3).
+For service-to-service calls, the receiving service authorizes
+by `azp` together with its own audience, not by `sub`
+(TASK-34.4.6).
 
 The user context reaches the backend through a token exchange
 at the frontend. The frontend exchanges the signed-in user's
-token for a token whose audience is the backend and which
-still carries the user's `sub` claim. User identity is thus
-propagated as an exchanged token with its own audience, not as
-the unchanged original token. The backend enforces
-`owner = sub` from that exchanged token (invariant I1) and
-applies the admin rules of PDR-001 server-side.
+token for a token that carries the backend audience in
+addition to its original audience and still carries the user's
+`sub` claim unchanged. User identity is thus propagated as an
+exchanged token, not as the unchanged original token. The
+receiving service must require its own audience to be present
+in that token and must not accept a token without it. The
+backend enforces `owner = sub` from that exchanged token
+(invariant I1) and applies the admin rules of PDR-001
+server-side. Carrying the original audience alongside the
+backend audience is a precision of invariant I3, not a
+contradiction to it: each receiving workload still requires
+its own audience.
 
 Hops without a user reference — backend to the operator
 services, the cleanup job and the OTLP endpoint — carry
@@ -82,21 +92,24 @@ EdDSA needs a custom decoder. This ADR does not settle how
 that check is implemented in a Java service; that remains the
 subject of the IdP decision in TASK-34.4.1.
 
-Condition: token exchange with a preserved `sub` is not proven
-for the candidate IdP. This decision counts as proven only
-when the spike TASK-34.4.8 demonstrates the exchange. That
-spike is created but not yet performed. If it fails to
-demonstrate the exchange, this decision must be made again
-before the IdP choice in TASK-34.4.1.
+Proven by TASK-34.4.8: the candidate IdP in the pinned version
+performs the exchange as an RFC 8693 token exchange at the
+`/oidc/token` endpoint. The exchanged token keeps the user's
+`sub` unchanged, carries `typ=at+jwt` in its JOSE header and
+is verifiable offline via JWKS. The exchange does not by
+itself guarantee a `sub`: exchanging a service token keeps
+`sub` absent, and the IdP refuses such a token at its userinfo
+endpoint. The rejection of a token without `sub` on a user
+read path of the product is not proven by this spike; it
+remains implementation.
 
-Three points stay open in this ADR and belong to the design in
+Two points stay open in this ADR and belong to the design in
 story 34.5: how a token is physically carried on the SOAP hop
 and on the JMS hop (the sources fix the token and the client,
-not a header element or a message property), the concrete
-audience and scope assigned to each workload, and the endpoint
-or mechanism by which the frontend performs the exchange.
-None of these points changes the decision above, but none may
-be read as decided by it.
+not a header element or a message property), and the concrete
+audience and scope assigned to each workload. Neither point
+changes the decision above, but neither may be read as decided
+by it.
 
 ## Consequences
 
@@ -104,8 +117,9 @@ be read as decided by it.
   token issued for one audience proves no identity at another
   (invariants I2 and I3).
 - Positive: the user context reaches the backend as an
-  exchanged token with the backend as audience and the user's
-  `sub` preserved. The backend can therefore enforce
+  exchanged token carrying the backend audience in addition
+  to its original audience, with the user's `sub` preserved.
+  The backend can therefore enforce
   `owner = sub` on read paths (invariant I1) and attribute a
   calculation to its submitting user. Service tokens without
   `sub` are rejected on user read paths instead of being
@@ -126,11 +140,19 @@ be read as decided by it.
   frontend. If the exchange fails, the request must be
   rejected; falling back to a service token without a user
   context is not permitted.
-- Risks: the ability to exchange a token while preserving
-  `sub` is a hard condition for the IdP choice and can change
-  it. If a spike does not prove the exchange for the
-  candidate IdP, this decision must be made again before the
-  IdP choice in TASK-34.4.1.
+- Negative: the exchange works only when `allowed_resources`
+  is set on the client. The bootstrap path of the candidate
+  IdP cannot set this field; only the admin API can. Without
+  it, the IdP answers an exchange with HTTP 400 and
+  `invalid_target`. The exchange is also available only to
+  confidential clients. Client bootstrap therefore runs via
+  the admin API, under the secrets rules of invariant I7; its
+  concrete design belongs to story 34.5 and its implementation
+  to story 34.7.
+- Risks: a token exchange preserving `sub` is proven for the
+  candidate IdP (TASK-34.4.8), but it remains a hard condition
+  for the IdP choice in TASK-34.4.1. Another provider would
+  have to prove the same capability.
 - Risks: the `aud` and `typ` verification is proven for the
   candidate IdP (TASK-34.4.6), but it remains dependent on the
   IdP decision in TASK-34.4.1. For another provider, the
@@ -192,6 +214,8 @@ be read as decided by it.
 - TASK-34.4.6 — spike evidence on token verification: RS256
   per client, explicit `iss`, `exp`, `aud` and `typ` checks,
   `id_token` rejected as bearer token
-- TASK-34.4.8 — open spike on token exchange with preserved
-  `sub` (created, not yet performed)
+- TASK-34.4.8 — spike evidence on token exchange: RFC 8693
+  exchange at `/oidc/token` preserves `sub`, carries
+  `typ=at+jwt`, verifiable offline via JWKS; audience list
+  and `allowed_resources` finding included
 - Triggering task: TASK-34.4.3

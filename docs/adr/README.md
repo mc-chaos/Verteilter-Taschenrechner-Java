@@ -97,6 +97,7 @@ Create a new ADR file using this template:
 | [ADR-007](ADR-007-java-25-and-maven.md) | Java 25 LTS and Maven | accepted |
 | [ADR-008](ADR-008-activemq-artemis.md) | ActiveMQ Artemis | accepted |
 | [ADR-009](ADR-009-internal-protocol-http-json.md) | Internal protocol router/operator over HTTP/JSON | accepted |
+| [ADR-010](ADR-010-rauthy-as-identity-provider.md) | Rauthy as identity provider (2026-12-12, TASK-34.4.1) | accepted |
 | [ADR-011](ADR-011-step-ca-tls-termination.md) | TLS termination with step-ca (2026-12-12, TASK-34.4.2) | accepted |
 | [ADR-012](ADR-012-token-propagation-service-to-service.md) | Token propagation service-to-service (2026-12-12, TASK-34.4.3) | accepted |
 | [ADR-013](ADR-013-session-storage.md) | Session storage (2026-12-12, TASK-34.4.4) | accepted |
