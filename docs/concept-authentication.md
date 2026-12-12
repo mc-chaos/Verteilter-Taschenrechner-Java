@@ -1,0 +1,133 @@
+# Concept — Authentication and authorization (M4)
+
+[README](../README.md) → [docs/index.md](index.md) → **concept-authentication.md**
+
+**Status:** Rough concept (Grob-Konzept), decision basis only — not a decision.
+**Date:** 2026-12-12
+**Task:** TASK-34.1 (M4: Authentication)
+**Source:** Interview with the human; M4 approved to start.
+
+## 1. Purpose and scope
+
+This document is the rough concept for introducing authentication and
+authorization into the distributed calculator. It records the decided scope,
+the decided TLS approach, the open IdP decision and the open questions so
+that later lanes (PDR, SPEC delta, ADR, design, fine concept, implementation,
+acceptance) do not have to re-ask them. It is a decision basis, not a
+decision: the IdP choice and the design details remain open and are settled
+in stories 34.4 and 34.5.
+
+Authentication and authorization are both in scope (not authentication alone).
+
+## 2. Scope (decided by the human)
+
+- Every component authenticates: WebUI, Frontend, Backend, Operator-Services
+  and the OTLP endpoint. Service-to-service traffic is included.
+- Real multi-user. The history is global today (`ORDER BY id DESC LIMIT 10`,
+  FR-18) and needs per-user attribution plus a schema change.
+- IdP runs in compose; the IdP's own login page is accepted (no custom
+  login page in the WebUI).
+- Users/roles as named by the human: Admin, User1, User2. Whether these are
+  three users or three roles, and whether Admin sees the history of all
+  users, is open (see section 7).
+- E2E covers both: login in the browser and API tests with a token.
+
+Note: this supersedes the earlier accepted risk D1 (unauthenticated OTLP
+endpoint, ADR-006) and the single-user assumption in `concept.md` (section 2,
+item 21). Those documents are updated in stories 34.2-34.5, not here.
+
+## 3. TLS (decided)
+
+- step-ca (smallstep) as a dedicated container with a JWK provisioner,
+  without ACME.
+- Short-lived leaf certificates (about 24 h).
+- Renewal via `step ca renew --daemon --exec "nginx -s reload"` inside the
+  webui container.
+- nginx remains the TLS terminator.
+- Port 8443 instead of 443, because `cap_drop: ALL` without
+  `NET_BIND_SERVICE` forbids binding below 1024.
+
+Side effects (to be updated in stories 34.2-34.5, not here):
+
+- `README.md`, `docs/uebergabe.md`, `tests/README.md`,
+  `tests/observability/README.md` and `scripts/demo.sh` reference
+  `http://localhost:8080`; these need updating to the HTTPS endpoint.
+- Every `curl` needs `--cacert`.
+- Browser tests need `ignoreHTTPSErrors` in the context; the real chain
+  check belongs in RESTinstance (`ssl_verify`) and `curl --cacert`.
+- `localStorage` for the language choice loses its value once, because
+  scheme and port change.
+- No healthcheck exists yet.
+
+Pitfall: nginx caches SSL certificates since 1.27.2. Without a reload after
+renewal the demo silently runs out (expired certificate). The renewal daemon
+must trigger the reload.
+
+## 4. IdP (open — decided in story 34.4)
+
+Candidates:
+
+- Kanidm `kanidm/server:1.12.3`: single container, embedded SQLite, 61 MB
+  image. Roles only in `id_token` and `userinfo`, not in the access token.
+  `client_credentials` returns an opaque JWE token and is not listed in
+  discovery. No RP-initiated logout. No realm import. TLS mandatory even
+  behind nginx. PKCE enforced even for confidential clients. Access-token
+  lifetime fixed at 15 minutes. Issuer and audience per client.
+- Keycloak in dev mode: embedded H2, realm import, roles in the access token,
+  standard-compliant `client_credentials`, RP logout, HTTP allowed in dev
+  mode, but substantially larger memory footprint.
+- Zitadel: PostgreSQL mandatory, multiple containers, largest of the three.
+
+Kanidm must be pinned to `1.12.3`: on master / 1.13-dev, access tokens for
+OIDC clients become encrypted JWE and no opt-out has been merged.
+
+Fallstrick: older Nimbus versions reject `typ: at+jwt` (Kanidm issue #4769,
+fix PR #4757 closed and not merged). Verify with Spring Boot 4.2.
+
+A timeboxed spike answers five questions before the ADR:
+
+1. Role path to the backend and to the Operator-Services within the
+   1-second budget.
+2. Token for service-to-service and the cleanup job: verifiable offline or
+   via introspection.
+3. PKCE with Spring Security.
+4. Operation behind nginx with the step-ca certificate and a matching
+   `origin`.
+5. Idempotent bootstrap without realm import.
+
+Spike code is not merged.
+
+## 5. Impact on existing documents (named only — changed in 34.2-34.5)
+
+- `docs/SPECS.md`: Non-Goals, FR-22, NFR-18, actor in section 2, open point
+  in section 10, new requirements.
+- `docs/PROJECT.md`: Non-Goals, scope, section 9 (security), risks,
+  milestone table.
+- `docs/architecture.md`.
+
+## 6. Milestone structure
+
+Epic TASK-34 with stories:
+
+1. 34.1 Rough concept (this document)
+2. 34.2 PDR
+3. 34.3 SPEC delta
+4. 34.4 ADR (IdP choice)
+5. 34.5 Design
+6. 34.6 Fine concept
+7. 34.7 Implementation
+8. 34.8 Acceptance
+
+The human approved starting M4 although M1-M3 are still formally active in
+the backlog. This is recorded as a justified exception to the milestone
+order rule. Cleanup of worktrees, old branches and milestone closures is
+explicitly not part of M4; another session handles it.
+
+## 7. Open questions
+
+- Role model: three users or three roles; does Admin see the history of all
+  users?
+- Behaviour of the history and of the timeout rules (FR-29, FR-31) with
+  multiple concurrent users.
+- How the OTLP endpoint is secured.
+- Whether and where a session is stored.
