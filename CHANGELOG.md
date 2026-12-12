@@ -8,6 +8,11 @@ SemVer is binding for every project. Version tags use the format
 
 ## [Unreleased]
 
+### Added
+
+- Spring Boot Actuator health endpoints (`GET /actuator/health`, status UP)
+  for every service (backend, frontend, operator-service); only `health`
+  and `info` are exposed. The hand-written `/health` controllers remain.
 ## [1.0.0] - 2026-12-12
 
 ### Added

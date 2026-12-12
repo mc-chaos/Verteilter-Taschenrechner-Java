@@ -117,7 +117,11 @@ DEMO: all checks passed
   `{"status","result","error"}` once resolved; `404` for unknown or
   cleaned-up ID.
 - `GET /api/history` — last 10 calculations `{id,a,b,operator,result}`.
-
+- `GET /actuator/health` — Spring Boot Actuator health endpoint on every
+  service (backend, frontend, operator-service); returns `{"status":"UP"}`.
+  Only `health` and `info` are exposed; the hand-written `/health`
+  controllers remain. The OTel Collector does not query it; it only
+  receives OTLP.
 ## Manual cleanup
 
 The frontend jar ships a cleanup job that keeps the newest 10 calculation rows
