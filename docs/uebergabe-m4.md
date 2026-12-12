@@ -7,7 +7,8 @@
 **Worktree:**
 `worktrees/M4/task-34-authentication`
 **Branch:** `M4/task-34-authentication`
-**HEAD:** `989448b`
+**HEAD:** `c6a95f7` (the documentation-gate commit for
+story 34.2 follows after it)
 
 ## Purpose
 
@@ -116,15 +117,24 @@ the same files.
 
 ### TASK-34.2 — Story: PDR
 
-- Status: `In Progress`. AC 1 to 5 unchecked in the task file.
+- Status: `In Progress` in the task file; AC 1 to 5 are
+  checked (5/5). After this documentation gate the story is
+  complete on this branch; merge and push stay with the other
+  session (section 3).
 - Delivered: PDR-001 in `docs/pdr/` with status `accepted`
-  (human decisions Q1 to Q4 of 2026-12-12), plus the
-  `CHANGELOG.md` entry under Unreleased.
-- Gates: the gate chain for this story has not run yet. The task
-  file holds only backlog notes (reading of review finding F9
-  from story 34.1, and the editorial heading note). No Test,
-  Judge, Devil, Review or Documentation vote is recorded on
-  TASK-34.2 itself.
+  (human decisions Q1 to Q4 and Devil conditions C1 to C3 of
+  2026-12-12), the index entry in `docs/pdr/README.md`, and
+  the `CHANGELOG.md` entry under Unreleased. The built
+  product still has no authentication; implementation is
+  story 34.7.
+- Gates: Test (validator) PASS at `c6a95f7` after the fix in
+  `24abcba`; Judge PASS with AC 1 to 5 checked; Devil
+  (skeptic) first No-Go with conditions C1 to C8, then Go at
+  `c6a95f7` after the human decisions on C1 to C3 (C1 to C3
+  closed; C4 to C8 open and referred to later stories, C9 to
+  C12 new; see section 4); Review (paladin) PASS with
+  non-blocking findings R1 to R6, all referred to later
+  stories (section 4); Documentation: this gate.
 
 ### TASK-34.3 — Story: SPEC delta
 
@@ -189,6 +199,8 @@ In order, oldest first. Nothing is pushed or merged.
 | `e7ff83b` | Spike findings in the concept |
 | `10dfb59` | Security invariants |
 | `989448b` | Documentation gate |
+| `24abcba` | Trailing newlines in CHANGELOG and PDR README |
+| `c6a95f7` | Human decisions C1 to C3 in PDR-001 |
 
 ## 3. Human decisions (2026-12-12)
 
@@ -215,6 +227,20 @@ Each decision below was made by the human on 2026-12-12.
   - RP-initiated logout ends the IdP session and the application
     session; an expiring token is refreshed silently until the
     IdP session ends (Q4, Option A).
+- Devil-gate decisions in PDR-001 (human, 2026-12-12):
+  - C1 (admin view depth): the admin view is the union of the
+    newest 10 entries per user, up to 30 rows with the three
+    M4 users; FR-15 and FR-18 are amended in story 34.3.
+  - C2 (read rule for `GET /api/results/{id}`): `admin` may
+    open normal result entries of other users, but not their
+    timeout entries; a timeout entry stays readable only by
+    its submitter, and retrieval of another user's timeout
+    entry is refused without revealing its existence. The
+    check is server-side.
+  - C3 (entries without an owner): existing M1-M3 entries
+    without user attribution are assigned to the admin user;
+    nothing is deleted in the migration and nothing is kept
+    invisible.
 - Open questions in the concept need an owner and a due anchor,
   not calendar dates. The Judge re-vote on TASK-34.1 accepts
   this reading for AC 5.
@@ -228,11 +254,10 @@ Each decision below was made by the human on 2026-12-12.
 
 ## 4. Open points and conditions
 
-- Story 34.2 still needs its gate chain: Test, Judge, Devil,
-  Review, Documentation, then Merge (order per
-  `docs/project-start.md` section 5; the AGENTS.md gate chain
-  also names Documentation before Merge). Its AC 1 to 5 are
-  unchecked in the task file although PDR-001 is accepted.
+- Story 34.2: gate chain up to Documentation complete (this
+  gate); AC 1 to 5 checked. Merge and push stay with the
+  other session. Open conditions and findings from its Devil
+  and Review gates are listed below.
 - Devil conditions from story 34.1 (skeptic, 2026-12-12):
   - G1: service identity must not rely on `azp` alone; one
     client per workload with its own audience and scope; user
@@ -265,6 +290,61 @@ Each decision below was made by the human on 2026-12-12.
   - Mark the Keycloak comparison as research, not as a spike.
   - Fix the OTLP token path and the collector extension (G3).
   - Do not base service identity on `azp` alone (G1).
+- Devil conditions from story 34.2 (skeptic): C1 to C3 closed
+  by the human decisions of 2026-12-12 (section 3). Open,
+  non-blocking for story 34.2:
+  - C4: per-user retention vs. a cleanup job without user
+    identity is under-specified (admin retention, orphaned
+    owners, FR-19/FR-35 dry-run and confirmation semantics).
+    Stories 34.5 and 34.6.
+  - C5: Q4 asserts silent refresh until the end of the IdP
+    session as decided, though it depends on session design
+    and IdP; phrase as intent with a verification condition.
+    Stories 34.4 and 34.5.
+  - C6: "no further roles or users" can be misread against
+    service clients; clarify end-user roles and users vs.
+    service clients. Story 34.4.
+  - C7: Q3 names no test evidence for making the telemetry
+    gap visible in tests. Stories 34.4 and 34.5.
+  - C8: multi-user reply-queue precondition from SPECS
+    section 10 not addressed (shared selector FR-17, queue
+    bound NFR-26). Story 34.6.
+  - C9: invariant I1 in the concept is not reconciled with
+    the C2 admin read exception; carve out admin normal-entry
+    reads, keep timeout entries under `owner = sub`. Blocks
+    story 34.5. Stories 34.3 and 34.5.
+  - C10: history list cannot express C2; the DTO needs status,
+    correlation ID and owner per row. Must be handled in
+    story 34.3. Stories 34.3 and 34.5.
+  - C11: affected list in PDR-001 omits
+    `GET /api/results/{correlationId}` and FR-30, both touched
+    by the C2 refusal rule. Story 34.3.
+  - C12: C3 statement "nothing is deleted" holds only for the
+    migration; per-user retention will delete migrated admin
+    entries beyond the newest 10. Stories 34.3 and 34.7.
+- Review findings from story 34.2 (paladin, PASS,
+  non-blocking):
+  - R1 (Medium): reconcile invariant I1 with the admin read
+    exception; timeout entries stay under `owner = sub`.
+    Stories 34.3 and 34.5.
+  - R2 (Medium): history DTO needs status, correlation ID
+    and owner per row (the fields the read rule needs).
+    Stories 34.3 and 34.5.
+  - R3 (Low): refusal must be uniform per caller and must
+    not distinguish an unknown ID from a forbidden timeout
+    entry. Stories 34.3 and 34.5.
+  - R4 (Medium): authorization must be one atomic server-side
+    check on the stored row state; define behaviour for
+    pending foreign entries (the timeout transition wins).
+    Story 34.5.
+  - R5 (Low): owner filter and admin flag from the token
+    only, never from request input; add a negative test.
+    Stories 34.3 and 34.5.
+  - R6 (Low): qualify "nothing is deleted" as migration-only
+    (story 34.3; migrated entries may later be deleted by
+    per-user retention, story 34.7), and rephrase the silent
+    refresh as intent with a verification condition (stories
+    34.4 and 34.5).
 
 ## 5. Known pitfalls
 
@@ -315,8 +395,9 @@ git status --short
 
 In the order in which they are due:
 
-1. Run the gate chain for story 34.2 and check its AC 1 to 5 in
-   the task file.
+1. Story 34.2 is complete after this documentation gate
+   (merge and push stay with the other session). Next step
+   is story 34.4, with the preconditions from section 4.
 2. Start story 34.4 after the conditions in section 4 are met:
    RS256 or custom decoder proved, Keycloak comparison marked
    as research, OTLP token path and collector extension fixed,

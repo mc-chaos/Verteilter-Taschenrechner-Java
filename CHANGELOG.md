@@ -58,7 +58,12 @@ SemVer is binding for every project. Version tags use the format
   accepted): the human's decisions of 2026-12-12 on multi-user
   operation, admin visibility, per-user history depth (FR-29/FR-31
   unchanged), silent telemetry dropping without a valid token, and
-  RP-initiated logout with silent token refresh.
+  RP-initiated logout with silent token refresh. Also decided on
+  2026-12-12 (Devil-gate conditions C1 to C3): the admin view is the
+  union of the newest 10 entries per user (up to 30 rows; FR-15 and
+  FR-18 change in story 34.3); `admin` may open other users' normal
+  results but not their timeout entries; existing ownerless M1-M3
+  entries are assigned to the admin user.
 
 ### Removed
 
