@@ -1,8 +1,4 @@
-# AGENTS.md — Project guidelines for {{project-name}}
-
-> **Fill-in note (delete after completing):** Replace all placeholders in
-> double curly braces (`{{…}}`). Delete the sections marked as optional that
-> this project does not need. Remove this note afterwards.
+# AGENTS.md — Project guidelines for Distributed Calculator
 
 This file complements the global agent instructions. It applies to **all
 agents** and contributors in this repository. Entry point for humans:
@@ -240,7 +236,9 @@ The orchestrator reads none of it. It queries the status and routes.
 - Update `CHANGELOG.md` after every feature (Keep a Changelog).
 - On a content problem (e.g. wrong schema, outdated format): report it
   **immediately and before the PR** — never only after the merge.
-- {{additional principles that apply to this project}}
+- The specification [docs/SPECS.md](docs/SPECS.md) is authoritative for
+  the product behaviour; code that deviates from it is a finding, not a
+  feature.
 
 ## 1. Golden rule: changes only via feature branch and pull request
 
@@ -252,7 +250,7 @@ The orchestrator reads none of it. It queries the status and routes.
   `main`. Worktrees live under `worktrees/` (gitignored).
 
 ```bash
-git worktree add worktrees/{{branch-name}} -b {{branch-name}}
+git worktree add worktrees/m1-task-20-skeleton -b M1/task-20-walking-skeleton
 ```
 
 Details: [docs/workflow.md](docs/workflow.md).
@@ -293,7 +291,7 @@ Details: [docs/security.md](docs/security.md).
 ## 3. Storage of agents and agent skills
 
 - Store agents and agent skills **exclusively** in the project directory
-  `.agents/` (e.g. `.agents/skills/{{skill-name}}/`).
+  `.agents/` (e.g. `.agents/skills/example-skill/`).
 - **No LLM-specific directories** such as `.claude/`, `.cursor/`,
   `.github/copilot/` or similar in version control.
 - Local LLM configuration (`.claude/`, `.opencode/`) is **not portable**:
