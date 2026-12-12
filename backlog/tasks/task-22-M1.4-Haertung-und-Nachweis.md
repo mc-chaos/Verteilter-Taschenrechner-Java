@@ -1,9 +1,10 @@
 ---
 id: TASK-22
 title: 'M1.4: Härtung und Nachweis'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-11 16:44'
+updated_date: '2026-12-12 01:30'
 labels: []
 milestone: M1
 dependencies: []
