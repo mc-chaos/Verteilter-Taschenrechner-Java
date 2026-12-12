@@ -20,7 +20,10 @@ The human decided the remaining questions Q1 to Q4 below on
 2026-12-12. The options considered are retained in those sections
 for traceability; the chosen and the rejected options are marked.
 On the same date the human also decided conditions C1 to C3 from
-the Devil gate to TASK-34.2; they are recorded below Q4.
+the Devil gate to TASK-34.2; they are recorded below Q4. On
+2026-12-12 the human also partially answered Devil-gate condition
+C4 to TASK-34.2; the decision and the parts that remain open are
+recorded in the C4 section below Q4.
 
 ## Context
 
@@ -74,13 +77,17 @@ in story 34.4 and the design in story 34.5, not to this PDR.
    the admin user. There are no further roles or users in M4.
 3. **Per-user history replaces the global history.** The global
    display rule in FR-18 (newest 10 rows overall) is replaced by
-   per-user attribution. Visibility and depth are decided in Q1 and
-   Q2 below and, for the admin view, in condition C1: `user1` and
-   `user2` see their own newest 10 entries, while the admin view is
-   the union of the newest 10 entries per user (up to 30 rows with
-   the three M4 users). Opening a result via
-   `GET /api/results/{id}` follows condition C2 below, and existing
-   entries without an owner follow condition C3. The schema change
+   per-user attribution. Visibility and display depth are decided
+   in Q1 and Q2 below and, for the admin view, in condition C1:
+   `user1` and `user2` see their own newest 10 entries, while the
+   admin view is the union of the newest 10 entries per user (up
+   to 30 rows with the three M4 users). Display and retention are
+   two different rules: retention keeps the newest 10 entries for
+   `user1` and `user2`, but does not truncate the entries of the
+   admin user to 10; condition C4 below decides this. Opening a
+   result via `GET /api/results/{id}` follows condition C2 below,
+   and existing entries without an owner follow condition C3. The
+   schema change
    this requires is specified in
    story 34.3 and built in story 34.7; this PDR only decides the
    product behaviour.
@@ -123,7 +130,9 @@ Owner: story 34.5 (design). Due: before story 34.5 starts.
 **Decision (2026-12-12):** Option A is chosen. `admin` sees the
 entries of all users; `user1` and `user2` see only their own
 entries. Combined with Q2 and condition C1, the admin view is the
-union of the newest 10 entries per user. Seeing a timeout row of
+union of the newest 10 entries per user; this is the display rule
+only and does not limit retention under condition C4 below.
+Seeing a timeout row of
 another user in that view does not permit opening it; condition
 C2 governs retrieval. Reason: the admin role gets the visible
 oversight effect decided for M4, while the entries of `user1` and
@@ -141,8 +150,12 @@ different things:
 
 - **Option A — chosen:** the last 10 entries **per user**. Pro:
   every user always sees 10 of their own entries, independent of
-  the others. Con: the cleanup job must retain 10 entries per user
-  instead of 10 overall, which changes FR-19 and FR-35.
+  the others. Con: the cleanup job must retain per user instead
+  of 10 overall, which changes FR-19 and FR-35. Condition C4
+  below later qualifies the retention part of this option: the
+  10-entry retention cap applies to `user1` and `user2`, while
+  the entries of the admin user are retained in full. The
+  display part of this option is unchanged by C4.
 - **Option B — rejected:** the last 10 entries **overall**,
   filtered per user. Pro: FR-19 and FR-35 stay unchanged. Con: a
   user can see far fewer than 10 own entries, or none, depending on
@@ -163,11 +176,15 @@ selector or by per-client queues) is a design question for stories
 **Decision (2026-12-12):** "Last 10" means the last 10 entries per
 user (Option A chosen, Option B rejected). For `admin` this yields
 the union of the per-user sets under condition C1, not 10 rows
-overall. The 4 s TTL in FR-29 and the 60 s grace period in FR-31
-stay unchanged per calculation;
-re-tuning them for multi-user load is rejected. Reason: every user
-gets a predictable count of their own entries, and the existing
-timeout semantics stay valid per calculation.
+overall. This union is the display rule. Retention is a separate
+rule, qualified by condition C4 below: the newest 10 entries are
+retained for `user1` and `user2`, while the entries of the admin
+user are not truncated to 10 and remain retained in full. The
+4 s TTL in FR-29 and the 60 s grace period in FR-31 stay
+unchanged per calculation; re-tuning them for multi-user load
+is rejected. Reason: every user gets a predictable count of
+their own entries, and the existing timeout semantics stay
+valid per calculation.
 
 #### Q3 — Telemetry when the browser has no valid token
 
@@ -239,11 +256,13 @@ product, and silent refresh avoids interrupting an active user.
 
 ### Devil-gate conditions decided by the human (2026-12-12)
 
-The Devil gate to TASK-34.2 formulated conditions C1 to C3 that
-required product decisions. The human decided each condition on
-2026-12-12, as recorded here. Story 34.3 derives the SPEC delta
-from these decisions; it does not decide this product behaviour
-again.
+The Devil gate to TASK-34.2 formulated conditions C1 to C4 that
+required product decisions. The human decided C1 to C3 on
+2026-12-12, as recorded here, and partially answered C4 on the
+same date. Story 34.3 derives the SPEC delta from these
+decisions; it does not decide this product behaviour again. The
+parts of C4 that remain open belong to stories 34.5 and 34.6, as
+recorded in the C4 section below.
 
 #### C1 — Admin view depth (Devil-gate condition C1 to TASK-34.2)
 
@@ -252,6 +271,9 @@ newest 10 entries per user. With the three M4 users this is up to
 30 rows. FR-15 and FR-18 today fix the count at 10 and must be
 changed accordingly in the SPEC delta in story 34.3. This PDR
 names that consequence only; it does not change `docs/SPECS.md`.
+C1 is a display rule only. It remains unchanged by condition C4
+below and does not state that the entries of the admin user are
+retained only up to 10; retention is decided separately in C4.
 
 #### C2 — Reading `GET /api/results/{id}` (Devil-gate condition C2)
 
@@ -271,7 +293,28 @@ that exception, so for them `owner = sub` also applies against
 
 **Decision (2026-12-12):** Existing entries from M1 to M3 that
 have no user attribution are assigned to the admin user. Nothing
-is deleted and nothing is kept invisible.
+is deleted and nothing is kept invisible. As entries of the
+admin user, they fall under the retention rule in condition C4
+below; whether more than the newest 10 of them are shown in the
+admin view remains governed by the display rule in C1.
+
+#### C4 — Retention for the admin (Devil-gate condition C4)
+
+**Decision (2026-12-12):** This decision partially answers
+Devil-gate condition C4 to TASK-34.2. Per-user retention of the
+newest 10 entries applies to `user1` and `user2`. The entries of
+the admin user are not truncated to 10; they remain retained in
+full. Display and retention are therefore two different rules:
+the display rule in C1 is unchanged, so the admin view remains
+the union of the newest 10 entries per user, at most 30 rows
+with the three M4 users, while retention of admin entries is
+not limited to those displayed 10 per user.
+
+C4 is only partially closed by this decision. Two parts remain
+open and belong to stories 34.5 and 34.6: how the cleanup job,
+which has no `sub`, determines the owners of entries, and the
+semantics of FR-19 and FR-35, namely dry-run and confirmation.
+This PDR does not decide those two parts.
 
 ### Explicitly not part of M4
 
@@ -290,8 +333,14 @@ is deleted and nothing is kept invisible.
   story 34.3, followed by the PROJECT.md update in the same story.
   That delta must also implement the FR-15 and FR-18 count change
   required by C1, the read rule for `GET /api/results/{id}` in C2,
-  and the assignment of ownerless entries under C3; it derives
-  these from this PDR and does not decide them anew.
+  the assignment of ownerless entries under C3, and the retention
+  distinction in C4 (newest 10 retained for `user1` and `user2`,
+  admin entries retained in full); it derives these from this
+  PDR and does not decide them anew. FR-19 and FR-35 are affected
+  by the retention distinction, but how the cleanup job without
+  a `sub` determines owners and the FR-19 and FR-35 semantics
+  (dry-run and confirmation) remain open under C4 and belong to
+  stories 34.5 and 34.6.
 - Cleanup of the still formally active M1 to M3 backlog state,
   old worktrees, and old branches; the concept assigns that to
   another session.
@@ -306,19 +355,27 @@ is deleted and nothing is kept invisible.
 - Positive: the replacement of the global history by per-user
   attribution is named once, so story 34.3 can derive the SPEC delta
   without re-deciding product behaviour. This also covers
-  conditions C1 to C3, including the FR-15 and FR-18 change in C1;
-  story 34.3 implements them in the specification, it does not
-  decide them anew.
+  conditions C1 to C3 and the decided part of C4, including the
+  FR-15 and FR-18 change in C1; story 34.3 implements them in the
+  specification, it does not decide them anew.
 - Negative: the admin view can show up to 30 rows (C1), and it
   lists timeout rows of other users that `admin` cannot open
   (C2); existing ownerless entries become entries of the admin
-  user (C3).
+  user (C3). The entries of the admin user are retained in full
+  and are not truncated to the 10 entries shown per user in the
+  admin view (C4).
 - Negative: the decisions are only product behaviour. The SPEC
   delta, the schema change, and the implementation still follow in
   stories 34.3 to 34.7; until then the specification stays
   single-user.
-- Negative: per-user attribution and per-user retention require a
-  schema change and a rework of the cleanup job (FR-19, FR-35).
+- Negative: per-user attribution and the retention distinction
+  in C4 require a schema change and a rework of the cleanup job
+  (FR-19, FR-35). Retention keeps the newest 10 entries for
+  `user1` and `user2` and all entries of the admin user.
+- Negative: condition C4 is only partially closed. How the
+  cleanup job without a `sub` determines owners, and the
+  semantics of FR-19 and FR-35 (dry-run and confirmation),
+  remain open and belong to stories 34.5 and 34.6.
 - Risks: the candidate IdP is a 0.x release; if the ADR in story
   34.4 picks another provider, the product decisions here still
   hold, but the proven token facts must be re-checked for that
