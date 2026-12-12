@@ -107,6 +107,9 @@ OIDC clients become encrypted JWE and no opt-out has been merged.
 Pitfall: older Nimbus versions reject `typ: at+jwt` (Kanidm issue #4769,
 fix PR #4757 closed and not merged). Verify with Spring Boot 4.2.
 
+Pitfall: Rauthy panics at startup when `pow.difficulty` is outside the range
+10 to 99.
+
 A timeboxed spike answers five questions before the ADR:
 
 1. Role path to the backend and to the Operator-Services within the
@@ -152,12 +155,13 @@ explicitly not part of M4; another session handles it.
 ## 7. Open questions
 
 - Does Admin see the history of all users, while `user1` and `user2` see only
-  their own? Owner: story 34.5. Due: before story 34.5 starts.
+  their own? Owner: story 34.5. Decided: PDR-001 on 2026-12-12.
 - Behaviour of the history and of the timeout rules (FR-29, FR-31) with
-  multiple concurrent users. Owner: story 34.6. Due: before story 34.6
-  starts.
-- How the OTLP endpoint is secured. Owner: story 34.4. Due: before story
-  34.4 starts.
+  multiple concurrent users. Owner: story 34.6. Decided: PDR-001 on
+  2026-12-12.
+- How the OTLP endpoint is secured. Product behaviour is decided in
+  PDR-001: telemetry without a valid token is silently dropped, while
+  calculating continues. Owner: story 34.4. Due: before story 34.4 starts.
 - Whether and where a session is stored. Owner: story 34.5. Due: before
   story 34.5 starts.
 - If the OTLP endpoint authenticates, the browser SDK needs a token — a
