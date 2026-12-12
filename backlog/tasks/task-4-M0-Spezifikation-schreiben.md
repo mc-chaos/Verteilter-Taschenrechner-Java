@@ -1,11 +1,11 @@
 ---
 id: TASK-4
-title: 'M0: Spezifikation schreiben'
+title: 'M0: Write the specification'
 status: Done
 assignee:
   - documenter
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 15:30'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 4000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Spezifikation aus Interview-Entscheidungen in docs/SPECS.md schreiben.
+Write the specification from the interview decisions in docs/SPECS.md.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

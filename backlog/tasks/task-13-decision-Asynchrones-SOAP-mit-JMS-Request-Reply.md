@@ -1,10 +1,10 @@
 ---
 id: TASK-13
-title: '[decision] Asynchrones SOAP mit JMS Request-Reply'
+title: '[decision] Asynchronous SOAP with JMS request-reply'
 status: Done
 assignee: []
 created_date: '2026-12-11 15:22'
-updated_date: '2026-12-11 15:22'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M0
 dependencies: []
