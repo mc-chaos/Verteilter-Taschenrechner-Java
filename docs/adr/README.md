@@ -13,8 +13,9 @@ context, decision, consequences and alternatives.
 ## Task obligation
 
 An ADR never arises without a task. Once `backlog/` is initialized, every
-ADR needs its **own task of type `decision`** that links the record via
-`--doc`; the record names the task ID back. As long as there is no
+ADR needs its **own task with the `[decision]` title prefix and CLI type
+`task`** (see [task-management.md](../task-management.md)) that links the
+record via `--doc`; the record names the task ID back. As long as there is
 initialized backlog (pre-project), the task ID is omitted and the pull
 request is the evidence. From project start the task obligation applies
 without exception. See [Task management](../task-management.md) and
@@ -102,7 +103,8 @@ Create a new ADR file using this template:
 1. Create feature branch (see [AGENTS.md](../../AGENTS.md)).
 2. Create new ADR file from the template.
 3. Name the task ID of the triggering task in the record file. The task has
-   type `decision` and links the file via `--doc`.
+   the `[decision]` title prefix, CLI type `task`, and links the file via
+   `--doc` (see [task-management.md](../task-management.md)).
 4. Enter it here in the index and, if applicable, link it in
    [architecture.md](../architecture.md).
 5. Open and merge pull request.
