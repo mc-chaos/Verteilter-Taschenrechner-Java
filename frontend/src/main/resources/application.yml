@@ -4,3 +4,31 @@ server:
 spring:
   application:
     name: frontend
+  datasource:
+    url: ${H2_URL:jdbc:h2:tcp://h2:9092/./data/calculator}
+    username: ${H2_USER}
+    driver-class-name: org.h2.Driver
+  artemis:
+    mode: native
+    broker-url: ${ARTEMIS_URL:tcp://artemis:61616}
+    user: ${ARTEMIS_USER}
+  jms:
+    pub-sub-domain: false
+    template:
+      # Reply messages live exactly as long as the reply consumer (4 s).
+      time-to-live: 4s
+
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
+
+calculator:
+  backend:
+    uri: ${BACKEND_WS_URL:http://backend:8081/ws}
+  reply-timeout: 4s
+  cleanup-grace: 60s

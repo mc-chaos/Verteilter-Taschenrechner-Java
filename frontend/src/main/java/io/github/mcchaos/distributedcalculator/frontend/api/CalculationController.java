@@ -1,0 +1,97 @@
+package io.github.mcchaos.distributedcalculator.frontend.api;
+
+import io.github.mcchaos.distributedcalculator.frontend.api.ApiModels.ErrorResponse;
+import io.github.mcchaos.distributedcalculator.frontend.history.HistoryRepository;
+import io.github.mcchaos.distributedcalculator.frontend.pending.PendingResults;
+import io.github.mcchaos.distributedcalculator.frontend.reply.ReplyConsumer;
+import io.github.mcchaos.distributedcalculator.frontend.soap.SoapCalculationClient;
+import io.github.mcchaos.distributedcalculator.frontend.validation.CalculationInputValidator;
+import io.github.mcchaos.distributedcalculator.frontend.validation.CalculationInputValidator.ValidatedInput;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** REST API for the WebUI. */
+@RestController
+@RequestMapping("/api")
+public class CalculationController {
+
+    private final CalculationInputValidator validator;
+    private final ReplyConsumer replyConsumer;
+    private final SoapCalculationClient soapClient;
+    private final PendingResults pending;
+    private final HistoryRepository history;
+    private final ObjectProvider<Tracer> tracerProvider;
+
+    public CalculationController(CalculationInputValidator validator,
+                                 ReplyConsumer replyConsumer,
+                                 SoapCalculationClient soapClient,
+                                 PendingResults pending,
+                                 HistoryRepository history,
+                                 ObjectProvider<Tracer> tracerProvider) {
+        this.validator = validator;
+        this.replyConsumer = replyConsumer;
+        this.soapClient = soapClient;
+        this.pending = pending;
+        this.history = history;
+        this.tracerProvider = tracerProvider;
+    }
+
+    @PostMapping("/calculate")
+    public ResponseEntity<?> calculate(
+            @RequestBody(required = false) ApiModels.CalculationInput input) {
+        ValidatedInput validated = validator.validate(input);
+        String correlationId = UUID.randomUUID().toString();
+        tagCorrelationId(correlationId);
+
+        try {
+            // Arm the reply consumer before the SOAP request leaves.
+            replyConsumer.arm(correlationId);
+            soapClient.send(correlationId, validated);
+        } catch (RuntimeException error) {
+            replyConsumer.disarm(correlationId);
+            pending.remove(correlationId);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(new ErrorResponse("SERVICE_UNAVAILABLE", "Calculation service unavailable"));
+        }
+        return ResponseEntity.accepted().body(new ApiModels.CorrelationResponse(correlationId));
+    }
+
+    @GetMapping("/results/{correlationId}")
+    public ResponseEntity<?> result(@PathVariable String correlationId) {
+        PendingResults.Snapshot snapshot = pending.get(correlationId);
+        if (snapshot == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new ErrorResponse("NOT_FOUND", "Unknown correlation id"));
+        }
+        if (PendingResults.PENDING.equals(snapshot.status())) {
+            return ResponseEntity.accepted().body(Map.of("status", PendingResults.PENDING));
+        }
+        return ResponseEntity.ok(
+                new ApiModels.ResultResponse(snapshot.status(), snapshot.result(), snapshot.errorCode()));
+    }
+
+    @GetMapping("/history")
+    public List<ApiModels.HistoryEntry> history() {
+        return history.findLastTen();
+    }
+
+    private void tagCorrelationId(String correlationId) {
+        Tracer tracer = tracerProvider.getIfAvailable();
+        Span span = tracer == null ? null : tracer.currentSpan();
+        if (span != null) {
+            span.tag("correlationId", correlationId);
+        }
+    }
+}

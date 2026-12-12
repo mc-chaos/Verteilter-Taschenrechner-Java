@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  xmlns:tns="urn:mcchaos:calculator"
+                  targetNamespace="urn:mcchaos:calculator"
+                  name="Calculator">
+
+    <wsdl:types>
+        <xs:schema targetNamespace="urn:mcchaos:calculator"
+                   xmlns:tns="urn:mcchaos:calculator"
+                   elementFormDefault="qualified">
+
+            <xs:element name="calculationRequest">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="a" type="xs:string"/>
+                        <xs:element name="b" type="xs:string"/>
+                        <xs:element name="operator" type="xs:string"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+
+            <xs:element name="correlationId" type="xs:string"/>
+        </xs:schema>
+    </wsdl:types>
+
+    <wsdl:message name="CalculateRequest">
+        <wsdl:part name="parameters" element="tns:calculationRequest"/>
+    </wsdl:message>
+
+    <wsdl:message name="CorrelationHeader">
+        <wsdl:part name="correlationId" element="tns:correlationId"/>
+    </wsdl:message>
+
+    <wsdl:portType name="CalculatorPortType">
+        <!-- One-way: the result is delivered over JMS, never as SOAP response. -->
+        <wsdl:operation name="calculate">
+            <wsdl:input message="tns:CalculateRequest"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <wsdl:binding name="CalculatorBinding" type="tns:CalculatorPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="calculate">
+            <soap:operation soapAction="urn:mcchaos:calculator/calculate"/>
+            <wsdl:input>
+                <soap:body use="literal"/>
+                <soap:header message="tns:CorrelationHeader" part="correlationId" use="literal"/>
+            </wsdl:input>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <wsdl:service name="CalculatorService">
+        <wsdl:port name="CalculatorPort" binding="tns:CalculatorBinding">
+            <soap:address location="http://localhost:8081/ws"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>
