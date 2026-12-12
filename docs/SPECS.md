@@ -11,7 +11,7 @@ arithmetic.
 
 - **Scope:** functional and non-functional requirements, interfaces,
   data model, calculation rules, acceptance scenarios, traceability.
-- **Version:** 0.1.0 (M0)
+- **Version:** 1.0.0
 - **Status:** Draft for review (concept approved, development not started)
 
 ### Goals
