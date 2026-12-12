@@ -20,7 +20,7 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -33,7 +33,7 @@ services:
       - ARTEMIS_USER
       - ARTEMIS_PASSWORD
       - SPRING_ARTEMIS_PASSWORD
-      - BACKEND_WS_URL=http://backend:8081/ws
+      - BACKEND_WS_URL=http://backend:8081/ws/
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 
   backend:
@@ -59,6 +59,83 @@ services:
       - ARTEMIS_PASSWORD
       - SPRING_ARTEMIS_PASSWORD
       - ARTEMIS_URL=tcp://artemis:61616
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - CALCULATOR_DISPATCH=remote
+      - OPERATOR_ADD_URL=http://operator-add:8082
+      - OPERATOR_SUB_URL=http://operator-sub:8082
+      - OPERATOR_MUL_URL=http://operator-mul:8082
+      - OPERATOR_DIV_URL=http://operator-div:8082
+
+  operator-add:
+    build:
+      context: .
+      dockerfile: services/backend/Containerfile.operator
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - CALCULATOR_OPERATOR=add
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+
+  operator-sub:
+    build:
+      context: .
+      dockerfile: services/backend/Containerfile.operator
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - CALCULATOR_OPERATOR=sub
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+
+  operator-mul:
+    build:
+      context: .
+      dockerfile: services/backend/Containerfile.operator
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - CALCULATOR_OPERATOR=mul
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+
+  operator-div:
+    build:
+      context: .
+      dockerfile: services/backend/Containerfile.operator
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "1001:1001"
+    environment:
+      - CALCULATOR_OPERATOR=div
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
 
   h2:
@@ -129,8 +206,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-      - /run
-      - /var/cache/nginx
+      - /run      - /var/cache/nginx
     cap_drop:
       - ALL
     cap_add:

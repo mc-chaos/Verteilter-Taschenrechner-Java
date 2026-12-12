@@ -39,6 +39,13 @@ SemVer is binding for every project. Version tags use the format
 - End-to-end demo smoke script `scripts/demo.sh`: posts add/sub/mul/div,
   negatives, truncation, a 40-digit operand, a zero result and error cases,
   polls each result and prints the last 10 history rows.
+- M3 operator microservices: four stateless operator services
+  (add, sub, mul, div) served from one image selected by
+  `CALCULATOR_OPERATOR`, with error-code parity with the local path.
+- M3 backend router: `Calculator` dispatch seam routes to operator services
+  over HTTP/JSON (1 s timeout), selected by `CALCULATOR_DISPATCH=remote|local`.
+- 59 JUnit tests (backend + operator service), `scripts/demo.sh` and
+  `tests/observability/trace_propagation.sh` green.
 
 ### Removed
 
