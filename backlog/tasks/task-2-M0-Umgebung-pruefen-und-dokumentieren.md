@@ -1,11 +1,11 @@
 ---
 id: TASK-2
-title: 'M0: Umgebung prüfen und dokumentieren'
+title: 'M0: Check and document the environment'
 status: Done
 assignee:
   - fast-generic
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 14:51'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 2000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Entwicklungsumgebung prüfen und Fakten dokumentieren.
+Check the development environment and document the facts.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

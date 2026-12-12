@@ -1,10 +1,10 @@
 ---
 id: TASK-12
-title: '[decision] Spring Web Services statt Apache CXF'
+title: '[decision] Spring Web Services instead of Apache CXF'
 status: Done
 assignee: []
 created_date: '2026-12-11 15:22'
-updated_date: '2026-12-11 15:22'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M0
 dependencies: []

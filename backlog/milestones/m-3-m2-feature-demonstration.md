@@ -1,6 +1,6 @@
 ---
 id: m-3
-title: "M2 - Funktions-Demonstration"
+title: "M2 - Feature demonstration"
 ---
 
 ## Description

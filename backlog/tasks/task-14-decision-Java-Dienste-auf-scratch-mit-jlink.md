@@ -1,10 +1,10 @@
 ---
 id: TASK-14
-title: '[decision] Java-Dienste auf scratch mit jlink'
+title: '[decision] Java services on scratch with jlink'
 status: Done
 assignee: []
 created_date: '2026-12-11 15:22'
-updated_date: '2026-12-11 15:22'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M0
 dependencies: []

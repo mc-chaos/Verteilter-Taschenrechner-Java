@@ -1,10 +1,10 @@
 ---
 id: TASK-18
-title: '[decision] ActiveMQ Artemis statt Classic'
+title: '[decision] ActiveMQ Artemis instead of Classic'
 status: Done
 assignee: []
 created_date: '2026-12-11 15:22'
-updated_date: '2026-12-11 15:22'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M0
 dependencies: []

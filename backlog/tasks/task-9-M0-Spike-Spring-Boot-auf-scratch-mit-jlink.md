@@ -1,11 +1,11 @@
 ---
 id: TASK-9
-title: 'M0: Spike - Spring Boot auf scratch mit jlink'
+title: 'M0: Spike - Spring Boot on scratch with jlink'
 status: Done
 assignee:
   - warden
 created_date: '2026-12-11 13:50'
-updated_date: '2026-12-11 16:43'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 9000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Minimaler Spring-Boot-Dienst als jlink-Laufzeit auf scratch zur Machbarkeitsprüfung.
+Minimal Spring Boot service as a jlink runtime on scratch for the feasibility check.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

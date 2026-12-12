@@ -1,11 +1,11 @@
 ---
 id: TASK-8
-title: 'M0: CI-Gerüst und Hooks'
+title: 'M0: CI scaffolding and hooks'
 status: Done
 assignee:
   - warden
 created_date: '2026-12-11 13:50'
-updated_date: '2026-12-11 16:03'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 8000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-CI-Grundgerüst und lokale Hooks einrichten/prüfen.
+Set up/check the CI scaffolding and local hooks.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

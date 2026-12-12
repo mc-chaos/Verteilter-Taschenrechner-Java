@@ -1,10 +1,10 @@
 ---
 id: TASK-11
-title: '[decision] H2 statt Apache HBase'
+title: '[decision] H2 instead of Apache HBase'
 status: Done
 assignee: []
 created_date: '2026-12-11 15:22'
-updated_date: '2026-12-11 15:22'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M0
 dependencies: []

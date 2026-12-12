@@ -1,11 +1,11 @@
 ---
 id: TASK-7
-title: 'M0: Rollentabelle für Java erweitern'
+title: 'M0: Extend the role table for Java'
 status: Done
 assignee:
   - warden
 created_date: '2026-12-11 13:50'
-updated_date: '2026-12-11 15:42'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 7000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-docs/workflow.md Abschnitt 7 für Java-Artefakte erweitern und Hook prüfen.
+Extend docs/workflow.md section 7 for Java artifacts and check the hook.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

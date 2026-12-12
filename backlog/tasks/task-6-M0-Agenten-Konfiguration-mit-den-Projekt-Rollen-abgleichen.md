@@ -1,11 +1,11 @@
 ---
 id: TASK-6
-title: 'M0: Agenten-Konfiguration mit den Projekt-Rollen abgleichen'
+title: 'M0: Align the agent configuration with the project roles'
 status: To Do
 assignee:
   - warden
 created_date: '2026-12-11 13:49'
-updated_date: '2026-12-11 14:26'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: m-0
 dependencies: []
@@ -18,7 +18,7 @@ ordinal: 6000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Abgleich der .opencode/oh-my-opencode-slim.json mit tatsächlichen Projekt-Skills/Rollen dokumentieren. Berechtigungsblöcke werden nur mit ausdrücklicher Freigabe des Menschen geändert — dieser Task hält die Änderung fest und entscheidet sie nicht.
+Document the alignment of .opencode/oh-my-opencode-slim.json with the actual project skills/roles. Permission blocks are changed only with the human's explicit approval — this task records the change and does not decide it.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -1,10 +1,10 @@
 ---
 id: TASK-21
-title: 'M1.3: Breite und Fehlerfälle'
+title: 'M1.3: Breadth and error cases'
 status: Done
 assignee: []
 created_date: '2026-12-11 16:44'
-updated_date: '2026-12-12 00:40'
+updated_date: '2026-12-12 02:54'
 labels: []
 milestone: M1
 dependencies: []
@@ -17,7 +17,7 @@ ordinal: 21000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Alle vier Operatoren BigInteger negative Zahlen ganzzahlige Division gegen null Null als Operand abgelehnt Operandenlänge begrenzt Timeout-Anzeige DE/EN-Umschalter Cleanup-CLI (letzte 10 Einträge Dry-Run und --apply).
+All four operators, BigInteger, negative numbers, integer division, division by zero, null operand rejected, operand length limited, timeout display, DE/EN switch, cleanup CLI (last 10 entries, dry run and --apply).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
