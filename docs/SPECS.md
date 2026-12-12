@@ -118,7 +118,7 @@ arithmetic.
 | FR-44 | Each history row carries `status`, `correlationId` and `owner` in addition to the existing fields (section 4). | Must | All three fields present per row. |
 | FR-45 | Existing entries from M1 to M3 without an owner are assigned to the admin user; the migration deletes nothing and keeps no entry invisible (this note is migration-only). | Must | Ownerless rows appear as admin entries. |
 | FR-46 | Sign-in happens on the IdP login page; the WebUI has no login form of its own. | Must | No WebUI login form; IdP page is the login. |
-| FR-47 | Session: no refresh token in `localStorage`; access token in memory only; HttpOnly, Secure and SameSite cookie anchor; RP-initiated logout ends the IdP and application sessions, stops polling and requires a new sign-in for protected views; an expiring token is refreshed silently until the IdP session ends. | Must | Logout ends both sessions; no token in `localStorage`. |
+| FR-47 | Session: no refresh token in `localStorage`; access token in memory only; HttpOnly, Secure and SameSite cookie anchor; RP-initiated logout ends the IdP and application sessions, stops polling and requires a new sign-in for protected views; silent refresh of an expiring token until the IdP session ends is intended product behaviour (PDR-001, Q4), but the mechanism is not proven (ADR-013); its verification condition is set in story 34.5. | Must | Logout ends both sessions; no token in `localStorage`. |
 | FR-48 | Receiving services check `iss`, `exp`, their own `aud` and `typ: at+jwt`, and never accept an `id_token` as a bearer token; user read paths reject a token without `sub`. | Must | Wrong `aud`/`typ` or missing `sub` rejected. |
 | FR-49 | One OIDC client per workload, with its own audience and the smallest scope; a service token identifies a client, not a user, and carries no end-user role; service-to-service authorisation uses the workload client, its audience and scope, not `sub`. | Must | Each hop proves its workload identity. |
 | FR-50 | The frontend exchanges the signed-in user's token for a token carrying the backend audience and the user's `sub` unchanged; the backend requires its own audience and rejects a token without `sub` on user paths; if the exchange fails the request is rejected, with no fallback to a service token without user context. | Must | Backend enforces `owner = sub` from the exchanged token. |
@@ -424,4 +424,4 @@ requirement IDs.
 | Date | Version | Change | Author |
 |------|---------|--------|--------|
 | 2026-12-11 | 0.1.0 | Initial specification | Documenter |
-| 2026-12-12 | M4 delta (TASK-34.3) | Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29) | Governance |
+| 2026-12-12 | 0.1.0 | M4 delta (TASK-34.3): Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29) | Governance |

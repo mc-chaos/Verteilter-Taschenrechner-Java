@@ -175,6 +175,10 @@ The following invariants are requirements for the named stories:
 - **I1 Per-user authorization (stories 34.3, 34.5, 34.6):** Every read path
   must enforce `owner = sub` from the token; `admin` is a server-side role
   check, not a UI switch; foreign IDs must return 404.
+  Exception: the `admin` read path (PDR-001, decisions C1 and C2;
+  FR-41 and FR-42 in `docs/SPECS.md`): `admin` may open normal
+  result entries of other users, but not their timeout entries;
+  the refusal is a uniform 404 that does not reveal existence.
 - **I2 Token validation (stories 34.4, 34.5):** Every resource server must
   check `iss`, `exp`, its own `aud` and `typ: at+jwt`; an `id_token` must
   never be accepted as a bearer token.
