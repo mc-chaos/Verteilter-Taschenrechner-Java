@@ -93,10 +93,12 @@ Create a new ADR file using this template:
 | [ADR-003](ADR-003-async-soap-with-jms-request-reply.md) | Async SOAP with JMS request-reply | accepted |
 | [ADR-004](ADR-004-scratch-with-jlink.md) | Java services on scratch with jlink | accepted |
 | [ADR-005](ADR-005-dispatch-seam-for-m3.md) | Dispatch seam for M3 | accepted |
-| [ADR-006](ADR-006-unauthenticated-otlp-endpoint.md) | Unauthenticated OTLP endpoint | accepted |
+| [ADR-006](ADR-006-unauthenticated-otlp-endpoint.md) | Unauthenticated OTLP endpoint | superseded by ADR-014 |
 | [ADR-007](ADR-007-java-25-and-maven.md) | Java 25 LTS and Maven | accepted |
 | [ADR-008](ADR-008-activemq-artemis.md) | ActiveMQ Artemis | accepted |
 | [ADR-009](ADR-009-internal-protocol-http-json.md) | Internal protocol router/operator over HTTP/JSON | accepted |
+| [ADR-011](ADR-011-step-ca-tls-termination.md) | TLS termination with step-ca (2026-12-12, TASK-34.4.2) | accepted |
+| [ADR-014](ADR-014-authenticated-otlp-endpoint.md) | Authenticated OTLP endpoint (2026-12-12, TASK-34.4.5) | accepted |
 
 ## Process
 
