@@ -11,16 +11,19 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Routes a calculation to the operator service responsible for it.
  *
  * <p>Only the four fixed operator names are ever mapped to a client, so a
  * request can never select an arbitrary URL. The HTTP call is bounded by the
- * configured timeout, which stays below the reply budget of the JMS path.
- * Every transport failure, non-2xx answer or empty answer becomes the generic
- * {@code SERVICE_UNAVAILABLE} business error; an operator without a
- * destination is {@code UNKNOWN_OPERATOR}.</p>
+ * configured timeout for connect and read, so the worst case is twice the
+ * timeout (2 s at the default 1 s), well below the 4 s JMS reply budget.
+ * Transport failures, 5xx answers and empty or unparseable bodies become the
+ * generic {@code SERVICE_UNAVAILABLE}; a 4xx answer carrying a valid error
+ * code (or a 2xx answer carrying one) keeps that business code, matching the
+ * local path. An operator without a destination is {@code UNKNOWN_OPERATOR}.</p>
  */
 public class RemoteCalculator implements Calculator {
 
@@ -53,27 +56,53 @@ public class RemoteCalculator implements Calculator {
             throw new CalculationException("UNKNOWN_OPERATOR");
         }
 
-        CalculationResponse response;
+        RawResponse raw;
         try {
-            response = client.post()
+            raw = client.post()
                     .uri("/calculate")
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new CalculationRequest(a, b, operator))
-                    .retrieve()
-                    .body(CalculationResponse.class);
+                    .exchange((request, response) ->
+                            new RawResponse(response.getStatusCode().value(),
+                                    response.getBody().readAllBytes()));
         } catch (RestClientException error) {
             throw new CalculationException("SERVICE_UNAVAILABLE");
         }
 
-        if (response == null || response.result() == null || response.errorCode() != null) {
-            throw new CalculationException("SERVICE_UNAVAILABLE");
+        CalculationResponse response = parse(raw.body());
+        if (raw.status() >= 200 && raw.status() < 300) {
+            if (response != null && response.errorCode() != null) {
+                throw new CalculationException(response.errorCode());
+            }
+            if (response == null || response.result() == null) {
+                throw new CalculationException("SERVICE_UNAVAILABLE");
+            }
+            try {
+                return new CalculationService.Evaluation(
+                        new BigInteger(a), new BigInteger(b), operator, response.result());
+            } catch (NumberFormatException error) {
+                throw new CalculationException("SERVICE_UNAVAILABLE");
+            }
         }
 
-        try {
-            return new CalculationService.Evaluation(
-                    new BigInteger(a), new BigInteger(b), operator, response.result());
-        } catch (NumberFormatException error) {
-            throw new CalculationException("SERVICE_UNAVAILABLE");
+        if (raw.status() >= 400 && raw.status() < 500
+                && response != null && response.errorCode() != null) {
+            throw new CalculationException(response.errorCode());
         }
+        throw new CalculationException("SERVICE_UNAVAILABLE");
+    }
+
+    private static CalculationResponse parse(byte[] body) {
+        if (body == null || body.length == 0) {
+            return null;
+        }
+        try {
+            return JsonMapper.shared().readValue(body, CalculationResponse.class);
+        } catch (RuntimeException error) {
+            return null;
+        }
+    }
+
+    private record RawResponse(int status, byte[] body) {
     }
 }

@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class RemoteCalculatorTest {
 
@@ -87,14 +89,49 @@ class RemoteCalculatorTest {
     }
 
     @Test
-    void rejectedAnswerBecomesServiceUnavailable() throws IOException {
-        HttpServer server = server(exchange ->
-                respond(exchange, 400, "{\"result\":null,\"errorCode\":\"INVALID_OPERAND\"}"));
+    void unparseableErrorAnswerBecomesServiceUnavailable() throws IOException {
+        HttpServer server = server(exchange -> respond(exchange, 400, "not json"));
         RemoteCalculator calculator = new RemoteCalculator(Map.of("add", baseUrl(server)), TIMEOUT);
 
         assertThatThrownBy(() -> calculator.evaluate("2", "3", "add"))
                 .isInstanceOf(CalculationException.class)
                 .hasMessage("SERVICE_UNAVAILABLE");
+    }
+
+    @ParameterizedTest(name = "{0}: {1}, {2}, {3}")
+    @CsvSource({
+            "INVALID_OPERAND, abc, 7, mul",
+            "DIVISION_BY_ZERO, 7, 0, div"
+    })
+    void businessErrorKeepsItsCodeLikeTheLocalPath(String code, String a, String b, String operator)
+            throws IOException {
+        HttpServer server = server(exchange ->
+                respond(exchange, 400, "{\"result\":null,\"errorCode\":\"" + code + "\"}"));
+        RemoteCalculator remote = new RemoteCalculator(Map.of(operator, baseUrl(server)), TIMEOUT);
+        LocalCalculator local = new LocalCalculator(new CalculationService());
+
+        assertThatThrownBy(() -> local.evaluate(a, b, operator))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage(code);
+        assertThatThrownBy(() -> remote.evaluate(a, b, operator))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage(code);
+    }
+
+    @Test
+    void operandTooLongKeepsItsCodeLikeTheLocalPath() throws IOException {
+        String overlong = "1".repeat(101);
+        HttpServer server = server(exchange ->
+                respond(exchange, 400, "{\"result\":null,\"errorCode\":\"OPERAND_TOO_LONG\"}"));
+        RemoteCalculator remote = new RemoteCalculator(Map.of("mul", baseUrl(server)), TIMEOUT);
+        LocalCalculator local = new LocalCalculator(new CalculationService());
+
+        assertThatThrownBy(() -> local.evaluate(overlong, "7", "mul"))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("OPERAND_TOO_LONG");
+        assertThatThrownBy(() -> remote.evaluate(overlong, "7", "mul"))
+                .isInstanceOf(CalculationException.class)
+                .hasMessage("OPERAND_TOO_LONG");
     }
 
     @Test
