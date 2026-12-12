@@ -19,6 +19,8 @@
 The human decided the remaining questions Q1 to Q4 below on
 2026-12-12. The options considered are retained in those sections
 for traceability; the chosen and the rejected options are marked.
+On the same date the human also decided conditions C1 to C3 from
+the Devil gate to TASK-34.2; they are recorded below Q4.
 
 ## Context
 
@@ -73,8 +75,12 @@ in story 34.4 and the design in story 34.5, not to this PDR.
 3. **Per-user history replaces the global history.** The global
    display rule in FR-18 (newest 10 rows overall) is replaced by
    per-user attribution. Visibility and depth are decided in Q1 and
-   Q2 below: `user1` and `user2` see their own newest 10 entries,
-   while `admin` sees the entries of all users. The schema change
+   Q2 below and, for the admin view, in condition C1: `user1` and
+   `user2` see their own newest 10 entries, while the admin view is
+   the union of the newest 10 entries per user (up to 30 rows with
+   the three M4 users). Opening a result via
+   `GET /api/results/{id}` follows condition C2 below, and existing
+   entries without an owner follow condition C3. The schema change
    this requires is specified in
    story 34.3 and built in story 34.7; this PDR only decides the
    product behaviour.
@@ -102,7 +108,8 @@ Owner: story 34.5 (design). Due: before story 34.5 starts.
   users, while `user1` and `user2` each see only their own entries.
   Pro: the admin role has a visible product effect, which fits an
   oversight role in a demo. Con: the admin user can read
-  calculations of the other users.
+  calculations of the other users; condition C2 below limits this
+  for opening timeout entries.
 - **Option B — rejected:** every user, including `admin`, sees only
   their own entries. Pro: uniform privacy, no cross-user reading.
   Con: in M4 the admin role then has no decided product-visible
@@ -115,10 +122,12 @@ Owner: story 34.5 (design). Due: before story 34.5 starts.
 
 **Decision (2026-12-12):** Option A is chosen. `admin` sees the
 entries of all users; `user1` and `user2` see only their own
-entries. Combined with Q2, the admin view spans the per-user sets
-of newest 10 entries. Reason: the admin role gets the visible
-oversight effect decided for M4, while the entries of the regular
-users stay private to them.
+entries. Combined with Q2 and condition C1, the admin view is the
+union of the newest 10 entries per user. Seeing a timeout row of
+another user in that view does not permit opening it; condition
+C2 governs retrieval. Reason: the admin role gets the visible
+oversight effect decided for M4, while the entries of `user1` and
+`user2` stay private to each regular user as against each other.
 
 #### Q2 — History depth and timeout rules with several users
 
@@ -145,14 +154,17 @@ For the timeout rules the options are to keep the 4 s TTL and the
 multi-user load. Keeping them unchanged was recommended: FR-29
 discards late replies regardless of the user, FR-31 marks only the
 timed-out correlation ID, and a timeout result must be readable
-only by the user who submitted that calculation. How concurrent
+only by the user who submitted that calculation — also against
+`admin`; condition C2 below decides this. How concurrent
 requests are isolated technically (for example by correlation ID
 selector or by per-client queues) is a design question for stories
 34.5 and 34.6 and is deliberately not decided here.
 
 **Decision (2026-12-12):** "Last 10" means the last 10 entries per
-user (Option A chosen, Option B rejected). The 4 s TTL in FR-29 and
-the 60 s grace period in FR-31 stay unchanged per calculation;
+user (Option A chosen, Option B rejected). For `admin` this yields
+the union of the per-user sets under condition C1, not 10 rows
+overall. The 4 s TTL in FR-29 and the 60 s grace period in FR-31
+stay unchanged per calculation;
 re-tuning them for multi-user load is rejected. Reason: every user
 gets a predictable count of their own entries, and the existing
 timeout semantics stay valid per calculation.
@@ -225,6 +237,42 @@ session ends; only then is a new sign-in required. Option B is
 rejected. Reason: logout must sign the user out everywhere in this
 product, and silent refresh avoids interrupting an active user.
 
+### Devil-gate conditions decided by the human (2026-12-12)
+
+The Devil gate to TASK-34.2 formulated conditions C1 to C3 that
+required product decisions. The human decided each condition on
+2026-12-12, as recorded here. Story 34.3 derives the SPEC delta
+from these decisions; it does not decide this product behaviour
+again.
+
+#### C1 — Admin view depth (Devil-gate condition C1 to TASK-34.2)
+
+**Decision (2026-12-12):** The admin view is the union of the
+newest 10 entries per user. With the three M4 users this is up to
+30 rows. FR-15 and FR-18 today fix the count at 10 and must be
+changed accordingly in the SPEC delta in story 34.3. This PDR
+names that consequence only; it does not change `docs/SPECS.md`.
+
+#### C2 — Reading `GET /api/results/{id}` (Devil-gate condition C2)
+
+**Decision (2026-12-12):** `admin` may open normal result entries
+of other users via `GET /api/results/{id}`, but may not open
+timeout entries of other users. A timeout entry remains readable
+only by the user who submitted that calculation. `admin` sees
+timeout rows of other users in the list, but cannot open them;
+retrieval of another user's timeout entry is refused without
+revealing its existence. That the admin may open other users'
+normal entries is an exception to the rule `owner = sub` in
+invariant I1 of the concept; timeout entries are excluded from
+that exception, so for them `owner = sub` also applies against
+`admin`. The check is performed server-side.
+
+#### C3 — Entries without an owner (Devil-gate condition C3)
+
+**Decision (2026-12-12):** Existing entries from M1 to M3 that
+have no user attribution are assigned to the admin user. Nothing
+is deleted and nothing is kept invisible.
+
 ### Explicitly not part of M4
 
 - A custom login form or login page in the WebUI.
@@ -240,6 +288,10 @@ product, and silent refresh avoids interrupting an active user.
   section 5 (user attribution in `CALCULATION`), NFR-18, NFR-20,
   sections 8 to 10 are affected and are updated by the SPEC delta in
   story 34.3, followed by the PROJECT.md update in the same story.
+  That delta must also implement the FR-15 and FR-18 count change
+  required by C1, the read rule for `GET /api/results/{id}` in C2,
+  and the assignment of ownerless entries under C3; it derives
+  these from this PDR and does not decide them anew.
 - Cleanup of the still formally active M1 to M3 backlog state,
   old worktrees, and old branches; the concept assigns that to
   another session.
@@ -253,7 +305,14 @@ product, and silent refresh avoids interrupting an active user.
   validation, and RP-initiated logout support the decided behaviour.
 - Positive: the replacement of the global history by per-user
   attribution is named once, so story 34.3 can derive the SPEC delta
-  without re-deciding product behaviour.
+  without re-deciding product behaviour. This also covers
+  conditions C1 to C3, including the FR-15 and FR-18 change in C1;
+  story 34.3 implements them in the specification, it does not
+  decide them anew.
+- Negative: the admin view can show up to 30 rows (C1), and it
+  lists timeout rows of other users that `admin` cannot open
+  (C2); existing ownerless entries become entries of the admin
+  user (C3).
 - Negative: the decisions are only product behaviour. The SPEC
   delta, the schema change, and the implementation still follow in
   stories 34.3 to 34.7; until then the specification stays
