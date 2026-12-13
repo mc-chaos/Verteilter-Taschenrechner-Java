@@ -15,6 +15,10 @@ SemVer is binding for every project. Version tags use the format
   and `info` are exposed. The hand-written `/health` controllers remain.
 - `SECURITY.md` in the repository root with the vulnerability reporting and disclosure policy, maintained by the `governance` role.
 
+### Changed
+
+- Every question, decision or approval item for the human is created as a backlog task assigned to `Mensch`.
+
 ### Fixed
 
 - SPECS.md section 9 traceability: mapped five previously unlisted requirements
