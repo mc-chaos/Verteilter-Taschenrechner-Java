@@ -20,6 +20,7 @@ index and to `docs/PROJECT.md`.
 | Product decisions | [pdr/README.md](pdr/README.md) | PDR directory, template and process |
 | Recommended skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
 | Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
+| Codemap | [codemap.md](codemap.md) | Generated repository maps produced by `create codemap` |
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
 | Security policy | [../SECURITY.md](../SECURITY.md) | Reporting vulnerabilities and disclosure policy |
@@ -58,6 +59,7 @@ README.md  ->  docs/index.md  ->  docs/pdr/README.md
 README.md  ->  docs/index.md  ->  docs/SPECS.md
 README.md  ->  docs/index.md  ->  docs/suggested_skills.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
+README.md  ->  docs/index.md  ->  docs/codemap.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
 README.md  ->  docs/index.md  ->  SECURITY.md
