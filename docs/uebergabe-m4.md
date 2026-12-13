@@ -516,10 +516,11 @@ decisions of 2026-12-13 follow at the end of this section.
   - 34.3-R1: routed to stories 34.5 and 34.7: backfill values
     for `status` and `correlation_id` of the migrated rows
     from M1 to M3.
-- Open human decision: the scope of `1.1.0` is not yet
-  decided. The documentation gate of story 34.3 waits for
-  this decision (section 7); no statement in this file may
-  presuppose its outcome.
+- The human confirmed on 2026-12-13 that the project
+  remains at version `1.0.0` and that no minor-version
+  successor is introduced. The documentation gate of
+  story 34.3 therefore does not wait for a version decision.
+
 ## 5. Known pitfalls
 
 - Rauthy signs access tokens with EdDSA and `typ: at+jwt`.
@@ -574,23 +575,23 @@ must not be deleted.
 
 In the order in which they are due:
 
-1. Human decision on the version: the scope of `1.1.0` is
-   still open (section 4).
-2. Documentation gate for story 34.3: check `CHANGELOG.md`,
-   this file and `README.md`; then set story 34.3 and its
-   children to `Done`.
-3. Stories 34.5.1 and 34.5.2 (design: identity, session,
+1. Documentation gate for story 34.3 (carried out with this
+   handover): `CHANGELOG.md`, this file and `README.md`
+   checked; the project stays at `1.0.0`, as confirmed by the
+   human on 2026-12-13. Then set story 34.3 and its children
+   to `Done`.
+2. Stories 34.5.1 and 34.5.2 (design: identity, session,
    token propagation and role checks; history schema,
    read rule, retention and test design). They treat G3,
    G4, notes N1 and N2, findings F1 to F5 and conditions
    D3 to D7.
-4. Story 34.6 (fine concept and task list). It treats G4
+3. Story 34.6 (fine concept and task list). It treats G4
    and note N1.
-5. Story 34.7.x (implementation tasks 34.7.1 to 34.7.11),
+4. Story 34.7.x (implementation tasks 34.7.1 to 34.7.11),
    treating conditions D1, D2, D5 and D7 and findings
    34.4-R1, 34.4-R3 and 34.4-R4.
-6. Story 34.8 (acceptance).
-7. TASK-34.8.1: transfer this file into `docs/uebergabe.md`
+5. Story 34.8 (acceptance).
+6. TASK-34.8.1: transfer this file into `docs/uebergabe.md`
    in the main checkout, coordinated with the other
    session, after M4 is merged into `main` by the
    authorised lane.

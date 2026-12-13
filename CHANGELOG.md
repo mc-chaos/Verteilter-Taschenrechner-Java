@@ -13,6 +13,18 @@ SemVer is binding for every project. Version tags use the format
 - Spring Boot Actuator health endpoints (`GET /actuator/health`, status UP)
   for every service (backend, frontend, operator-service); only `health`
   and `info` are exposed. The hand-written `/health` controllers remain.
+- M4 specification delta (story 34.3) for authentication,
+  authorization, multi-user operation, TLS and OTLP protection
+  (FR-40 to FR-52, NFR-27 to NFR-29): per-user history from the
+  token `sub`, server-side `owner = sub` with a uniform 404 on
+  opening, the admin read rule per status (`done` and `error`
+  openable by `admin`, `timeout` refused) including the
+  2026-12-13 amendment in PDR-001, the `/actuator/health` and
+  `/actuator/info` endpoints recorded as an open point under
+  FR-40 (story 34.5 decides, story 34.7 implements), and the
+  stored content of an `error` entry (`result` stays `null`,
+  only the generic error code is kept).
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
