@@ -17,6 +17,9 @@ import java.util.Iterator;
 import java.util.Map;
 import javax.xml.namespace.QName;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.ws.context.MessageContext;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
@@ -104,7 +107,7 @@ public class CalculationEndpoint {
                     childText(request, "a"),
                     childText(request, "b"),
                     childText(request, "operator"));
-            calculationRepository.save(evaluation);
+            calculationRepository.save(evaluation, tokenSubject());
             replyPublisher.publishResult(correlationId, evaluation.result());
         } catch (CalculationException error) {
             replyPublisher.publishError(correlationId, error.code());
@@ -149,6 +152,21 @@ public class CalculationEndpoint {
     private static String childText(Element parent, String localName) {
         var nodes = parent.getElementsByTagNameNS(NAMESPACE, localName);
         return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent();
+    }
+
+    /**
+     * The owner of a write is the {@code sub} of the token validated by the
+     * security filter before dispatch, never a value from the SOAP request.
+     */
+    private static String tokenSubject() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+            String subject = jwtAuthentication.getToken().getSubject();
+            if (subject != null && !subject.isBlank()) {
+                return subject;
+            }
+        }
+        throw new IllegalStateException("no validated token subject in the security context");
     }
 
     private static void tagCorrelationId(Span span, String correlationId) {

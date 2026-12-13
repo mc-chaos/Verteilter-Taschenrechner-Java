@@ -18,12 +18,28 @@ spring:
     user: ${ARTEMIS_USER}
   jms:
     pub-sub-domain: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The issuer is the public IdP entry point; the JWKS is reached
+          # inside the compose network and cached for offline verification.
+          issuer-uri: ${IDP_ISSUER_URI:https://localhost:8443/auth/v1/}
+          jwk-set-uri: ${IDP_JWK_SET_URI:https://idp:8443/auth/v1/oidc/certs}
 
+# The management surface is internal: in the container it runs on a separate
+# port (MANAGEMENT_SERVER_PORT=8082 set by the Containerfile) that nginx does
+# not route and compose does not publish. Only aggregate health is exposed.
 management:
+  server:
+    port: ${MANAGEMENT_SERVER_PORT:8081}
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health
+  endpoint:
+    health:
+      show-details: never
   tracing:
     enabled: true
     sampling:
