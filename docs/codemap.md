@@ -23,8 +23,9 @@ and the root `codemap.md` summarizes them at project level.
 
 ## When it is run
 
-The orchestrator runs the command `create codemap`. This page does not
-define a fixed schedule or trigger for running it.
+The orchestrator runs the command `create codemap` on demand — when
+the human asks for it or when a current map of the repository is needed,
+for example after larger structural changes.
 
 ## Permissions
 
