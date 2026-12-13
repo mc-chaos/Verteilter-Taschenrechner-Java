@@ -353,7 +353,7 @@ already routes them.
 - **VC-11 cookie and CSRF:** 34.7.6.1, role `smith`.
 - **VC-12 actuator surface:** management port per service in
   34.7.5.1, 34.7.5.2, and 34.7.5.5, role `smith`; no nginx
-  route 34.7.4, role `warden`.
+  route 34.7.4, role `smith`.
 - **VC-13 validator replacement:** per service in 34.7.5.1,
   34.7.5.2, and 34.7.5.5, role `smith`.
 - **VC-14 JMS reply signature:** signing 34.7.5.3, role `smith`;
@@ -377,9 +377,9 @@ human question.
 | Task | Verdict | Reason |
 |------|---------|--------|
 | 34.7.1 step-ca container | keep as is | one area (`warden`), one result |
-| 34.7.2 nginx TLS 8443 | keep as is | one area (`warden`), depends on 34.7.1 |
+| 34.7.2 nginx TLS 8443 | keep as is | `smith`, `services/webui/` |
 | 34.7.3 IdP bootstrap | **split** | two sessions, two proof kinds |
-| 34.7.4 nginx OIDC paths | keep as is | one area (`warden`), one result |
+| 34.7.4 nginx OIDC paths | keep as is | `smith`, `services/webui/` |
 | 34.7.5 resource servers | **split** | four services, several proofs |
 | 34.7.6 WebUI login | **split** | BFF and WebUI are separable |
 | 34.7.8 collector auth | keep as is | one area (`warden`), one result |
