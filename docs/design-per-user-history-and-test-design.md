@@ -26,10 +26,12 @@ condition with the owning story, never as a fact.
 ## 1. Decisions at a glance
 
 1. The `calculation` table gains `owner`, `status`,
-   `correlation_id`, and `error_code`. `owner` is `NOT NULL`.
-   `correlation_id` is unique and `NOT NULL`. `status` is
-   `NOT NULL` with the values `done`, `error`, `timeout`.
-   `result` becomes nullable so that an `error` row can store
+   `correlation_id`, `error_code`, and `resolved_at`.
+   `owner` is `NOT NULL`. `correlation_id` is unique and
+   `NOT NULL`. `status` is `NOT NULL` with the values
+   `done`, `error`, `timeout`. `resolved_at` is `NOT NULL`
+   and stamps the resolution decision. `result` becomes
+   nullable so that an `error` row can store
    `result = null` (section 2).
 2. Ownerless M1-M3 rows are migrated to the admin user. The
    migration also backfills `status = 'done'` and a
@@ -42,18 +44,30 @@ condition with the owning story, never as a fact.
    docs/design-login-and-token-propagation.md:563-582).
 4. The single-result read is one atomic server-side predicate
    on the stored row: owner match, or admin flag plus stored
-   status `done` or `error`. Every refusal is the same
-   uniform 404 body as for an unknown ID (section 4.3,
-   findings 34.2-R3 and 34.2-R4).
-5. A foreign `pending` entry is refused to everyone but its
-   owner, `admin` included. The timeout transition wins: once
-   the stored state is `timeout`, only the owner can open the
-   row (section 4.4; decided by the human, H-H2, section 9).
+   status `done` or `error`. A stored `timeout` row is
+   readable by its owner only within 60 s of `resolved_at`;
+   after that the predicate excludes it for every caller
+   and the answer is the same uniform 404 as for an unknown
+   ID (section 4.3, findings 34.2-R3, 34.2-R4, S1).
+5. A foreign entry is refused to everyone but its owner,
+   `admin` included, in every in-memory status, `pending`
+   included. The timeout transition wins in both insert
+   orders (sections 3 and 4.4; decided by the human, H-H2,
+   section 9; findings S2 and F1).
 6. Retention retains the newest 10 entries per non-admin owner
    and all entries of the admin owner. The job enumerates
    owners from the stored `owner` column; it needs and uses
-   no `sub` of its own (section 5).
-7. The automated checks are fixed in section 7 with subject,
+   no `sub` of its own. An apply run whose admin exemption
+   cannot be verified deletes nothing (section 5).
+7. The admin union caps each owner at the newest 10 and has
+   no outer limit; at most 30 rows follow from exactly
+   three M4 users, not from the query (section 4.2;
+   decided by the human, S6, section 10).
+8. The frontend database role is limited to writing timeout
+   rows for its own correlation IDs; all other writes stay
+   with the backend (section 3; decided by the human on
+   2026-12-13, F6, section 10).
+9. The automated checks are fixed in section 7 with subject,
    expected result, and owning story per check. Certificate
    verification is never disabled globally (invariant I8,
    docs/concept-authentication.md:207-208).
@@ -101,6 +115,7 @@ implies but its table omits (section 2.3).
 | `status` | `VARCHAR(255)` | no | `done`, `error`, `timeout` |
 | `correlation_id` | `VARCHAR(255)` | no | unique, FR-32 UUID |
 | `error_code` | `VARCHAR(255)` | yes | generic code only |
+| `resolved_at` | `TIMESTAMP` | no | decision time of resolution |
 
 - `owner` is `NOT NULL` (routed note N1,
   `docs/uebergabe-m4.md:381-383`). A stored value is always
@@ -110,6 +125,12 @@ implies but its table omits (section 2.3).
 - `status` carries only the three resolved values of
   `docs/SPECS.md:223`. `pending` is not a stored status; it
   exists only in the frontend in-memory store (section 3).
+- `resolved_at` stamps when the resolution was decided:
+  insert time for backend `done`/`error` rows, expiry time
+  for frontend `timeout` rows. It is the age base for the
+  60 s grace of stored `timeout` rows in section 4.3
+  (finding S1, FR-31). Migrated legacy rows take their
+  `created_at` value (section 2.5).
 - `correlation_id` is `UNIQUE`. The frontend generates one
   UUID per request (`docs/SPECS.md:108`, FR-32; current code
   `frontend-java/api/CalculationController.java:55`), and the
@@ -228,15 +249,17 @@ backend/src/main/resources/schema.sql:1 only covers a
 fresh database). Story 34.7 therefore needs an
 explicit, ordered migration for an existing table:
 
-1. Add `owner`, `status`, `correlation_id`, `error_code`
-   as nullable columns if absent.
+1. Add `owner`, `status`, `correlation_id`, `error_code`,
+   `resolved_at` as nullable columns if absent.
 2. Backfill `owner` for rows where it is null (section
    2.4); backfill `status = 'done'` and the deterministic
-   `correlation_id` where they are null.
-3. Verify no null remains in `owner`, `status`, or
-   `correlation_id`; fail startup loudly otherwise instead
-   of serving rows that violate FR-44.
-4. Set `owner`, `status`, `correlation_id` to `NOT NULL`,
+   `correlation_id` where they are null; backfill
+   `resolved_at` from `created_at` where it is null.
+3. Verify no null remains in `owner`, `status`,
+   `correlation_id`, or `resolved_at`; fail startup loudly
+   otherwise instead of serving rows that violate FR-44.
+4. Set `owner`, `status`, `correlation_id`, `resolved_at`
+   to `NOT NULL`,
    remove the `NOT NULL` constraint from `result`, add the
    unique constraint on `correlation_id` and the
    `(owner, id DESC)` index.
@@ -253,11 +276,16 @@ The read rule in section 4 stands or falls with what the
 write path stores. Three fixings, all for story 34.7:
 
 1. **Owner at submission.** The frontend arms the pending
-   entry bound to the session `sub`
-   (frontend-java/api/CalculationController.java:58-61 arms today
-   without an owner; the Entry class in
-   frontend-java/pending/PendingResults.java:34-40 has no owner
-   field). The backend takes the owner from the exchanged
+   entry bound to the validated principal `sub`. The
+   principal comes from the BFF session for browser clients
+   and from the validated bearer token for non-browser API
+   clients; both paths carry a validated `sub` (finding
+   F5; docs/design-login-and-token-propagation.md:376-384).
+   Today the frontend arms without an owner
+   (frontend-java/api/CalculationController.java:58-61;
+   the Entry class in
+   frontend-java/pending/PendingResults.java:34-40 has no
+   owner field). The backend takes the owner from the exchanged
    token `sub`, never from the SOAP body or header
    (docs/design-login-and-token-propagation.md:426-430;
    `docs/SPECS.md:119`, FR-43).
@@ -267,25 +295,47 @@ write path stores. Three fixings, all for story 34.7:
    M4
    requires the error row in the database (section 2.3):
    the backend inserts the row with `owner`, `status`,
-   `correlation_id`, and `error_code` before publishing the
+   `correlation_id`, `error_code`, and `resolved_at`
+   before publishing the
    reply, for `done` and for `error` alike. A calculation
    error retains the existing reply channel with the generic
    code (`docs/SPECS.md:115`, FR-39); only the missing row
    is added.
-3. **Timeout row and the timeout-wins race.** A timeout is
-   decided in the frontend when the scheduled `expire()`
-   runs after 4 s
+3. **Timeout row and the timeout-wins race (S2, F6).**
+   A timeout is decided in the frontend when the scheduled
+   `expire()` runs after 4 s
    (`frontend-java/pending/PendingResults.java:53-61`;
    `frontend-java/pending/PendingResults.java:116-121`).
-   If no database row exists for the correlation ID at
-   expiry, the frontend
-   inserts the `timeout` row with the armed owner,
-   `result = null`. The unique constraint on
-   `correlation_id` makes the race safe: whichever insert
-   lands first — the backend `done`/`error` row or the
-   frontend `timeout` row — owns the correlation ID; the
-   second insert fails on the constraint and is discarded
-   with a generic log entry, no user-visible detail. A late
+   Authority rule: the frontend timeout decision wins over
+   any stored row for the same correlation ID, in both
+   insert orders. The user therefore sees `timeout`, and
+   no foreign caller can open the row. Mechanism, in one
+   frontend transaction at expiry: insert the `timeout`
+   row with the armed principal owner, `result = null`,
+   and `resolved_at` set to the expiry time. If the unique
+   constraint on `correlation_id` rejects the insert
+   because a backend `done`/`error` row landed first, the
+   same transaction supersedes that single row: it sets
+   `status = 'timeout'`, `result = null`, and
+   `resolved_at` to the expiry time, still with the armed
+   principal as owner. If instead the backend insert lands
+   second, its unique conflict discards it with a generic
+   log entry and no user-visible detail. Either way
+   exactly one stored row remains and it says `timeout`.
+   The rejected alternative — the backend or a backend
+   sweep writes the timeout row — is not chosen for M4:
+   the backend never learns that the frontend consumer
+   expired, a sweep would need a second decision channel
+   and would supersede only after the fact, and the
+   specification puts H2 writing with the backend only
+   for calculation rows. The frontend database role is
+   therefore limited to this timeout-row write for its
+   own correlation IDs: no delete, no free owner choice,
+   no other update; all other writes stay with the
+   backend. Implementation routes to story 34.7.7, the
+   role configuration to the `warden` role; the decision
+   was taken by the human on 2026-12-13 (F6, section 10).
+   A late
    backend reply also expires by its 4 s TTL
    (`docs/SPECS.md:105`, FR-29) and cannot complete the
    pending entry after expiry: `complete()` looks the
@@ -293,10 +343,9 @@ write path stores. Three fixings, all for story 34.7:
    (`frontend-java/pending/PendingResults.java:124-128`),
    and `resolve()` refuses when the entry is no longer
    pending (`frontend-java/pending/PendingResults.java:41-44`).
-   Whether the timeout row is written by the
-   frontend or marked later by a sweep belongs to story
-   34.6; the invariant — one row per correlation ID, timeout
-   wins once stored — is fixed here.
+   The invariant — one row per correlation ID, timeout
+   wins once decided — is fixed here; remaining sweep
+   and TTL questions stay with story 34.6 (section 6).
 
 ## 4. Read rule (AC 2)
 
@@ -330,10 +379,10 @@ ORDER BY id DESC
 LIMIT 10
 ```
 
-**Admin:** the union of the newest 10 per owner, at most
-30 rows with the three M4 users (PDR-001 C1,
-`docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md:271-278`;
-`docs/SPECS.md:94`, FR-18):
+**Admin:** the union of the newest 10 per owner (PDR-001
+C1, `docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md:271-278`;
+`docs/SPECS.md:94`, FR-18). The query has no outer limit
+(finding S6; decided by the human, section 10):
 
 ```sql
 SELECT id, a, b, operator, result, status,
@@ -344,7 +393,6 @@ FROM (
   FROM calculation
 ) WHERE rn <= 10
 ORDER BY id DESC
-LIMIT 30
 ```
 
 `admin` sees foreign `timeout` rows in this list but cannot
@@ -354,7 +402,19 @@ does not change when a single-result read is refused
 not yet proven against the pinned H2 version; it is
 verification condition VC-H2 for story 34.7. An
 application-side per-owner merge is the fallback if VC-H2
-fails, with the same outer ordering and cap.
+fails, with the same outer ordering and per-owner cap.
+
+Decision S6 (decided by the human, section 10):
+PDR-001 C1 assumes exactly the three M4 users, so the
+union holds at most 30 rows by user count. An outer
+`LIMIT 30` would be correct only under that assumption;
+with a fourth owner it could cut one owner's whole set
+and contradict the union rule of FR-18. This design
+therefore drops the outer limit and keeps only the
+per-owner cap of 10. The rejected alternative — keep
+`LIMIT 30` and name the three-owner assumption as a
+known limitation — is rejected because the truncation
+would be silent and owner-dependent.
 
 ### 4.3 Single-result read: one atomic predicate
 
@@ -377,7 +437,8 @@ SELECT a, b, operator, result, status, error_code,
        correlation_id, owner
 FROM calculation
 WHERE correlation_id = :id
-  AND (owner = :sub
+  AND ((owner = :sub AND (status <> 'timeout'
+        OR resolved_at >= :now - INTERVAL 60 SECOND))
        OR (:admin AND status IN ('done', 'error')))
 ```
 
@@ -391,9 +452,23 @@ WHERE correlation_id = :id
   `owner`, `status`, or any hint whether a row exists.
 - A matched `error` row returns `result = null` and the
   generic error object from `error_code` only (section
-  2.3). A matched `timeout` row is returned only to its
-  owner, with status `timeout` (FR-31 grace behaviour,
-  `docs/SPECS.md:107`).
+  2.3).
+- Stored `timeout` rows follow FR-31 with a time bound
+  (finding S1): the age base is `resolved_at`, the
+  timestamp of the timeout decision (section 2.2). The
+  60 s grace is checked inside this same predicate: the
+  owner branch admits a `timeout` row only while
+  `resolved_at` lies within 60 s of the request time
+  bound as `:now` by the server. Within the grace the
+  owner reads status `timeout`; `admin` and every other
+  user get the uniform 404 at any time. After the grace
+  the predicate excludes the row for every caller, owner
+  included, and the answer is the same uniform 404 as
+  for an unknown ID. The row itself stays in the table:
+  it remains visible in the listing under FR-42 and is
+  removed only by retention under section 5. The in-memory
+  60 s sweep alone never governs a stored row; the exact
+  H2 interval form is verification condition VC-H6.
 - Migrated legacy rows are ordinary `done` rows owned by
   `admin` after section 2.4, so `admin` opens them through
   exactly this predicate and regular users get the uniform
@@ -411,11 +486,29 @@ request is decided by the state the query actually read.
 frontend-java/pending/PendingResults.java:25-32). The
 fixings:
 
-- The pending entry stores the arming session's `sub` at
-  arm time (section 3, item 1). Repeated reads of it are
-  allowed for that `sub` only and return `202`
-  (frontend-java/api/CalculationController.java:78-80 retains this
-  shape).
+- The pending entry stores the validated principal `sub`
+  at arm time — from the BFF session or from a bearer
+  token, never from request input (section 3, item 1;
+  finding F5). Repeated reads of it are allowed for that
+  principal only and return `202` while unresolved
+  (frontend-java/api/CalculationController.java:78-80
+  retains this shape).
+- **The in-memory store serves its owner only, in every
+  status** (finding F1). Today the controller returns
+  resolved in-memory entries to any caller who knows the
+  correlation ID
+  (frontend-java/api/CalculationController.java:71-83).
+  M4 fixes the opposite: `pending`, `done`, `error`, and
+  `timeout` snapshots in the store are returned to the
+  armed principal only. A foreign caller — `admin`
+  included — gets the uniform 404 also for a resolved
+  entry inside the 60 s grace window, as long as the
+  entry is read from the store. Resolved states outside
+  the store follow the stored-row predicate of section
+  4.3, which for foreign `done`/`error` rows admits
+  `admin` and for `timeout` rows admits nobody but the
+  owner within grace. Test READ-1 runs inside the grace
+  window for exactly this reason (section 7).
 - **A foreign pending entry is refused to `admin` as well**,
   with the same uniform 404 as for an unknown ID. Reason:
   a pending entry may still become `timeout`, and `admin`
@@ -434,12 +527,15 @@ fixings:
   the owner check is applied to that same locked snapshot,
   so a repeated read either sees the pre-transition state
   with its owner, or the timeout state — never a mixture.
-  After the transition, the stored-row predicate governs:
-  owner reads `timeout`, `admin` and every other user get
-  the uniform 404. No caller can turn a `timeout` row into
-  a `done` read by timing a request, because the late backend
-  insert is discarded by the unique constraint (section
-  3, item 3).
+  After the transition, the stored-row predicate governs
+  subject to the supersede of section 3, item 3: the
+  stored row says `timeout` in both insert orders, the
+  owner reads `timeout` within grace, and `admin` and
+  every other user get the uniform 404. No caller can
+  turn the entry into a `done` read by timing a request,
+  because the backend insert either loses the unique
+  race or is superseded by the frontend expiry
+  transaction (finding S2).
 
 Decision (2026-12-13, H-H2): this pending rule is decided
 by the human (section 9). It sits within finding 34.2-R4's
@@ -483,7 +579,18 @@ GROUP BY owner ORDER BY owner
   source as VC-H1). Its excess is always zero. Comparing
   against the literal username `admin` is rejected: the
   stored value is a `sub`, and username equality is not a
-  proven property (section 2.4).
+  proven property (section 2.4). If the configured admin
+  `sub` is missing or cannot be verified against the
+  admin identity of the IdP, retention fails closed: an
+  apply run aborts before the first deletion and deletes
+  nothing (findings S7 and F8; section 5.3).
+- Unknown or deleted owners are ordinary non-admin
+  owners in M4: the same newest-10 cap protects their
+  rows, and there is no separate deletion path for them
+  — in particular no path that removes all of an unknown
+  owner's rows. Whether a newly created admin account or
+  a second admin `sub` changes the exemption belongs to
+  story 34.6 and is not decided here.
 - Decision (2026-12-13, H-H3): the cap applies to *every*
   non-admin owner (rather than hardcoding the two
   usernames). It follows FR-35's per-owner wording and
@@ -509,8 +616,13 @@ Per-user retention changes the accounting, not the shape:
   count and the would-delete count (`admin` always 0),
   plus the total. Deletes nothing and takes no write lock;
   it reads one consistent snapshot.
-- **Apply:** prints the same per-owner counts, asks for
-  one confirmation for the total (`[y/N]`, accepting `y` or
+- **Apply:** first verifies the configured admin `sub`
+  against the admin identity of the IdP, before any
+  deletion. If the value is missing or the verification
+  fails, the run aborts and deletes nothing (findings S7
+  and F8). Only then does it print the same per-owner
+  counts and ask for one confirmation for the total
+  (`[y/N]`, accepting `y` or
   `yes` as today, frontend-java/cleanup/CleanupCli.java:121-126 and
   frontend-java/cleanup/CleanupCli.java:198-204), and refuses to run
   without an interactive terminal exactly as today
@@ -539,8 +651,9 @@ of FR-17, and the queue bound of NFR-26
 the part the read rule and retention depend on:
 
 - The read rule never trusts a reply to prove ownership:
-  ownership is bound at arm time from the session `sub`
-  and stored from the exchanged token `sub` (sections 3
+  ownership is bound at arm time from the validated
+  principal `sub` and stored from the exchanged token
+  `sub` (sections 3
   and 4.1). A reply arriving under a foreign correlation ID
   therefore cannot widen any read; at worst it resolves the
   owner's own pending entry, which the message signature
@@ -610,12 +723,16 @@ tasks; story 34.7 implements them.
   own newest 10, newest first; neither sees the other's
   rows.
 - **HIST-2:** `admin` sees the union: at most 10 per user,
-  at most 30 rows, ordered newest first overall.
+  at most 30 rows with the three M4 users (the query has
+  no outer limit, S6), ordered newest first overall.
 - **HIST-3:** history rows carry `status`,
   `correlationId`, and `owner` (FR-44) for all three users.
 - **READ-1:** `user2` opening `user1`'s `done` entry gets
   the uniform 404, identical in status and body to an
-  unknown ID (FR-30, FR-41).
+  unknown ID (FR-30, FR-41). The check runs inside the
+  60 s grace window, while the resolved entry still sits
+  in the in-memory store, so it proves the owner-only
+  rule of finding F1 and not only the stored predicate.
 - **READ-2:** `admin` opens foreign `done` and `error`
   entries; the `error` entry shows `result = null` and only
   the generic code — assert no exception text, no stack
@@ -726,6 +843,41 @@ its VC-3 and VC-7) are not repeated here; the checks above
 add only the history-, read-, retention-, and
 certificate-specific parts.
 
+### 7.8 Gate additions (findings S9 and F9)
+
+- **AUTH-REFRESH-CC:** with a deliberately short token
+  lifetime, an active user keeps calculating across at
+  least two access-token lifetimes without entering
+  credentials; after the IdP session ends, refresh fails
+  and a new sign-in is required; no refresh token appears
+  in browser storage. Story 34.7.6, end-to-end in
+  34.7.10 (condition VC-1 of TASK-34.5.1).
+- **READ-TIMEOUT-GRACE:** a stored `timeout` row answers
+  200 with status `timeout` for its owner within 60 s of
+  `resolved_at`, and the uniform 404 for the owner and
+  for `admin` after 60 s, while the row remains in the
+  table for listing and retention (finding S1). Story
+  34.7, tasks via 34.6, end-to-end in 34.7.10.
+- **READ-PENDING-REG:** a regular non-admin user
+  repeatedly reading a foreign `pending` entry gets the
+  uniform 404, identical to an unknown ID (finding F1
+  extended to regular users). Story 34.7.5, end-to-end
+  in 34.7.10.
+- **SOAP-CARRIER-CC:** the exchanged token travels only
+  in the HTTP `Authorization` header of the SOAP
+  transport — never in the SOAP body, never as a SOAP
+  header element, never in stored rows or logs; a
+  missing or invalid token produces no row and no JMS
+  message (condition VC-4 of TASK-34.5.1). Implementation
+  in story 34.7.5, check expressly in story 34.7.10.
+- **JMS-MAC-CC:** a reply with a valid MAC over payload
+  and correlation ID is accepted; a tampered payload, a
+  missing signature, and a wrong correlation ID are each
+  discarded, deliver no result, and leave the waiting
+  request in the timeout path (condition VC-14 of
+  TASK-34.5.1). Implementation in story 34.7.5, check
+  expressly in story 34.7.10.
+
 ## 8. Verification conditions
 
 Each condition names the story that must discharge it. A
@@ -737,18 +889,27 @@ condition is discharged by demonstrated behaviour in story
   value; the migration and the retention exemption consume
   that configured value. If it cannot be obtained, both
   fail closed and report, instead of assuming the string
-  `admin`.
+  `admin`. For retention the verification against the
+  IdP admin identity runs before the first deletion: a
+  missing or unverifiable configured value aborts the
+  apply run with zero deletions (findings S7 and F8,
+  section 5.3).
 - **VC-H2 — Admin union query on H2 (34.7).** The
   window-function form of section 4.2 runs on the pinned
-  H2 version and returns at most 10 per owner and 30 rows
-  overall; otherwise the application-side merge fallback
+  H2 version and returns at most 10 per owner with no
+  outer limit (at most 30 rows with exactly three
+  owners); otherwise the application-side merge fallback
   is built and proven with the same expectations.
-- **VC-H3 — Timeout row persistence (34.6 decides the
-  writer; 34.7 proves it).** A calculation that times out
-  with no backend row ends with exactly one stored
-  `timeout` row owned by the submitter; a late backend
-  insert for the same correlation ID is discarded by the
-  unique constraint; both orderings are exercised.
+- **VC-H3 — Timeout row persistence, both orders
+  (34.7.7 proves it, task via 34.6).** A calculation that
+  times out ends with exactly one stored `timeout` row
+  owned by the submitter and `resolved_at` at expiry.
+  Order one, timeout insert first: the late backend
+  insert is discarded by the unique constraint. Order
+  two, backend `done` row first: the frontend expiry
+  transaction supersedes that single row to `timeout`.
+  In both orders the user reads `timeout` and no foreign
+  caller can open the row (finding S2, section 3).
 - **VC-H4 — Atomic predicate under transition (34.7).**
   Concurrent repeated reads of a foreign entry across its
   `pending` to `timeout` transition never return the entry
@@ -758,6 +919,20 @@ condition is discharged by demonstrated behaviour in story
   error stores one row with `result = null`, the generic
   `error_code`, and no exception text anywhere; `admin`
   and the owner read it per section 4.3.
+- **VC-H6 — Stored timeout grace, 60 s (34.6 decides,
+  34.7 proves it).** A stored `timeout` row answers 200
+  with status `timeout` to its owner only while
+  `resolved_at` is within 60 s, checked inside the
+  atomic predicate of section 4.3 with a server-bound
+  request time; afterwards every caller, owner included,
+  gets the uniform 404 while the row remains for listing
+  and retention (finding S1).
+- **VC-H7 — In-memory store owner-only (34.7.7; test in
+  34.7.10).** A resolved entry still in the in-memory
+  store inside the grace window is returned to its
+  armed principal only; foreign callers, `admin`
+  included, get the uniform 404 also for resolved
+  entries read from the store (finding F1, READ-1).
 
 Story 34.6 turns sections 2-5 into its task list and
 disposes of the section 6 remainder.
@@ -791,7 +966,36 @@ proof under the verification conditions of section 8.
   for the source of the configured admin `sub` remains
   in force as an implementation duty.
 
-## 10. Routed findings in existing documents
+## 10. Further human decisions of 2026-12-13
+
+The human decided both points below on 2026-12-13, each
+as recommended by this design. The confirmation text of
+the human is recorded as a comment in TASK-34.5. The
+labels F6 and S6 are retained so that the gate votes of
+`skeptic` and `paladin` stay traceable to this section.
+
+- **F6 — Frontend writes timeout rows: decided
+  2026-12-13 (section 3, item 3).** The frontend writes
+  the timeout row for its own correlation ID and may, in
+  the same transaction, overwrite a prior backend `done`
+  or `error` row for that correlation ID to `timeout`
+  (status `timeout`, `result` null, `resolved_at` at the
+  expiry decision; section 3). The frontend database
+  role is limited to exactly this one write transaction:
+  no delete, no free owner choice, no other update; all
+  other writes stay with the backend. Rejected
+  alternative: the backend or a sweep writes the timeout
+  row. Implementation routes to story 34.7.7, the
+  database role configuration to the `warden` role.
+- **S6 — Admin union without outer limit: decided
+  2026-12-13 (section 4.2).** The outer `LIMIT 30` is
+  dropped; only the cap of ten entries per owner remains.
+  With exactly three owners that is at most 30 rows
+  (PDR-001 C1). Rejected alternative: keep `LIMIT 30`
+  and document the three-owner assumption as the
+  limitation boundary.
+
+## 11. Routed findings in existing documents
 
 Three findings in existing documents were reported by this
 design and are not corrected here. The documentation lane
@@ -830,7 +1034,7 @@ the gap for implementation.
    3 and 4.4 fix that `pending` exists only in the
    frontend in-memory store and is never a stored status.
 
-## 11. References
+## 12. References
 
 Path convention for Java source references in this document:
 `backend-java/` stands for
