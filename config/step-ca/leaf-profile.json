@@ -1,0 +1,5 @@
+{
+  "defaultTLSCertDuration": "24h",
+  "maxTLSCertDuration": "24h",
+  "minTLSCertDuration": "1h"
+}
