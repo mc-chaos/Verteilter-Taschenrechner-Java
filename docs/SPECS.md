@@ -217,12 +217,13 @@ Schema initialised on startup.
 ## 9. Traceability
 
 Mapping of the 25 acceptance criteria from `docs/concept.md` section 2 to
-requirement IDs.
+requirement IDs. Requirements with no corresponding criterion are listed
+after the table.
 
 | Criterion | Requirement IDs |
 |-----------|-----------------|
 | 1 | FR-1, FR-2, FR-3, FR-4, FR-5, FR-6 |
-| 2 | FR-12, FR-13, FR-14, FR-15, FR-16, FR-21, FR-28, FR-29 |
+| 2 | FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-21, FR-28, FR-29, FR-31 |
 | 3 | FR-23 |
 | 4 | NFR-1 |
 | 5 | NFR-2 |
@@ -239,13 +240,26 @@ requirement IDs.
 | 16 | FR-24, NFR-14 |
 | 17 | FR-25, NFR-20 |
 | 18 | NFR-4 |
-| 19 | FR-13, FR-16, FR-17, FR-28 |
-| 20 | FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-34 |
+| 19 | FR-13, FR-16, FR-17, FR-28, FR-31, FR-32 |
+| 20 | FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-34, NFR-17 |
 | 21 | FR-22, NFR-18 |
 | 22 | NFR-19 |
 | 23 | FR-20, FR-36 |
 | 24 | FR-18, FR-19, FR-35 |
 | 25 | NFR-23 |
+
+### Requirements not tied to an acceptance criterion
+
+- FR-10: generic SOAP fault contents; criterion 18 covers SOAP/WSDL, not fault content.
+- FR-27: page CSP — hardening, no criterion in concept.md section 2 covers it.
+- FR-33: H2 schema initialisation on startup; criterion 11 names H2, not schema initialisation.
+- FR-37: dispatch seam; no criterion covers it (criterion 13 only names the M3 routing milestone in passing).
+- FR-38: REST error schema `{code, message}`; no criterion covers the error response schema.
+- FR-39: complete error path (error replies, generic 503); no criterion covers error behaviour.
+- NFR-15: CSP security hardening; no criterion in concept.md section 2 covers it.
+- NFR-16: own, non-default H2/Artemis credentials; criterion 11 names the products, not credentials.
+- NFR-24: credentials from env vars or untracked config; no criterion covers credential sourcing.
+- NFR-26: bounded reply-queue backlog (1000 messages / 10 MB); no criterion sets a queue bound.
 
 ## 10. Open points
 
