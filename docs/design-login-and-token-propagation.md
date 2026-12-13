@@ -40,10 +40,14 @@ condition with the owning story, never as a fact.
 5. On the JMS reply hop no bearer token and no user token is
    carried. The hop stays message-authenticated: broker
    credentials authenticate the transport, and backend and
-   frontend share a symmetric bootstrap secret with which
-   the backend signs each reply over payload and correlation
-   ID and the frontend verifies it before accepting the
-   reply. No user token is stored in the broker. The
+   frontend share a symmetric bootstrap secret (at least
+   256 bit). The backend signs every field the frontend
+   evaluates — correlation ID, error flag, and XML payload —
+   with HMAC-SHA256 over a canonical UTF-8 encoding with a
+   length prefix per field; the frontend verifies in
+   constant time before accepting a reply. Rotation uses a
+   transition window tied to the 4 s reply TTL (section
+   6.4). No user token is stored in the broker. The
    correlation ID selects the reply and is not a credential.
    The user's `sub` does not cross from the backend to the
    operator services (section 6.4; decided 2026-12-13, H4).
@@ -62,7 +66,10 @@ condition with the owning story, never as a fact.
    an authenticated, CSRF-protected request. The token is
    short-lived, carries audience `otlp-collector`, is kept in
    browser memory only, and is renewed through the same
-   request. No scope is assigned or enforced for it.
+   request. No scope is assigned or enforced for it. The
+   frontend bearer path demands exactly audience `frontend`
+   and rejects any token carrying `otlp-collector`
+   (sections 4 and 8.2).
 10. `allowed_resources` is set by an idempotent admin-API
     bootstrap step in story 34.7.3, under invariant I7. The
     declarative bootstrap cannot set this field.
@@ -77,6 +84,13 @@ condition with the owning story, never as a fact.
 
 The IdP login page is the login; the WebUI has no login form
 of its own (docs/SPECS.md:122, FR-46; docs/concept-authentication.md:29-30).
+
+Note on the static shell: the WebUI shell itself is served
+unauthenticated and contains no data; every `/api/` path is
+protected. This is an interpretation of FR-40 that the
+documentation lane of story 34.7 records in the
+specification, analogously to the actuator exception in
+section 10.
 
 1. An unauthenticated browser loads the static WebUI shell
    from nginx. The shell shows a sign-in entry point and no
@@ -133,9 +147,13 @@ of its own (docs/SPECS.md:122, FR-46; docs/concept-authentication.md:29-30).
 8. Non-browser API clients (automated tests) may instead call
    the frontend REST API directly with a user access token
    as bearer token. That token must pass the common
-   validation of section 4 with audience `frontend` and a
-   present `sub` (docs/concept-authentication.md:34, E2E
-   covers browser login and API tests with a token).
+   validation of section 4, must carry exactly audience
+   `frontend`, and must carry a present `sub`
+   (docs/concept-authentication.md:34, E2E covers browser
+   login and API tests with a token). A token carrying
+   audience `otlp-collector` is rejected on this bearer
+   path even if it also carries `frontend` (section 4,
+   negative test FE-OTLP-NEG).
 
 ### RP-initiated logout
 
@@ -185,6 +203,12 @@ fixes that store:
   (docs/adr/ADR-013-session-storage.md:110-113), and no
   tokens are stored in the database
   (docs/adr/ADR-013-session-storage.md:118-121).
+- **Single-instance boundary:** M4 operates exactly one
+  frontend instance. This is a boundary of the store
+  decision, not an open question: a second instance or a
+  rolling restart would require sticky sessions or a
+  shared store and is not part of M4. Story 34.6 records
+  this operating assumption in its task list.
 - **Cookie attributes:** `HttpOnly`, `Secure`, `SameSite=Lax`,
   `Path=/`. Lax is chosen over Strict because the IdP
   redirect back to the frontend callback is a cross-site
@@ -270,6 +294,11 @@ docs/SPECS.md:124, FR-48):
    because the exchanged token carries
    `aud=[frontend,backend]`
    (TASK-34.4.8, comment of 2026-12-12 21:58, lines 47-51).
+   One exception is fixed: the frontend bearer path demands
+   exactly audience `frontend` and rejects any token that
+   also carries `otlp-collector`, so an OTLP token can
+   never double as an API token (negative test FE-OTLP-NEG,
+   sections 8.2 and 12, VC-16).
 5. The JOSE header `typ` is exactly `at+jwt`. An `id_token`
    (header `typ` `JWT`) is thereby rejected as a bearer
    token (docs/adr/ADR-010-rauthy-as-identity-provider.md:71-73).
@@ -467,6 +496,14 @@ docs/SPECS.md:198-200).
 The result returns over the shared reply queue
 `calculator.results`, selected by correlation ID, with a 4 s
 TTL (docs/SPECS.md:180-193). The carrier fixing for this hop:
+decision H4 replaces the ADR-012 rule for this one hop —
+ADR-012 states that hops without a user reference carry the
+calling workload's service token
+(docs/adr/ADR-012-token-propagation-service-to-service.md:41-42);
+this reply hop instead carries broker credentials plus the
+message MAC below. A supplement to ADR-012 recording this
+exception is routed to the documentation lane of story 34.5
+(section 12); ADR-012 itself is not changed here.
 
 - **No bearer token is carried on the JMS hop.** The reply
   message keeps its current properties (correlation ID,
@@ -491,20 +528,40 @@ TTL (docs/SPECS.md:180-193). The carrier fixing for this hop:
   in story 34.7.
 - **Message authentication (decided 2026-12-13, H4):**
   backend and frontend share one symmetric bootstrap
-  secret. The backend signs every reply with a keyed MAC
-  over the payload part and the correlation ID, so a
-  signature cannot be carried over to another message. The
-  frontend verifies the MAC before it accepts a reply for
-  delivery; transport authentication does not replace this
-  check, and this check does not replace the broker
-  credentials. The shared secret is a bootstrap secret
-  under invariant I7 and NFR-29: from environment variables
-  or an unversioned read-only mounted file, never in the
-  repository, never in an image, and never in the message
-  itself (docs/concept-authentication.md:203-206, I7;
+  secret of at least 256 bit. The backend signs every
+  reply with HMAC-SHA256 over all fields the frontend
+  evaluates — the correlation ID, the error-flag property,
+  and the XML payload — in this fixed field order, so the
+  error flag cannot be flipped without breaking the MAC
+  and a signature cannot be carried over to another
+  message. The canonical input is UTF-8 with a length
+  prefix per field. The frontend recomputes the MAC and
+  compares it in constant time before it accepts a reply
+  for delivery; there is no partial acceptance. Transport
+  authentication does not replace this check, and this
+  check does not replace the broker credentials. The
+  shared secret is a bootstrap secret under invariant I7
+  and NFR-29: from environment variables or an unversioned
+  read-only mounted file, never in the repository, never
+  in an image, and never in the message itself
+  (docs/concept-authentication.md:203-206, I7;
   docs/SPECS.md:292, NFR-29). Provisioning belongs to
   story 34.7.3; the signing and verifying wiring belongs
   to story 34.7.5.
+- **Secret rotation:** both keys are provisioned under I7
+  and NFR-29 in separate slots. The backend signs with the
+  new key from the start of the transition; the frontend
+  accepts the old and the new key during the window. The
+  window is tied to the reply lifetime: it stays open at
+  least until every reply signed under the old key has
+  expired by its 4 s TTL
+  (docs/SPECS.md:105, FR-29), with a margin for the
+  consumer window of FR-28
+  (docs/SPECS.md:104). Once the window has elapsed, the
+  frontend drops the old key; a late old-signed reply is
+  then discarded into the timeout path below. Rotation
+  without an outage window is verification condition VC-15,
+  routed to stories 34.7.3 and 34.7.5.
 - **Correlation ID is a selector, not a credential.** The
   frontend accepts a reply only for a correlation ID it
   generated for an armed consumer of the authenticated
@@ -525,16 +582,16 @@ TTL (docs/SPECS.md:180-193). The carrier fixing for this hop:
 - **Replay bound:** the correlation ID is unique per
   request (docs/SPECS.md:108, FR-32), replies live only
   inside the 4 s consumer and TTL window
-  (docs/SPECS.md:105, FR-29), and the MAC binds payload
-  and correlation ID together. Together these bound a
-  replay to the armed consumer of that one request. The
-  implementation must verify the signature before every
-  delivery, accept at most one verified reply per armed
-  consumer, and never reuse a correlation ID.
+  (docs/SPECS.md:105, FR-29), and the MAC binds correlation
+  ID, error flag, and payload together. Together these
+  bound a replay to the armed consumer of that one
+  request. The implementation must verify the signature
+  before every delivery, accept at most one verified reply
+  per armed consumer, and never reuse a correlation ID.
 - **Signature handling:** the signature is a MAC value
-  bound to one payload and one correlation ID. It carries
-  no user identity, is no substitute for a user token, and
-  is never written to logs or stored rows. A copy that
+  bound to the signed fields of one reply. It carries no
+  user identity, is no substitute for a user token, and is
+  never written to logs or stored rows. A copy that
   reaches the dead-letter queue holds only that bound MAC
   value — no secret and nothing reusable for another
   message.
@@ -636,12 +693,19 @@ Therefore:
 The frontend is the only component that needs the admin
 flag in M4, because it serves the history and result reads
 where the admin rule applies (docs/SPECS.md:117-118). The
-backend needs `sub` for attribution and needs no role: any
-authenticated user, admin or regular, may submit a
-calculation. Whether the `roles` claim survives the exchange
-is therefore irrelevant to this design and is not required;
-if a later need appears, story 34.7 must prove it first
-(VC-2).
+admin read rule is therefore enforced in the frontend, the
+component with the read paths; the backend uses `sub`
+exclusively for attribution, knows no admin operation, and
+any authenticated user, admin or regular, may submit a
+calculation there. ADR-012 states this more broadly for
+the backend
+(docs/adr/ADR-012-token-propagation-service-to-service.md:66-68);
+the precision to the frontend is routed to the
+documentation lane of story 34.5, and ADR-012 is not
+changed here. Whether the `roles` claim survives the
+exchange is therefore irrelevant to this design and is not
+required; if a later need appears, story 34.7 must prove
+it first (VC-2).
 
 ## 8. OTLP token path (acceptance criterion 4)
 
@@ -684,7 +748,21 @@ browser side is fixed here:
    `allowed_resources` including `otlp-collector`, section
    9). The exchange keeps the mechanism uniform: the
    frontend never hands its own client credential or a
-   long-lived token to the browser.
+   long-lived token to the browser. Unverified assumption:
+   the audience behaviour of the exchange for the OTLP
+   audience is not spike-proven. The spike proved only the
+   backend exchange with `aud=[frontend,backend]`
+   (TASK-34.4.8, comment lines 47-51); whether the OTLP
+   token likewise still carries `frontend` is open. The
+   design does not depend on the outcome: the frontend
+   bearer path demands exactly audience `frontend` and
+   rejects any token carrying `otlp-collector` (section 4).
+   Named negative test: FE-OTLP-NEG — an OTLP token
+   presented at the frontend bearer path is rejected even
+   if its audience list also contains `frontend`, so it
+   cannot act as an API token or survive a logout as one.
+   Both the assumption and the test are verification
+   condition VC-16, routed to stories 34.7.5 and 34.7.9.
 3. The response body carries the short-lived token once.
    The WebUI keeps it in a JavaScript variable in memory
    only — never in browser storage, never in a cookie the
@@ -900,7 +978,7 @@ condition is discharged by demonstrated behaviour in story
   34.7.8).** The four named tests of section 5 pass,
   including rejection before endpoint invocation on the
   SOAP hop and silent drop with continuing calculation at
-  the OTLP endpoint.
+  the OTLP endpoint; FE-OTLP-NEG is covered by VC-16.
 - **VC-4 — SOAP carrier (34.7.5).** The exchanged token
   arrives only in the HTTP `Authorization` header, is
   validated before dispatch, and a missing or invalid token
@@ -956,9 +1034,14 @@ condition is discharged by demonstrated behaviour in story
   missing own audience, or `typ` other than `at+jwt` is
   rejected, and an `id_token` is rejected as bearer token.
 - **VC-14 — JMS reply signature (34.7.5; secret provisioning
-  in 34.7.3 and wiring in 34.7.5).** A reply with a valid
-  MAC over payload and correlation ID is accepted; a reply
-  with a tampered payload is discarded; a reply without a
+  in 34.7.3 and wiring in 34.7.5).** Signing is HMAC-SHA256
+  with a key of at least 256 bit over the canonical UTF-8
+  encoding (length prefix per field) of correlation ID,
+  error flag, and XML payload; verification compares in
+  constant time with no partial acceptance. Cases: a reply
+  with a valid MAC is accepted; a reply with a tampered
+  payload is discarded; a reply with a flipped error flag
+  is discarded (own negative case); a reply without a
   signature is discarded; a reply under a wrong correlation
   ID is discarded. Every discard delivers no result and
   leaves the waiting request in the timeout path of
@@ -966,6 +1049,22 @@ condition is discharged by demonstrated behaviour in story
   invariant I7 and NFR-29 (secret in environment or in an
   unversioned read-only mount; never in the repository, an
   image, the message, logs, or stored rows).
+- **VC-15 — Secret rotation without an outage window
+  (34.7.3 and 34.7.5).** During a rotation the backend
+  signs with the new key while the frontend accepts old
+  and new; replies signed under the old key remain
+  acceptable until the window tied to the 4 s reply TTL
+  has elapsed, and are discarded into the timeout path
+  afterwards. No in-flight reply inside the window is lost
+  to the rotation, and both keys are provisioned only
+  under I7 and NFR-29.
+- **VC-16 — OTLP exchange audience behaviour (34.7.5 and
+  34.7.9).** The minted OTLP token's audience list is
+  inspected against the unverified assumption of section
+  8.2, step 2. Negative test FE-OTLP-NEG passes: an OTLP
+  token presented at the frontend bearer path is rejected
+  even when its audience list also contains `frontend`,
+  regardless of what VC-16 finds about the exchange.
 
 Story 34.6 turns these conditions into its task list and
 fixes the remaining shapes named in sections 2, 3, and 8
@@ -1005,7 +1104,7 @@ in stories 34.6 and 34.7.
   in the broker. Broker credentials authenticate the
   transport; backend and frontend additionally share a
   symmetric bootstrap secret, sign and verify each reply
-  over payload and correlation ID, discard replies with an
+  over all evaluated fields, discard replies with an
   invalid or missing signature into the existing timeout
   path, and keep the correlation ID a selector rather than
   a credential. The residual risk is narrowed, not removed:
