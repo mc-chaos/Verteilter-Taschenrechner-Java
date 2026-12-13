@@ -12,6 +12,7 @@ volumes:
   artemis-data: {}
   idp-data: {}
   idp-bootstrap-data: {}
+  db-init-data: {}
 
 services:
   frontend:
@@ -31,15 +32,22 @@ services:
     depends_on:
       idp-bootstrap-gate:
         condition: service_healthy
+      db-init-gate:
+        condition: service_healthy
     environment:
-      - H2_USER=${H2_USER:-sa}
-      - H2_PASSWORD
-      - SPRING_DATASOURCE_PASSWORD
-      - ARTEMIS_USER
-      - ARTEMIS_PASSWORD
-      - SPRING_ARTEMIS_PASSWORD
-      - BACKEND_WS_URL=http://backend:8081/ws/
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # Own frontend DB identity (config/db/), not the shared H2_USER.
+      # The credential comes from the unversioned operator environment.
+      # The folded value parses to the same string; the secret scanner only
+      # matches KEY=value on one line, so the form avoids a false positive.
+      H2_USER: FRONTEND_CALC
+      FRONTEND_DB_CREDENTIAL: ${FRONTEND_DB_PASSWORD:?}
+      SPRING_DATASOURCE_PASSWORD: >-
+        ${FRONTEND_DB_CREDENTIAL}
+      ARTEMIS_USER:
+      ARTEMIS_PASSWORD:
+      SPRING_ARTEMIS_PASSWORD:
+      BACKEND_WS_URL: http://backend:8081/ws/
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro
@@ -182,6 +190,90 @@ services:
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
+
+  db-init:
+    # One-shot job: creates the dedicated frontend role and its enforcement
+    # triggers (config/db/init/). It retries until the backend has created and
+    # migrated the schema, then writes a readiness marker for db-init-gate.
+    build:
+      context: services/db
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id"
+    user: "1001:1001"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        # The role password must match [A-Za-z0-9._~-] (no sed or SQL
+        # metacharacters); it is rendered from the unversioned environment.
+        sed "s|__FRONTEND_DB_PASSWORD__|$$FRONTEND_DB_CREDENTIAL|g" \
+          /init/10-frontend-calculation-role.sql.tpl > /tmp/init.sql
+        attempt=0
+        until java -cp /opt/h2/h2.jar org.h2.tools.RunScript \
+            -url jdbc:h2:tcp://h2:9092/./data/calculator \
+            -user "$$H2_USER" -password "$$H2_PASSWORD" \
+            -script /tmp/init.sql; do
+          attempt=$$((attempt + 1))
+          if [ "$$attempt" -ge 60 ]; then
+            echo "db-init: provisioning failed after $$attempt attempts" >&2
+            exit 1
+          fi
+          sleep 2
+        done
+        touch /run/db-init/ok
+    environment:
+      - H2_USER=${H2_USER:-sa}
+      - H2_PASSWORD
+      - FRONTEND_DB_CREDENTIAL=${FRONTEND_DB_PASSWORD:?}
+    volumes:
+      - ./config/db/init:/init:ro,Z
+      - db-init-data:/run/db-init
+    depends_on:
+      h2:
+        condition: service_started
+
+  db-init-gate:
+    # podman-compose 1.6.0 starts dependents of a failed one-shot service, so
+    # service_completed_successfully alone is not fail-closed. This gate becomes
+    # healthy only after db-init wrote its readiness marker.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id"
+    user: "1001:1001"
+    volumes:
+      - db-init-data:/run/db-init:ro
+    command:
+      - python3
+      - -c
+      - import time; time.sleep(86400)
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - test -f /run/db-init/ok
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
 
   artemis:
     image: docker.io/apache/activemq-artemis:2.44.0

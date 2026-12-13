@@ -70,26 +70,51 @@ java -cp /opt/h2/h2.jar org.h2.tools.RunScript \
   -script /path/10-frontend-calculation-role.sql
 ```
 
-The frontend then uses `H2_USER=FRONTEND_CALC` and the role password as
-`SPRING_DATASOURCE_PASSWORD`. The compose wiring is not changed yet: the
-role cannot be created before TASK-34.7.7.1 adds the columns, and a
-configuration that cannot be validated must not be applied.
+The frontend service now receives `H2_USER=FRONTEND_CALC` and
+`SPRING_DATASOURCE_PASSWORD` from the required `FRONTEND_DB_PASSWORD`
+(unversioned operator environment; compose fails closed without it).
+`db-init` applies this file and `db-init-gate` holds the frontend until the
+readiness marker exists.
+
+## Runtime image (container evidence, 2026-12-13)
+
+The H2 runtime image is a JRE and cannot compile trigger source. The trigger
+classes are therefore precompiled in `services/db` (`mvn package` ->
+`h2-triggers.jar`) and placed on the H2 server classpath by
+`services/db/Containerfile`. Registration uses
+`CALL 'fully.qualified.ClassName'` (H2 2.5.252: `AS` expects Java source).
+Details: `services/db/README.md`.
+
+In the running H2 container (`db-init` one-off job, exit 0, readiness marker
+written), a client logging in as `FRONTEND_CALC` with the configured
+password produced: valid timeout insert 0, invalid insert 1, valid supersede
+0, second supersede 1, owner change 1, correlation_id change 1, DELETE 1
+(no right). The trigger classes load in the server JVM from the jar; the
+client does not carry them.
 
 ## Evidence (2026-12-13, H2 2.5.252)
 
-Run against a mirror of the DH section 2 schema with the H2 jar
-`~/.m2/repository/com/h2database/h2/2.5.252/h2-2.5.252.jar`:
+Run against the migrated backend schema (TASK-34.7.7.1):
+`backend/src/main/resources/schema.sql` plus the constraint DDL of
+`CalculationSchemaMigration.enforceConstraints` (NOT NULL columns, the
+unique constraint `ux_calculation_correlation_id`, the owner index). H2 jar:
+`~/.m2/repository/com/h2database/h2/2.5.252/h2-2.5.252.jar`.
 
 | Statement as `FRONTEND_CALC` | Exit | Result |
 | --- | --- | --- |
+| `SELECT` | 0 | read allowed |
 | timeout insert (valid) | 0 | row written |
 | insert with `status = done` | 1 | rejected |
 | insert with non-null `result` | 1 | rejected |
 | insert with `error_code = OTHER` | 1 | rejected |
 | supersede of a `done` row | 0 | four fields changed |
+| second supersede of the same row | 1 | rejected |
 | supersede changing `owner` | 1 | rejected |
 | supersede changing `correlation_id` | 1 | rejected |
 | supersede setting `status = done` | 1 | rejected |
-| second supersede of the same row | 1 | rejected |
-| `DELETE` | 1 | no right |
 | supersede changing `a` | 1 | rejected |
+| `DELETE` | 1 | no right |
+| backend (`sa`) insert/update/delete | 0 | unaffected |
+| duplicate `correlation_id` as `sa` | 1 | unique constraint |
+
+Applying the role file twice exits 0 both times (idempotent).
