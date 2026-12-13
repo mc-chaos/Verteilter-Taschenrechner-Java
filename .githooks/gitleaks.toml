@@ -1,0 +1,13 @@
+# gitleaks configuration for the secret scan hook
+# (.githooks/hooks/pre-commit/030-secret-scan).
+#
+# The default rule set stays active. Only the generated codemap state is
+# allowlisted: the value flagged as `generic-api-key` there is a file
+# hash, not a credential. Nothing else is excluded.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated codemap state: the flagged value is a file hash, not a secret"
+paths = ['''\.slim/codemap\.json$''']
