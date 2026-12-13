@@ -34,6 +34,35 @@ SemVer is binding for every project. Version tags use the format
   of ten entries per owner) are incorporated, as are the
   conditions from the Devil and Review gates. Remaining
   open points are routed to stories 34.6 and 34.7.
+- Story 34.6 fine concept and task list:
+  `docs/fein-konzept-m4-anmeldung-und-token.md` fixes login,
+  session, token propagation, OTLP and operation;
+  `docs/fein-konzept-m4-historie-und-tests.md` fixes per-user
+  history, the read rule, retention and the test design. The
+  human decisions of 2026-12-13 are incorporated: an absolute
+  session cap of 8 hours (TASK-47), the retention exception
+  under Option A (TASK-48), and the user access token staying
+  at 3600 seconds with renewal at 1800 seconds of age and
+  300 seconds remaining and a stop condition at the absolute
+  IdP refresh limit (TASK-54). The bootstrap authenticates
+  with a static admin API key; the admin `sub` is configured
+  with marker and generation; retention never reads the IdP.
+  The provisioner key gets its own UID and mode 0400 and
+  cannot be read by nginx. The implementation-ready task
+  list for story 34.7 now has 36 tasks, including the new
+  34.7.5.6 (frontend SOAP token exchange), 34.7.5.7 (backend
+  operator-service token) and 34.7.3.3 (frontend database
+  role with a restricted procedure). Final gate state: Test
+  PASS in several rounds, the last check (round 6) PASS with
+  no open findings over the 36 tasks (0 cycles, all To Do,
+  29 leaf tasks with at most 4 acceptance criteria each,
+  VC-1 to VC-16 and VC-H1 to VC-H7 fully assigned); Judge
+  PASS for all four acceptance criteria of TASK-34.6; Devil
+  re-vote Go with S1 to S14 closed; Review re-vote PASS
+  without a blocker, F1 closed and the remaining findings
+  closed or routed into the tasks as conditions. Open with
+  the human: TASK-55 (queue-limits test and the split of
+  TASK-34.7.3.2).
 
 ## [1.0.0] - 2026-12-12
 

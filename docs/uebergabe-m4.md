@@ -7,8 +7,7 @@
 **Worktree:**
 `worktrees/M4/task-34-authentication`
 **Branch:** `M4/task-34-authentication`
-**HEAD:** `3ba0720` (30 commits ahead of `main`; not pushed,
-not merged)
+**HEAD:** `a4c5792` (ahead of `main`; not pushed, not merged)
 
 ## Purpose
 
@@ -214,9 +213,45 @@ the same files.
 
 ### TASK-34.6 — Story: fine concept, task list
 
-- Status: `To Do`. AC 1 to 4 unchecked. Nothing delivered.
-- Gates: none. Comments carry condition G4, finding F1 and note
-  N1 from story 34.1 (see section 4).
+- Content: complete. Delivered: the fine concepts
+  `docs/fein-konzept-m4-anmeldung-und-token.md` and
+  `docs/fein-konzept-m4-historie-und-tests.md`, commits
+  `2323bf2` and `a4c5792`. They fix login, session, token
+  propagation, OTLP and operation, and per-user history, the
+  read rule, retention and the test design. The human
+  decisions of 2026-12-13 are incorporated: an absolute
+  session cap of 8 hours (TASK-47), the retention exception
+  under Option A (TASK-48), and the user access token staying
+  at 3600 seconds with renewal at 1800 seconds of age and
+  300 seconds remaining and a stop condition at the absolute
+  IdP refresh limit (TASK-54). The bootstrap authenticates
+  with a static admin API key; the admin `sub` is configured
+  with marker and generation; retention never reads the IdP.
+  The provisioner key gets its own UID and mode 0400 and
+  cannot be read by nginx. The task list for story 34.7 is
+  implemented and checked; the chain now has 36 tasks,
+  including the new 34.7.5.6 (frontend SOAP token exchange),
+  34.7.5.7 (backend operator-service token) and 34.7.3.3
+  (frontend database role with a restricted procedure).
+- Gates: all green. Test PASS in several rounds; the final
+  check (round 6) is PASS with no open findings over the 36
+  tasks: 0 cycles, all To Do, 29 leaf tasks with at most 4
+  acceptance criteria each, VC-1 to VC-16 and VC-H1 to VC-H7
+  fully assigned. Judge PASS for all four acceptance
+  criteria of TASK-34.6. Devil re-vote Go; S1 to S14 are
+  closed. Review re-vote PASS without a blocker; F1 is
+  closed, the remaining findings are closed or routed into
+  the tasks as conditions. The Documentation gate is this
+  lane. All routed conditions from the earlier gates are
+  thus decided or anchored in tasks.
+- Open with the human: TASK-55, with the two remaining
+  decisions — the queue-limits test and the split of
+  TASK-34.7.3.2 (whose density for one session was noted).
+- Notes without a blocker: the release of AC 7 of story
+  34.7 is evidenced only indirectly via FR-48; task
+  34.7.5.1 reads densely for a single session; the six
+  container tasks fulfil a write area only structurally,
+  via their subtasks.
 
 ### TASK-34.7 — Story: implementation
 
@@ -243,8 +278,8 @@ the same files.
 
 ## 2. Commits in the branch
 
-In order, oldest first. The branch is 30 commits ahead of
-`main`; it is not pushed and not merged into `main`.
+In order, oldest first. The branch is ahead of `main`; it
+is not pushed and not merged into `main`.
 
 | Commit | Content |
 | --- | --- |
@@ -274,6 +309,8 @@ In order, oldest first. The branch is 30 commits ahead of
 | `3e7d1bf` | D1, D5, R3 after human decisions |
 | `69caaa6` | Actuator endpoints, stored error content, history |
 | `3ba0720` | Alignment of the `smith` permissions |
+| `2323bf2` | Fine concept (story 34.6) |
+| `a4c5792` | Fine concept (story 34.6) |
 
 ## 3. Human decisions (2026-12-12 and 2026-12-13)
 
@@ -595,15 +632,19 @@ In the order in which they are due:
    `bb89960`, all four gates green (Test PASS, Judge PASS,
    Devil Go, Review PASS). Findings F3 and F7 are closed
    with this documentation lane.
-3. Story 34.6 (fine concept and task list) is the next
-   step. It treats G4 and note N1, and takes the open
-   points S7 (rest), S8, S9 (rest), S10, S11, N1 and N2
-   routed from story 34.5, together with implementation
-   tasks 34.7.3, 34.7.5, 34.7.6, 34.7.7, 34.7.9 and
-   34.7.10.
-4. Story 34.7.x (implementation tasks 34.7.1 to 34.7.11),
-   treating conditions D1, D2, D5 and D7 and findings
-   34.4-R1, 34.4-R3 and 34.4-R4.
+3. Story 34.6 (fine concept and task list) is complete:
+   commits `2323bf2` and `a4c5792`, the task list for story
+   34.7 implemented and checked (36 tasks). All gates are
+   green: Test PASS (final round 6 without open findings),
+   Judge PASS, Devil re-vote Go (S1 to S14 closed), Review
+   re-vote PASS without a blocker; the Documentation gate
+   is this lane. Open with the human: TASK-55 (queue-limits
+   test and split of TASK-34.7.3.2). The notes without a
+   blocker are recorded under TASK-34.6 above.
+4. Next follows the implementation of story 34.7 with
+   tasks 34.7.1 to 34.7.11 and their subtasks, treating
+   conditions D1, D2, D5 and D7 and findings 34.4-R1,
+   34.4-R3 and 34.4-R4.
 5. Story 34.8 (acceptance).
 6. TASK-34.8.1: transfer this file into `docs/uebergabe.md`
    in the main checkout, coordinated with the other

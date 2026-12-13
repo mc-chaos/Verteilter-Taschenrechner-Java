@@ -59,8 +59,9 @@ lane; this document names only their dependencies.
 Status: **decided by the human on 2026-12-13 (TASK-48).**
 The design decided the exemption key (the configured
 admin `sub`, human decision H-H3, DH section 9) and the
-fail-closed rule (missing or unverifiable value aborts
-retention before any deletion, DH section 5.3). The human
+fail-closed rule (missing or mismatched value aborts
+retention before any deletion, DH section 5.3). The
+verification source is fixed in section 2.1 below. The human
 has now also decided what a re-created admin account or
 a second admin `sub` means for existing rows (2.1).
 
@@ -81,6 +82,50 @@ admin user in M4
 so a second admin `sub` or a re-created admin account
 stays outside the decided user set, and the single
 configured identity keeps the exemption unambiguous.
+**Verification source (binding mechanism).** The source
+of truth for the exempted admin `sub` is the configured
+value in the cleanup job configuration. The job compares
+only against that configured value; it does not read the
+IdP admin identity, needs no privileged read access, and
+presents its token to no resource server (DH section 6.5).
+The configured value is produced by the bootstrap step
+of task 34.7.3 (other lane): that step reads the admin
+`sub` through the IdP admin API with its bootstrap
+credential and writes the value together with a
+verification marker into the job configuration, which
+the `warden` role owns (`config/` in
+`docs/workflow.md` section 7). The bootstrap reconcile
+runs at every stack start; it writes the marker only
+when the IdP admin `sub` still equals the configured
+value, and withholds it on any mismatch. Form chosen
+(finding F5): a trusted, bootstrap-generated value with
+a documented staleness boundary — not a live IdP read by
+the job. The marker carries the bootstrap generation and
+write time; the job accepts it only for the current
+stack generation delivered with its configuration. The
+value is trusted as of the last successful bootstrap
+reconcile. Detection of a re-created admin account
+therefore happens at the bootstrap reconcile, never in
+the job itself, and operationally a bootstrap re-run is
+required before the next apply after such a change —
+from that point retention stands still until the
+`warden` role adjusts the configuration, exactly as
+TASK-48 decides. No formulation in this document assigns
+the job a live check against the IdP admin identity.
+The job-side check is implemented in 34.7.7.5 (`smith`,
+frontend cleanup package).
+**Failure behaviour.** Missing value, missing marker, or
+mismatched value aborts the apply run before the first
+deletion: exit code nonzero, a visible error message,
+zero deletions. There is no fallback to deleting without
+the exemption — on failure nothing is deleted at all.
+**Task 34.7.7.5 criterion 2** (verification before every
+deletion) is thereby fulfillable without any IdP call by
+the job: the verification is the presence-and-match check
+of configured value and marker. Proof in 34.7.10.1:
+apply with missing marker and with mismatched value each
+delete nothing and exit nonzero; apply with valid
+configuration applies Option A.
 
 ### 2.2 Facts the options build on
 
@@ -99,10 +144,11 @@ configured identity keeps the exemption unambiguous.
 
 **Option A — single configured identity (decided).**
 The configured admin `sub` is the only exemption identity.
-If the admin account is re-created, verification against
-the IdP admin identity fails for the old value and
-retention aborts without deleting anything until the
-`warden` role reconfigures the configured value. Old
+If the admin account is re-created, the bootstrap
+reconcile of section 2.1 detects the changed `sub`,
+withholds the verification marker, and retention aborts
+without deleting anything until the `warden` role
+reconfigures the configured value. Old
 admin rows then become an ordinary non-admin owner set:
 the newest-10 cap applies to them from that point. A
 second admin `sub` receives no exemption and is capped
@@ -269,6 +315,19 @@ the stored predicate of DH section 4.3:
    matches the admin branch of the predicate and is
    returned to `admin`; a foreign `timeout` row matches
    no branch and returns the uniform 404.
+
+**Binding formulation for stage 1 (finding F10):** stage
+1 is not open-only. It serves the snapshot to the armed
+principal in every store status — unresolved (202) and
+resolved within grace — regardless of whether a stored
+row exists. In particular, an owner whose resolved
+in-memory entry has no stored row (for example after a
+failed timeout-row write) still reads that resolved entry
+from the snapshot within grace; only after the grace
+sweep, with no stored row, does the answer become 404.
+TASK-34.7.7.4 criterion 3 (own open entry) is to be
+aligned to this formulation by the backlog lane; the
+foreign-caller rule of stage 2 is unchanged.
 
 **Rationale:** FR-42 grants `admin` the `done`/`error`
 read today, inside the grace window included, and

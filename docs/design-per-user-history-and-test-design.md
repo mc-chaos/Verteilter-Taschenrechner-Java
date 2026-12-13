@@ -580,8 +580,8 @@ GROUP BY owner ORDER BY owner
   against the literal username `admin` is rejected: the
   stored value is a `sub`, and username equality is not a
   proven property (section 2.4). If the configured admin
-  `sub` is missing or cannot be verified against the
-  admin identity of the IdP, retention fails closed: an
+  `sub` is missing or cannot be verified (mechanism in
+  section 5.3), retention fails closed: an
   apply run aborts before the first deletion and deletes
   nothing (findings S7 and F8; section 5.3).
 - Unknown or deleted owners are ordinary non-admin
@@ -632,6 +632,15 @@ Per-user retention changes the accounting, not the shape:
   its newest 10, then commits. A second concurrent run
   blocks on the row locks and then sees the reduced table
   (frontend-java/cleanup/CleanupCli.java:148-155).
+  Note: the fine concept
+  (`docs/fein-konzept-m4-historie-und-tests.md` section
+  2.1) fixes the binding verification mechanism — a
+  trusted, bootstrap-generated value with marker and
+  staleness boundary, no live IdP read by the job, and
+  detection of a re-created admin account at the
+  bootstrap reconcile — and replaces the verification
+  wording above and in VC-H1 (section 8) for
+  implementation.
 - **Job identity:** the job retains its own H2 credentials
   from the environment
   (frontend-java/cleanup/CleanupCli.java:54-64) and its own OIDC

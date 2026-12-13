@@ -50,6 +50,34 @@ story 34.7.3. It runs after the IdP is healthy, sets
 and `otlp-collector`, and exits. It is idempotent: it reads
 the client state first and writes only on a difference.
 
+Authentication mode: the job authenticates with the static
+admin API key of the IdP, the same mechanism the exchange
+spike used for its admin-API call
+(TASK-34.4.8, comment line 55). A login as the admin user
+is rejected: the job is a machine-to-machine one-shot step
+without a user session, and the static key is the narrower
+credential for exactly these admin-API calls. The secret
+is named `IDP_ADMIN_API_KEY`. Under invariant I7 it comes
+from the environment of the `idp-bootstrap` service or from
+an unversioned read-only mounted file, is configured with
+the same value on the IdP side by the operator, and is
+never in the repository, in an image, in a log line, or in
+the environment of any other service
+(docs/concept-authentication.md:203-206, I7;
+docs/SPECS.md:292, NFR-29).
+
+Admin `sub`: the static key carries no user identity, so
+the job reads the `sub` of the `admin` user from the IdP
+admin API (user lookup by the fixed username `admin`) and
+writes exactly that one value as `RETENTION_ADMIN_SUB`
+into a generated, unversioned configuration file on a
+bootstrap volume that the job writes and the frontend
+service mounts read-only. The cleanup job reads that one
+configured value; the retention exception of TASK-48 —
+only this one configured admin `sub` is exempt — connects
+to this file, and a missing or unverifiable value aborts
+retention before the first deletion (proof in TASK-34.7.7.5).
+
 Start gating: `frontend`, `backend`, `operator-add`,
 `operator-sub`, `operator-mul`, and `operator-div` declare a
 dependency on `idp-bootstrap` with completion semantics
@@ -67,7 +95,12 @@ error, HTTP 5xx) are retried with exponential backoff
 starting at 2 s, doubling per attempt, capped at 30 s, for
 at most 12 attempts in total. Permanent failures (HTTP
 401/403 for the admin credential, HTTP 400 for the payload)
-are not retried and fail on the first attempt.
+are not retried and fail on the first attempt. A rejected
+admin-API call — wrong key, or the `admin` user not found —
+follows the same rule: the job exits non-zero, the gated
+services stay unstarted, no configuration file is written,
+and there is no fallback to a user login and no guessed
+admin `sub`.
 
 Final failure is visible in three places: the bootstrap
 service exits non-zero, so the start of all dependents
@@ -112,15 +145,27 @@ a wrong payload would never heal by retrying.
 - *Gate only the frontend.* Rejected: backend and operator
   services without the exchange path form a half-running
   stack that invites debugging in the wrong place.
+- *Log in as the admin user instead of the static key.*
+  Rejected: a user login gives the job a session-scoped
+  user credential with sign-in machinery it does not need;
+  the static admin API key is narrower and spike-proven.
 
 ### 1.4 Implementation and proof
 
 Implementation: story 34.7.3 (proposed split 34.7.3.2 in
-section 7), role `warden`. Proof: two consecutive bootstrap
+section 6), role `warden`. Proof: two consecutive bootstrap
 runs (second run changes nothing), one forced transient
 failure recovered by retry inside the bound, one forced
 permanent failure leaving the gated services unstarted with
-the bootstrap service visibly exited non-zero.
+the bootstrap service visibly exited non-zero. Authentication
+proof, also in 34.7.3.2: the job succeeds with the static
+key only; a wrong key yields HTTP 401/403, a non-zero exit,
+unstarted dependents, and no generated configuration file;
+the written `RETENTION_ADMIN_SUB` equals the `sub` the IdP
+returns for user `admin`. Retention proof, in TASK-34.7.7.5:
+cleanup reads exactly that one configured value, exempts
+only rows with that owner, and aborts before the first
+deletion when the value is missing or unverifiable.
 
 ## 2. S10 — numeric lifetimes and silent refresh
 
@@ -128,7 +173,7 @@ the bootstrap service visibly exited non-zero.
 
 | Token or session | Lifetime | Set in |
 |------------------|----------|--------|
-| User access token (`frontend` client) | 300 s | 34.7.3 |
+| User access token (`frontend` client) | 3600 s | 34.7.3 |
 | Refresh token (rolling) | 3600 s per issue | 34.7.3 |
 | Exchanged backend token | 300 s | 34.7.3 |
 | Backend service token (operator hop) | 300 s | 34.7.3 |
@@ -138,24 +183,42 @@ the bootstrap service visibly exited non-zero.
 | BFF server session (absolute) | 28800 s (8 h) | 34.7.6 |
 | BFF server session (idle) | 3600 s sliding | 34.7.6 |
 
-The 300 s value for the user access token narrows the 3600 s
-spike observation for the frontend client; the exchanged,
+The 3600 s value for the user access token rests on the
+human decision H5, confirmed by the human on 2026-12-13
+(TASK-54); the design document is unchanged. The exchanged,
 service, cleanup, and OTLP tokens keep their design value
-of 300 s (design sections 3, 6, and 8; VC-2). The refresh
-token rolls: each successful refresh issues a new refresh
-token with a fresh 3600 s window and invalidates the
-presented one. Whether the pinned IdP rotates refresh tokens
-in this way is part of the silent-refresh proof (VC-1); if
-it does not rotate, the effective silent window is a single
-3600 s and story 34.7.6 reports that deviation instead of
-extending lifetimes silently.
+of 300 s (design sections 3, 6, and 8; VC-2). User access
+token and refresh token now have the same lifetime of
+3600 s and are issued together at sign-in, so both clocks
+run out together unless a refresh happens inside their
+overlap. The refresh token rolls: each successful refresh
+issues a new refresh token with a fresh 3600 s window and
+invalidates the presented one. Whether the pinned IdP
+rotates refresh tokens in this way is part of the
+silent-refresh proof (VC-1) and is an explicit proof duty:
+a renewal at the proactive threshold of point 1 below must
+return a new refresh token with a fresh 3600 s lifetime
+(VC-1 and VC-2). Stop condition: if the IdP instead caps
+refresh tokens absolutely at 3600 s from sign-in, the
+8 h absolute bound becomes unreachable and the effective
+session maximum shrinks to one hour; the design must then
+be re-reviewed before implementation and the refresh
+lifetime re-decided. This check is a proof duty, not an
+open decision.
 
 Interplay with silent refresh, all server-side in the BFF
 session (design section 3):
 
 1. The frontend refreshes proactively once an access token
-   passes half its life (150 s), and on demand before an
-   exchange if less than 60 s remain.
+   reaches half its life (1800 s age, 1800 s remaining), and
+   on demand before an exchange if less than 300 s remain.
+   The proactive half-life threshold leaves a full
+   half-life of overlap in which the presented refresh
+   token is still valid, so rotation can succeed even after
+   transient IdP delays. The 300 s on-demand margin equals
+   the longest downstream token lifetime (the exchanged
+   token) plus clock-skew room, so a token used for an
+   exchange is still valid when the backend receives it.
 2. A refresh succeeds only while three clocks all allow it:
    the presented refresh token is younger than 3600 s, the
    IdP session has not reached its 28800 s absolute end,
@@ -177,10 +240,11 @@ decided by the human on 2026-12-13 (TASK-47; section 8).
 
 ### 2.2 Rationale
 
-A 300 s user access token bounds the exposure of any single
-token while the BFF refresh makes the cadence invisible to
-the active user; the cost is one server-side refresh per
-five minutes per active session. The rolling 3600 s refresh
+The 3600 s user access token (H5, TASK-54) is held only
+server-side in the BFF session, so its longer life does
+not widen browser exposure; the BFF refresh makes the
+cadence invisible to the active user, at one server-side
+refresh per hour per active session. The rolling 3600 s refresh
 window keeps an active user working without a fixed total
 grant, while the absolute 8 h caps bound the exposure
 window that ADR-013 names as the IdP session itself
@@ -190,10 +254,9 @@ from outliving the IdP session it depends on.
 
 ### 2.3 Rejected alternatives
 
-- *Keep the user access token at 3600 s.* Rejected:
-  needlessly long bearer exposure for a token the BFF can
-  refresh invisibly; the spike value was an observation,
-  not a requirement (design section 3, VC-2).
+- *Shorten the user access token to 300 s.* Rejected: the
+  human decision H5, confirmed on 2026-12-13 (TASK-54),
+  fixes 3600 s; the earlier 300 s draft value is withdrawn.
 - *No absolute cap, rolling refresh only.* Rejected: an
   unbounded session has no defined end against the decided
   intent and no bounded exposure window.
@@ -208,7 +271,11 @@ Values are configured on the IdP clients in story 34.7.3
 lifetimes where the IdP supports them, and the rolling
 refresh behaviour — and proven in story 34.7.6 (role
 `smith`) under VC-1 and VC-2 with a deliberately shortened
-test configuration. The 8 h absolute cap was decided by
+test configuration. VC-2 checks the user access token
+lifetime of 3600 s (and 300 s for the exchanged, service,
+cleanup, and OTLP tokens); VC-1 checks the renewal at the
+proactive threshold returning a fresh 3600 s refresh
+token. The 8 h absolute cap was decided by
 the human on 2026-12-13 (TASK-47, recorded as a comment
 there; section 8).
 
@@ -335,14 +402,20 @@ already routes them.
 
 - **VC-1 silent refresh:** 34.7.6 (split 34.7.6.1), role `smith`;
   re-check 34.7.10, role `prover`.
-- **VC-2 lifetimes and exchange:** values 34.7.3.1, role `warden`;
-  behaviour 34.7.5.1 and 34.7.5.2, role `smith`.
+- **VC-2 lifetimes and exchange:** values including the
+  3600 s user access token in 34.7.3.1, role `warden`;
+  exchange-token lifetime behaviour in 34.7.5.6 and the
+  receiving `exp` check in 34.7.5.2, role `smith`.
 - **VC-3 audience negative tests:** 34.7.5.1, 34.7.5.2, 34.7.5.5,
   role `smith`; collector case 34.7.8, role `warden`.
-- **VC-4 SOAP carrier:** 34.7.5.2, role `smith`.
+- **VC-4 SOAP carrier:** implementing task 34.7.5.6
+  (frontend exchange and Authorization header), receiving
+  validation 34.7.5.2, role `smith`.
 - **VC-5 JMS hop:** 34.7.5.3 and 34.7.5.4, role `smith`;
   re-check 34.7.10, role `prover`.
-- **VC-6 operator authorisation:** 34.7.5.5, role `smith`.
+- **VC-6 operator authorisation:** implementing task
+  34.7.5.7 (backend fetches the service token), receiving
+  validation 34.7.5.5, role `smith`.
 - **VC-7 collector type check:** 34.7.8, role `warden`.
 - **VC-8 allowed_resources bootstrap:** 34.7.3.2, role `warden`.
 - **VC-9 browser OTLP token:** 34.7.9.1, role `smith`;
@@ -403,13 +476,16 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
   bootstrap run reports zero created and zero updated.
   Depends on: none in this area (precondition 34.7.2).
 - **34.7.3.2 admin-API bootstrap and secret provisioning.**
-  Result: gated one-shot job sets `allowed_resources`
-  idempotently under I7 with the section 1 retry and
-  failure semantics; JMS secret slots and rotation slots
-  provisioned. Role: `warden`. Write area: `config/`.
-  Proof: VC-8 (two runs, second run unchanged,
-  `invalid_target` for an unlisted audience) and the
-  section 1 failure case with dependents unstarted.
+  Result: gated one-shot job authenticates with the static
+  admin API key (`IDP_ADMIN_API_KEY`, section 1), sets
+  `allowed_resources` idempotently under I7 with the
+  section 1 retry and failure semantics, writes the admin
+  `sub` as `RETENTION_ADMIN_SUB`, and provisions the JMS
+  secret slots and rotation slots. Role: `warden`. Write
+  area: `config/`. Proof: VC-8 (two runs, second run
+  unchanged, `invalid_target` for an unlisted audience),
+  the section 1 failure case with dependents unstarted,
+  and the wrong-key case with no configuration written.
   Depends on: 34.7.3.1.
 
 ### 6.2 Proposed splits for 34.7.5
@@ -424,8 +500,9 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
   pre-dispatch bearer validation (audience `backend`, `sub`
   required), owner from the exchanged token, BE-AUD-NEG,
   management port. Role: `smith`. Write area: `backend/`.
-  Proof: VC-3 (BE-AUD-NEG), VC-4, VC-12 (backend part),
-  VC-13 (backend part). Depends on: 34.7.3.2.
+  Proof: VC-3 (BE-AUD-NEG), VC-4 (receiving half), VC-2
+  (receiving `exp` half), VC-12 (backend part), VC-13
+  (backend part). Depends on: 34.7.3.2.
 - **34.7.5.3 backend JMS signing.** Result: HMAC-SHA256
   canonical encoding over correlation ID, error flag, and
   payload; signs with the new key during rotation. Role:
@@ -444,8 +521,19 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
   `azp`, OP-AUD-NEG, management port in the shared operator
   image. Role: `smith`. Write area:
   `backend/operator-service/`. Proof: VC-3 (OP-AUD-NEG),
-  VC-6, VC-12 (operator part), VC-13 (operator part).
-  Depends on: 34.7.3.2.
+  VC-6 (receiving half), VC-12 (operator part), VC-13
+  (operator part). Depends on: 34.7.3.2.
+- **34.7.5.6 frontend token exchange.** Result: frontend
+  exchanges the user token for audience `backend` and sets
+  the `Authorization` header in the SOAP interceptor.
+  Role: `smith`. Write area: `frontend/`. Proof: VC-4
+  (implementing half), VC-2 (exchange-token lifetime
+  half). Depends on: 34.7.3.2, 34.7.6.1.
+- **34.7.5.7 backend service token.** Result: backend
+  fetches the `client_credentials` token for
+  `operator-service` and attaches it to the operator call.
+  Role: `smith`. Write area: `backend/`. Proof: VC-6
+  (implementing half). Depends on: 34.7.3.2.
 
 ### 6.3 Proposed splits for 34.7.6 and 34.7.9
 
@@ -484,14 +572,26 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
 
 1. **34.7.1** (step-ca) first: the trust anchor everything
    else verifies against. Then **34.7.2** (nginx TLS), then
-   **34.7.4** (OIDC paths through nginx) — order follows the
-   certificate path of the entry point.
-2. **34.7.3.1** (IdP container, clients, lifetimes) after
-   34.7.2 (the IdP is reached through the TLS entry point),
-   then **34.7.3.2** (admin-API bootstrap): no Java service
-   may depend on the exchange before `allowed_resources`
-   exists, which is why every consumer below lists 34.7.3.2
-   as a precondition and compose gates the start (section 1).
+   **34.7.3.1** (IdP container, clients, lifetimes), whose
+   precondition is 34.7.2 because the IdP is reached through
+   the TLS entry point. Provisioner-key access in the
+   `webui` container: nginx and the renewal daemon share
+   this container, but only the renewal daemon may read the
+   step-ca provisioner key. The renewal daemon therefore
+   runs under its own UID, distinct from the nginx UIDs,
+   and the key is a read-only mount at
+   `/run/secrets/stepca-provisioner.key` with mode 0400
+   owned by that UID, sourced from an unversioned operator
+   file under I7. Stories 34.7.1 and 34.7.2 must demonstrate
+   that the nginx user cannot read the key while renewal
+   and the triggered nginx reload still work.
+2. **34.7.4** (OIDC paths through nginx) after 34.7.2 and
+   34.7.3.1, because its first acceptance criterion needs
+   the running IdP. Then **34.7.3.2** (admin-API bootstrap):
+   no Java service may depend on the exchange before
+   `allowed_resources` exists, which is why every consumer
+   below lists 34.7.3.2 as a precondition and compose gates
+   the start (section 1).
 3. **34.7.5.2** and **34.7.5.5** next: stateless validation
    halves that only need the IdP. **34.7.6.1** in parallel to
    them (different module), then **34.7.5.1** (bearer path on
