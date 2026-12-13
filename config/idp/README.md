@@ -41,6 +41,20 @@ resource server (audience `otlp-collector`), not an OIDC client. The
 `cleanup-job` client has no role, no `sub` and no admin API key, so it cannot
 write the user assignment.
 
+## TLS
+
+The IdP serves HTTPS on port 8443 inside `calc-net`; there is no plain HTTP
+listener. `scripts/idp-tls-init.sh` issues a 24 h leaf (SAN `idp` and
+`localhost`) from the development step-ca with the admin provisioner and
+writes it to `secrets/idp/tls/` (leaf plus intermediate, private key mode
+0600). The directory is mounted read-only at `/app/tls`. The nginx upstream
+verifies it against the step-ca root (`proxy_ssl_name idp`).
+
+The script is idempotent: a certificate with more than one hour left is
+kept. Because the leaf lives 24 h, re-run the script daily or when it
+expires; the WebUI renewal daemon only renews the WebUI certificate.
+Prerequisite: the step-ca container is healthy and `calc-net` exists.
+
 ## Observed deviations (reported, not silently resolved)
 
 - **Scope name:** Rauthy rejects a dot in scope names

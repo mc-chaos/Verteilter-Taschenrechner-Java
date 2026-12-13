@@ -272,7 +272,11 @@ services:
     volumes:
       - ./config/idp/rauthy.cfg:/app/config/rauthy.cfg:ro,Z
       - ./secrets/idp/bootstrap:/app/bootstrap:ro,Z
+      # step-ca leaf plus intermediate, issued by scripts/idp-tls-init.sh.
+      - ./secrets/idp/tls:/app/tls:ro,Z
       - idp-data:/app/data
+    expose:
+      - "8443"
     command:
       - serve
       - --config-file
