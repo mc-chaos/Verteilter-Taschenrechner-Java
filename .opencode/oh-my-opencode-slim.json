@@ -842,20 +842,32 @@
           "AGENTS.md": "allow",
           "**/AGENTS.md": "allow",
           ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow"
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "write": {
           "*": "deny",
           "AGENTS.md": "allow",
           "**/AGENTS.md": "allow",
           ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow"
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "apply_patch": {
           "*": "deny",
           "AGENTS.md": "allow",
           ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow"
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "bash": {
           "*": "deny",
