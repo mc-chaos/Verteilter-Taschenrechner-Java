@@ -23,6 +23,7 @@ index and to `docs/PROJECT.md`.
 | Codemap | [codemap.md](codemap.md) | Generated repository maps produced by `create codemap` |
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
+| Security policy | [../SECURITY.md](../SECURITY.md) | Reporting vulnerabilities and disclosure policy |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
@@ -61,6 +62,7 @@ README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/codemap.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
+README.md  ->  docs/index.md  ->  SECURITY.md
 README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md
