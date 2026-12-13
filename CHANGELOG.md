@@ -25,6 +25,7 @@ SemVer is binding for every project. Version tags use the format
 
 - SPECS.md section 9 traceability: mapped five previously unlisted requirements
   to criteria and listed the rest as not tied to a criterion.
+- the role-write-scope hook matches its role path patterns literally instead of pathname-expanding them, so nested codemap paths are accepted for Role: orchestrator
 
 ## [1.0.0] - 2026-12-12
 
