@@ -1,9 +1,27 @@
 # Official nginx image runs as root by default; compose hardening (cap_drop ALL,
 # no-new-privileges) plus read_only rootfs with tmpfs for cache/run compensate.
+# The master process needs root to read the TLS key and to reload nginx after a
+# renewal; the workers run as the unprivileged nginx user.
+
+# step CLI for leaf issuance and renewal, taken from the pinned step-ca image
+# so client and CA never drift apart.
+FROM docker.io/smallstep/step-ca:0.28.1 AS stepcli
+
 FROM docker.io/library/nginx:1.27.5-alpine
+
+COPY --from=stepcli /usr/local/bin/step /usr/local/bin/step
+
+# Dedicated renewal-daemon UID (invariant I7), distinct from the nginx UIDs.
+RUN addgroup -g 10001 renewal \
+    && adduser -D -H -u 10001 -G renewal renewal
+
 COPY services/webui/index.html /usr/share/nginx/html/index.html
 COPY services/webui/app.css /usr/share/nginx/html/app.css
 COPY services/webui/app.js /usr/share/nginx/html/app.js
 COPY services/webui/otel.js /usr/share/nginx/html/otel.js
 COPY services/webui/nginx.conf /etc/nginx/nginx.conf
-EXPOSE 8080
+COPY services/webui/entrypoint.sh /usr/local/bin/webui-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/webui-entrypoint.sh
+
+EXPOSE 8443
+ENTRYPOINT ["/usr/local/bin/webui-entrypoint.sh"]
