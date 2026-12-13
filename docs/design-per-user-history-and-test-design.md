@@ -63,10 +63,14 @@ condition with the owning story, never as a fact.
    no outer limit; at most 30 rows follow from exactly
    three M4 users, not from the query (section 4.2;
    decided by the human, S6, section 10).
-8. The frontend database role is limited to writing timeout
-   rows for its own correlation IDs; all other writes stay
-   with the backend (section 3; decided by the human on
-   2026-12-13, F6, section 10).
+8. The frontend database role may write only timeout rows;
+   all other writes stay with the backend. The originally
+   intended procedure-only rule (no direct insert or update
+   by the frontend role) is not enforceable in H2 2.5.252;
+   the human accepted this deviation as option (a) for
+   TASK-34.7.3.3. Binding the write to the caller's own
+   correlation ID and owner remains an application-layer
+   duty (section 3; F6 in section 10).
 9. The automated checks are fixed in section 7 with subject,
    expected result, and owning story per check. Certificate
    verification is never disabled globally (invariant I8,
@@ -328,13 +332,36 @@ write path stores. Three fixings, all for story 34.7:
    expired, a sweep would need a second decision channel
    and would supersede only after the fact, and the
    specification puts H2 writing with the backend only
-   for calculation rows. The frontend database role is
-   therefore limited to this timeout-row write for its
-   own correlation IDs: no delete, no free owner choice,
-   no other update; all other writes stay with the
-   backend. Implementation routes to story 34.7.7, the
-   role configuration to the `warden` role; the decision
-   was taken by the human on 2026-12-13 (F6, section 10).
+   for calculation rows.
+
+   **Accepted deviation from the procedure-only rule
+   (TASK-34.7.3.3, option (a), decided by the human).**
+   The fine concept intended that the frontend role may
+   write a timeout row only through a procedure, with no
+   direct `INSERT` or `UPDATE`. H2 2.5.252 cannot enforce
+   that split: it has no grantable `EXECUTE` right, no
+   column-level grants, and an alias runs with the
+   caller's rights, so no definer-rights procedure exists.
+   The enforceable boundary implemented instead (commit
+   `61fdfc7`; mechanism and evidence in
+   `config/db/README.md`) is: no `DELETE` grant for the
+   frontend role, plus triggers that restrict inserts to
+   the timeout-row shape of the fine concept (section 4
+   of that document) and restrict a supersede to a
+   `done`/`error` row becoming `timeout`, changing only
+   `status`, `result`, `error_code`, and `resolved_at`;
+   `owner`, `correlation_id`, and the operands are
+   immutable under the update trigger. What the database
+   still cannot enforce is the binding of the write to
+   the specific row and caller: the frontend uses one
+   shared database identity and passes `correlation_id`
+   and `owner` as parameters, so whether the updated row
+   is the caller's own correlation ID and whether the
+   owner matches the token `sub` remains an
+   application-layer duty. Implementation routes to
+   story 34.7.7, the role configuration to the `warden`
+   role; the underlying decision was taken by the human
+   on 2026-12-13 (F6, section 10).
    A late
    backend reply also expires by its 4 s TTL
    (`docs/SPECS.md:105`, FR-29) and cannot complete the
@@ -990,9 +1017,12 @@ labels F6 and S6 are retained so that the gate votes of
   or `error` row for that correlation ID to `timeout`
   (status `timeout`, `result` null, `resolved_at` at the
   expiry decision; section 3). The frontend database
-  role is limited to exactly this one write transaction:
-  no delete, no free owner choice, no other update; all
-  other writes stay with the backend. Rejected
+  role is confined to this write by the enforceable
+  boundary accepted as option (a) for TASK-34.7.3.3
+  (section 3): no `DELETE` grant and the supersede
+  triggers; binding to the caller's correlation ID and
+  owner stays an application-layer duty. All other
+  writes stay with the backend. Rejected
   alternative: the backend or a sweep writes the timeout
   row. Implementation routes to story 34.7.7, the
   database role configuration to the `warden` role.

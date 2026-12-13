@@ -290,11 +290,33 @@ today, and the read rule of DH section 4.3 must not depend
 on a second convention).
 
 **Implementation task:** 34.7.7.3 for the write; the
-frontend database role grant (this one write transaction
-for own correlation IDs, DH section 3) is configured by
-the `warden` role and is a precondition of 34.7.7.3.
+frontend database role grant (timeout-write scope, DH
+section 3) is configured by the `warden` role and is a
+precondition of 34.7.7.3.
 **Proof:** integration test in 34.7.10.4 asserting every
 column of a timeout insert and of a superseded error row.
+
+**Accepted deviation from the procedure-only rule
+(TASK-34.7.3.3, option (a), decided by the human).** The
+intended rule — the frontend role writes a timeout row
+only through a procedure, never by direct `INSERT` or
+`UPDATE` — cannot be enforced in H2 2.5.252: there is no
+grantable `EXECUTE` right, no column-level grant, and an
+alias runs with the caller's rights. The deviation is
+accepted and documented here instead of the rule. What
+is implemented and enforceable (commit `61fdfc7`;
+`config/db/README.md`) is: no `DELETE` grant for the
+frontend role, and triggers that restrict inserts to
+the timeout shape above and a supersede to a
+`done`/`error` row becoming `timeout` with only
+`status`, `result`, `error_code`, and `resolved_at`
+changing. The binding to the specific row — that the
+updated row carries the caller's correlation ID and
+owner — is not enforceable by the database under the
+shared frontend identity and remains an
+application-layer duty of 34.7.7.3; the update guard by
+correlation ID plus armed principal owner stated above
+is therefore an application rule, not a database grant.
 
 ## 5. N2 — admin read of foreign resolved entries in grace
 
