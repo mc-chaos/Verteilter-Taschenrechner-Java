@@ -20,6 +20,7 @@ COPY services/webui/app.css /usr/share/nginx/html/app.css
 COPY services/webui/app.js /usr/share/nginx/html/app.js
 COPY services/webui/otel.js /usr/share/nginx/html/otel.js
 COPY services/webui/nginx.conf /etc/nginx/nginx.conf
+COPY services/webui/idp-proxy.conf /etc/nginx/snippets/idp-proxy.conf
 COPY services/webui/entrypoint.sh /usr/local/bin/webui-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/webui-entrypoint.sh
 
