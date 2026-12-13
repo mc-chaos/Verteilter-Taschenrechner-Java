@@ -13,8 +13,9 @@ these rules.
 **This rule stands above all others. It takes precedence.**
 
 The orchestrator — also called the project lead — writes **only
-`AGENTS.md`**. No source file, no test, no document, no configuration, no
-hook, no task content, no vote.
+`AGENTS.md` and the generated codemap artifacts** (`codemap.md`,
+`*/codemap.md`, `**/codemap.md`, `.slim/codemap.json`). No source file, no
+test, no document, no configuration, no hook, no task content, no vote.
 
 Every other change goes through a subagent. The orchestrator distributes,
 routes, checks the status and integrates. It does not implement, it does not
@@ -33,6 +34,7 @@ hook additionally checks the `Role:` trailer.
 | Distribute tasks | `subagent` with a fresh agent per task |
 | Return findings | `subagent` with `sessionID` to the **same** role |
 | Maintain `AGENTS.md` | `edit`, `write` |
+| Generate and update the codemaps (`create codemap`) | `edit`, `write` |
 | Ask the human | — |
 
 That is the complete list.
@@ -78,18 +80,17 @@ project, the orchestrator points that out explicitly.
 
 ### The orchestrator manages no worktrees
 
-The orchestrator may change exactly one file: `AGENTS.md`. It needs no
-worktree of its own for that, and it creates none — it cannot.
+The orchestrator may change only `AGENTS.md` and the codemap artifacts.
+It needs no worktree of its own for that, and it creates none — it cannot.
 
 The order for a change to `AGENTS.md` is:
 
-1. `fast-generic` creates a worktree with a branch.
-2. The orchestrator writes `AGENTS.md` **in that worktree**.
-3. `fast-generic` checks the diff, commits and merges with `--no-ff`.
+1. The orchestrator edits `AGENTS.md` directly in the main checkout.
+2. `fast-generic` commits it with the `Role: orchestrator` trailer; the
+   push to `main` stays locked.
 
-The orchestrator touches no git in the process. For every other file the
-rule is unchanged: the worktree and branch belong to the role that writes
-the file.
+For every other file the rule is unchanged: the worktree and branch belong
+to the role that writes the file.
 
 ### Mandatory questions before project start
 
@@ -108,6 +109,10 @@ The starting signal is only given once the questions are answered. An open
 question blocks the start; deciding "provisionally" is not allowed.
 Question catalogue and where the answers are stored:
 [docs/project-start.md](docs/project-start.md).
+
+Every question or decision for the human is also created as a backlog task
+assigned to `Mensch` - the chat message does not replace it
+([docs/task-management.md](docs/task-management.md)).
 
 ### Session start and continuation
 
@@ -146,9 +151,10 @@ that table technically. If a role's write authority changes, the table in
 
 ### What the orchestrator must not do
 
-- Write, change or delete a file — except `AGENTS.md`. For every other
-  file: not even "just one line", "just a correction" or "just so the gate
-  turns green".
+- Write, change or delete a file — except `AGENTS.md` and the generated
+  codemap artifacts. For every other file: not even "just one line", "just
+  a correction" or "just so the gate turns green".
+- Put anything but codemap artifacts into a codemap commit.
 - Fix a finding itself. A finding goes back as a message to the lane that
   wrote the file. That lane has the context and fixes it itself.
 - Correct an indentation, a formatting or a comment itself.
@@ -166,12 +172,13 @@ is enforced in three places:
 1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` reads the
    `Role:` trailer of the commit message and rejects every commit whose
    paths lie outside that role's write authority. For
-   `Role: orchestrator` exactly one file is allowed: `AGENTS.md`.
+   `Role: orchestrator` only `AGENTS.md` and the codemap artifacts are
+   allowed.
 2. **Test gate:** the validator checks that no commit changes a file whose
    role is not that of the committer.
 3. **Host permissions:** the host gives the orchestrator `deny` on all
-   write tools except `edit` and `write` on `AGENTS.md`, and `deny` on
-   every shell. That is the only barrier that cannot be bypassed and must
+   write tools except `edit` and `write` on `AGENTS.md` and the codemap
+   artifacts, and `deny` on every shell. That is the only barrier that cannot be bypassed and must
    be set up in the environment, not in the project.
 
 ### Project handover on context loss
@@ -376,8 +383,9 @@ Details: [docs/security.md](docs/security.md).
 - **Milestone order:** a new milestone (> 1) is only started when the
   previous one is fully finished. Open tasks, conditions or gates of the
   previous milestone block the start of the next one.
-- **The orchestrator changes exactly one file: `AGENTS.md`.** For every
-  other path in the repository it has no write authority. Details:
+- **The orchestrator changes only `AGENTS.md` and the codemap artifacts
+  (`codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json`).**
+  For every other path in the repository it has no write authority. Details:
   [Section 0](#0-the-orchestrator-does-nothing-itself) and
   [docs/project-start.md](docs/project-start.md).
 - Tools such as language servers are installed **project-locally**. Global
