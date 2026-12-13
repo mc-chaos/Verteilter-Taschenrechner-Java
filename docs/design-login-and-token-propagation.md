@@ -448,7 +448,7 @@ docs/SPECS.md:198-200).
   shortly before expiry. Design lifetime 300 s (VC-2).
 - The token travels in the `Authorization` header of the
   existing internal `POST /calculate` JSON call
-  (backend/operator-service/.../OperatorController.java:21-24;
+  (operator-java/OperatorController.java:21-24;
   docs/architecture.md:73-76). The JSON body stays
   `{a,b,operator}`; no user identity enters it.
 - The operator service authorizes by validated audience
@@ -472,7 +472,7 @@ TTL (docs/SPECS.md:180-193). The carrier fixing for this hop:
   message keeps its current properties (correlation ID,
   error flag) and its XML payload, and gains only the MAC
   property of the message authentication below
-  (backend/.../reply/ReplyPublisher.java:36-44).
+  (backend-java/reply/ReplyPublisher.java:36-44).
   Putting the exchanged user token into a message property
   would persist a user credential in the broker and
   potentially in the dead-letter queue; nothing on this hop
@@ -1022,6 +1022,17 @@ in stories 34.6 and 34.7.
   (section 8.2).
 
 ## 14. References
+
+Path convention for Java source references in this document:
+`backend-java/` stands for
+`backend/src/main/java/io/github/mcchaos/distributedcalculator/backend/`,
+`frontend-java/` stands for
+`frontend/src/main/java/io/github/mcchaos/distributedcalculator/frontend/`,
+and `operator-java/` stands for the concatenated prefix
+`backend/operator-service/src/main/java/io/github/mcchaos/`
+`distributedcalculator/operator/`.
+The remainder after the prefix is the package path. Resource
+references keep their literal `src/main/resources` path.
 
 - [docs/SPECS.md](SPECS.md) — FR-40 to FR-52 (lines 116-128),
   section 4 (lines 130-209), section 5 (lines 210-246),
