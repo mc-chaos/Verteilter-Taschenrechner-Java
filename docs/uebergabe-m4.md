@@ -199,9 +199,18 @@ the same files.
 
 ### TASK-34.5 — Story: design
 
-- Status: `To Do`. AC 1 to 5 unchecked. Nothing delivered.
-- Gates: none. Comments carry conditions G3, G4, findings F1 to
-  F5 and notes N1, N2 from story 34.1 (see section 4).
+- Delivered: the two design documents
+  `docs/design-login-and-token-propagation.md` (TASK-34.5.1)
+  and `docs/design-per-user-history-and-test-design.md`
+  (TASK-34.5.2), commits `335ce94` and `bb89960`.
+- Gates: Test PASS, Judge PASS, Devil Go and Review PASS;
+  all four gates are green. Findings F3 and F7 from the
+  Review gate are closed with this documentation lane
+  (ADR-012 precisions, section 4).
+- Open points: S7 (rest), S8, S9 (rest), S10, S11, N1 and N2
+  are routed to story 34.6 and to implementation tasks
+  34.7.3, 34.7.5, 34.7.6, 34.7.7, 34.7.9 and 34.7.10.
+  Next step is story 34.6.
 
 ### TASK-34.6 — Story: fine concept, task list
 
@@ -420,8 +429,10 @@ decisions of 2026-12-13 follow at the end of this section.
     `GET /api/results/{correlationId}` and FR-30, both touched
     by the C2 refusal rule. Story 34.3.
   - C12: C3 statement "nothing is deleted" holds only for the
-    migration; per-user retention will delete migrated admin
-    entries beyond the newest 10. Stories 34.3 and 34.7.
+    migration; per-user retention keeps the newest 10 entries
+    per non-admin owner and all entries of the admin owner
+    in full (PDR-001 C4, FR-19). The admin exemption keys on
+    the configured admin `sub`. Stories 34.3 and 34.7.
 - Review findings from story 34.2 (paladin, PASS,
   non-blocking):
   - R1 (Medium): reconcile invariant I1 with the admin read
@@ -580,13 +591,16 @@ In the order in which they are due:
    checked; the project stays at `1.0.0`, as confirmed by the
    human on 2026-12-13. Then set story 34.3 and its children
    to `Done`.
-2. Stories 34.5.1 and 34.5.2 (design: identity, session,
-   token propagation and role checks; history schema,
-   read rule, retention and test design). They treat G3,
-   G4, notes N1 and N2, findings F1 to F5 and conditions
-   D3 to D7.
-3. Story 34.6 (fine concept and task list). It treats G4
-   and note N1.
+2. Story 34.5 (design) is complete: commits `335ce94` and
+   `bb89960`, all four gates green (Test PASS, Judge PASS,
+   Devil Go, Review PASS). Findings F3 and F7 are closed
+   with this documentation lane.
+3. Story 34.6 (fine concept and task list) is the next
+   step. It treats G4 and note N1, and takes the open
+   points S7 (rest), S8, S9 (rest), S10, S11, N1 and N2
+   routed from story 34.5, together with implementation
+   tasks 34.7.3, 34.7.5, 34.7.6, 34.7.7, 34.7.9 and
+   34.7.10.
 4. Story 34.7.x (implementation tasks 34.7.1 to 34.7.11),
    treating conditions D1, D2, D5 and D7 and findings
    34.4-R1, 34.4-R3 and 34.4-R4.

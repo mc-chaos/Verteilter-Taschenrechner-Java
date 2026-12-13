@@ -24,6 +24,16 @@ SemVer is binding for every project. Version tags use the format
   FR-40 (story 34.5 decides, story 34.7 implements), and the
   stored content of an `error` entry (`result` stays `null`,
   only the generic error code is kept).
+- Story 34.5 design: `docs/design-login-and-token-propagation.md`
+  fixes login, session, token propagation and role checks;
+  `docs/design-per-user-history-and-test-design.md` fixes
+  per-user history, the read rule, retention and the test
+  design. The human decisions of 2026-12-13 on F6 (the
+  frontend writes timeout rows for its own correlation IDs)
+  and S6 (the admin union has no outer limit, only the cap
+  of ten entries per owner) are incorporated, as are the
+  conditions from the Devil and Review gates. Remaining
+  open points are routed to stories 34.6 and 34.7.
 
 ## [1.0.0] - 2026-12-12
 

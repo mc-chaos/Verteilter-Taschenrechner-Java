@@ -23,6 +23,8 @@ index and to `docs/PROJECT.md`.
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
 | Authentication concept | [concept-authentication.md](concept-authentication.md) | Rough concept for authentication and authorization (M4) |
+| Design: login and token propagation | [design-login-and-token-propagation.md](design-login-and-token-propagation.md) | Login, session, token propagation and role checks (M4, TASK-34.5.1) |
+| Design: per-user history and tests | [design-per-user-history-and-test-design.md](design-per-user-history-and-test-design.md) | Per-user history, read rule, retention and test design (M4, TASK-34.5.2) |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
@@ -62,6 +64,8 @@ README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
 README.md  ->  docs/index.md  ->  docs/concept-authentication.md
+README.md  ->  docs/index.md  ->  docs/design-login-and-token-propagation.md
+README.md  ->  docs/index.md  ->  docs/design-per-user-history-and-test-design.md
 README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md

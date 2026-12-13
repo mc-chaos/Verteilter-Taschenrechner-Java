@@ -217,10 +217,11 @@ Table `CALCULATION` (H2):
 | `a` | `VARCHAR(255)` | first operand |
 | `b` | `VARCHAR(255)` | second operand |
 | `operator` | `VARCHAR(8)` | add, sub, mul, div |
-| `result` | `VARCHAR(255)` | computed result |
+| `result` | `VARCHAR(255)` | computed result; nullable, `null` for `error` rows (FR-42) |
+| `error_code` | `VARCHAR(255)` | generic error code; stored `error` content leaves `result` `null` |
 | `created_at` | `TIMESTAMP` | row creation time |
 | `owner` | `VARCHAR(255)` | submitting user's `sub`, derived from the token (FR-43) |
-| `status` | `VARCHAR(255)` | `done`, `error` or `timeout` (section 4) |
+| `status` | `VARCHAR(255)` | `pending` (not stored; HTTP 202, section 4), `done`, `error` or `timeout` (section 4) |
 | `correlation_id` | `VARCHAR(255)` | correlation ID of the calculation (FR-32) |
 
 Index on `id` descending for history queries. Every calculation stored.

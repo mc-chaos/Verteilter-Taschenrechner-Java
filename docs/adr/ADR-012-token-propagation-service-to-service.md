@@ -65,8 +65,12 @@ receiving service must require its own audience to be present
 in that token and must not accept a token without it. The
 backend enforces `owner = sub` from that exchanged token
 (invariant I1) and applies the admin rules of PDR-001
-server-side. Carrying the original audience alongside the
-backend audience is a precision of invariant I3, not a
+server-side. Precision (finding F3): the admin read rule
+is enforced in the component with the read paths, that is
+the frontend. The backend uses `sub` exclusively for
+attribution and has no admin operation. Carrying the original
+audience alongside the backend audience is a precision of
+invariant I3, not a
 contradiction to it: each receiving workload still requires
 its own audience.
 
@@ -102,6 +106,13 @@ itself guarantee a `sub`: exchanging a service token keeps
 endpoint. The rejection of a token without `sub` on a user
 read path of the product is not proven by this spike; it
 remains implementation.
+
+Exception for the JMS reply hop (finding F7, human decision
+H4 of 2026-12-13): this hop is exempt from the rule that
+hops without a user reference carry the calling workload's
+service token. It carries broker credentials and a message
+MAC, and no user token and no bearer token. The rule
+remains unchanged for all other hops.
 
 Two points stay open in this ADR and belong to the design in
 story 34.5: how a token is physically carried on the SOAP hop
