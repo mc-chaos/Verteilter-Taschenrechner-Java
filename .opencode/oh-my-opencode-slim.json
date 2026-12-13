@@ -882,7 +882,8 @@
           "*git ls-files*": "allow",
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow"
+          "*backlog milestone list*": "allow",
+          "*codemap.mjs*": "allow"
         },
         "shell": {
           "*": "deny",
@@ -897,7 +898,8 @@
           "*git ls-files*": "allow",
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow"
+          "*backlog milestone list*": "allow",
+          "*codemap.mjs*": "allow"
         }
       },
       "skills_add": []
