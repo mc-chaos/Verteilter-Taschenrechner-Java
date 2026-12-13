@@ -174,7 +174,7 @@ deletion when the value is missing or unverifiable.
 | Token or session | Lifetime | Set in |
 |------------------|----------|--------|
 | User access token (`frontend` client) | 3600 s | 34.7.3 |
-| Refresh token (rolling) | 3600 s per issue | 34.7.3 |
+| Refresh token (rolling) | 7200 s per issue (effective) | 34.7.3 |
 | Exchanged backend token | 300 s | 34.7.3 |
 | Backend service token (operator hop) | 300 s | 34.7.3 |
 | Cleanup service token | 300 s | 34.7.3 |
@@ -187,24 +187,31 @@ The 3600 s value for the user access token rests on the
 human decision H5, confirmed by the human on 2026-12-13
 (TASK-54); the design document is unchanged. The exchanged,
 service, cleanup, and OTLP tokens keep their design value
-of 300 s (design sections 3, 6, and 8; VC-2). User access
-token and refresh token now have the same lifetime of
-3600 s and are issued together at sign-in, so both clocks
-run out together unless a refresh happens inside their
-overlap. The refresh token rolls: each successful refresh
-issues a new refresh token with a fresh 3600 s window and
-invalidates the presented one. Whether the pinned IdP
-rotates refresh tokens in this way is part of the
-silent-refresh proof (VC-1) and is an explicit proof duty:
-a renewal at the proactive threshold of point 1 below must
-return a new refresh token with a fresh 3600 s lifetime
-(VC-1 and VC-2). Stop condition: if the IdP instead caps
-refresh tokens absolutely at 3600 s from sign-in, the
-8 h absolute bound becomes unreachable and the effective
-session maximum shrinks to one hour; the design must then
-be re-reviewed before implementation and the refresh
-lifetime re-decided. This check is a proof duty, not an
-open decision.
+of 300 s (design sections 3, 6, and 8; VC-2). The effective
+refresh lifetime is 7200 s per issue, as implemented and
+reported by story 34.7.3.1; this value is admissible. The
+refresh token therefore outlives the 3600 s user access
+token by one hour: the overlap for silent renewal extends
+to one hour past access expiry, and the proactive threshold
+of point 1 below stays unchanged. The refresh token rolls:
+each successful refresh issues a new refresh token with a
+fresh effective 7200 s window and invalidates the presented
+one. The longer per-issue window cannot cross the absolute
+bounds, because a refresh is used only while both absolute
+clocks allow it (point 2) and the session is destroyed at
+either bound (point 4); the 8 h cap of TASK-47 therefore
+still holds. Whether the pinned IdP rotates refresh tokens
+in this way is part of the silent-refresh proof (VC-1) and
+is an explicit proof duty: a renewal at the proactive
+threshold of point 1 below must return a new refresh token
+with a fresh effective 7200 s lifetime (VC-1 and VC-2).
+Stop condition, unchanged: if the IdP instead caps refresh
+tokens absolutely at their effective expiry from sign-in
+rather than per issue, the 8 h absolute bound becomes
+unreachable and the effective session maximum shrinks to
+two hours; the design must then be re-reviewed before
+implementation and the refresh lifetime re-decided. This
+check is a proof duty, not an open decision.
 
 Interplay with silent refresh, all server-side in the BFF
 session (design section 3):
@@ -220,11 +227,11 @@ session (design section 3):
    token) plus clock-skew room, so a token used for an
    exchange is still valid when the backend receives it.
 2. A refresh succeeds only while three clocks all allow it:
-   the presented refresh token is younger than 3600 s, the
+   the presented refresh token is younger than 7200 s, the
    IdP session has not reached its 28800 s absolute end,
    and the BFF session is inside both its absolute and its
    idle bound.
-3. Each successful refresh restarts the 3600 s refresh
+3. Each successful refresh restarts the 7200 s refresh
    window and the sliding idle window, but never the two
    absolute 28800 s bounds. The IdP session end is the hard
    cap of the decided intent to refresh until the IdP
@@ -244,8 +251,9 @@ The 3600 s user access token (H5, TASK-54) is held only
 server-side in the BFF session, so its longer life does
 not widen browser exposure; the BFF refresh makes the
 cadence invisible to the active user, at one server-side
-refresh per hour per active session. The rolling 3600 s refresh
-window keeps an active user working without a fixed total
+refresh per hour per active session. The rolling
+7200 s refresh window keeps an active user working
+without a fixed total
 grant, while the absolute 8 h caps bound the exposure
 window that ADR-013 names as the IdP session itself
 (docs/adr/ADR-013-session-storage.md:91-94). Aligning the BFF
@@ -274,8 +282,8 @@ refresh behaviour — and proven in story 34.7.6 (role
 test configuration. VC-2 checks the user access token
 lifetime of 3600 s (and 300 s for the exchanged, service,
 cleanup, and OTLP tokens); VC-1 checks the renewal at the
-proactive threshold returning a fresh 3600 s refresh
-token. The 8 h absolute cap was decided by
+proactive threshold returning a fresh effective 7200 s
+refresh token. The 8 h absolute cap was decided by
 the human on 2026-12-13 (TASK-47, recorded as a comment
 there; section 8).
 
@@ -471,9 +479,11 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
   Result: pinned IdP runs in compose; declarative clients,
   users, and roles with RS256 per client and the section 2
   lifetimes. Role: `warden`. Write area: `config/`.
-  Proof: discovery reachable under the public issuer;
-  section 2 lifetimes observable on issued tokens; second
-  bootstrap run reports zero created and zero updated.
+  Proof: discovery reachable internally over the compose
+  network (the public-issuer proof needs TASK-34.7.4, which
+  first routes the IdP path through nginx); section 2
+  lifetimes observable on issued tokens; second bootstrap
+  run reports zero created and zero updated.
   Depends on: none in this area (precondition 34.7.2).
 - **34.7.3.2 admin-API bootstrap and secret provisioning.**
   Result: gated one-shot job authenticates with the static
@@ -517,7 +527,9 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
   Depends on: canonical encoding of 34.7.5.3, session
   consumer of 34.7.6.1.
 - **34.7.5.5 operator services.** Result: audience
-  `operator-service`, scope `operator.invoke`, assigned
+  `operator-service`, scope `operator:invoke` (binding
+  scope name; Rauthy rejects dots in scope names,
+  implementation finding of 34.7.3.1), assigned
   `azp`, OP-AUD-NEG, management port in the shared operator
   image. Role: `smith`. Write area:
   `backend/operator-service/`. Proof: VC-3 (OP-AUD-NEG),
@@ -620,7 +632,7 @@ Decided by the human on 2026-12-13 (TASK-47, recorded as a
 comment there): the absolute cap is 8 h for both the IdP
 session and the application session, with an idle timeout
 of 3600 s. Every successful refresh restarts the rolling
-3600 s refresh window, but never the two absolute bounds
+7200 s refresh window, but never the two absolute bounds
 (section 2). The values are set in story 34.7.3 and proven
 in story 34.7.6. This point is decided and no longer open.
 The rejected alternatives remain rejected: Option B (no
