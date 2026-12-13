@@ -33,6 +33,10 @@ management:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
 
 calculator:
+  migration:
+    # Admin sub written by the IdP bootstrap job (TASK-34.7.3.2); the
+    # migration fails closed when it is missing or unverifiable.
+    admin-sub-file: ${RETENTION_ADMIN_SUB_FILE:/run/bootstrap/retention-admin-sub.properties}
   # local keeps the in-process calculation; remote routes to the operator
   # services below. The local path stays available as the fallback.
   dispatch: ${CALCULATOR_DISPATCH:local}
