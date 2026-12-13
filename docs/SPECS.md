@@ -113,9 +113,9 @@ arithmetic.
 | FR-37 | Dispatch seam: `Calculator` interface with an operator-to-implementation map; allow-listed operators and destinations; no user input interpolated into routing. | Must | Routing test with allow-list. |
 | FR-38 | REST errors use schema `{code, message}`; operator set is {add, sub, mul, div}; operands are digits with optional leading minus; errors are generic (no stack traces or internal paths). | Must | Error schema validated. |
 | FR-39 | Complete error path: invalid input returns 400 with no writes; the backend sends an error reply message (same correlation ID, error flag, generic code) to the reply queue, which the frontend exposes as `status: error` with a generic code; the defensive divisor guard uses the same error-reply channel; Artemis or H2 outage returns a generic 503. No HTTP 502 and no SOAP fault is used for business errors. SOAP faults occur only for protocol-level errors before message acceptance. | Must | Each path exercised by tests. |
-| FR-40 | Every component authenticates, service-to-service included (WebUI, frontend, backend, operator services, OTLP endpoint). | Must | Unauthenticated request rejected. |
+| FR-40 | Every component authenticates, service-to-service included (WebUI, frontend, backend, operator services, OTLP endpoint). The treatment of the `/actuator/health` and `/actuator/info` endpoints is not yet regulated and is an open point in section 10. | Must | Unauthenticated request rejected. |
 | FR-41 | Per-user authorisation is enforced server-side on every read path: `owner = sub` from the token; the owner and any admin flag never come from request input; the response when opening an entry returns the same uniform 404 for a foreign, not permitted entry as for an unknown ID (for non-admin users this covers every foreign entry; for `admin` the entries not permitted are exactly those with status `timeout`, FR-42); visibility of a row in the history list is unaffected. | Must | On opening: foreign and unknown indistinguishable. |
-| FR-42 | `admin` may open entries of other users via `GET /api/results/{correlationId}` when their status is `done` or `error`; an entry with status `error` is treated like a regular result entry. Entries with status `timeout` are refused to `admin` and readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41; the response on opening does not distinguish a foreign timeout entry from an unknown ID, and the row's visibility in the history list is unaffected. | Must | Admin opens `done`/`error`; `timeout` refused uniformly. |
+| FR-42 | `admin` may open entries of other users via `GET /api/results/{correlationId}` when their status is `done` or `error`; an entry with status `error` is treated like a regular result entry. A stored entry with status `error` keeps `result` as `null`, and its error object carries only the generic code under FR-38 and FR-39, never an exception message, a stack trace or an internal path. Entries with status `timeout` are refused to `admin` and readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41; the response on opening does not distinguish a foreign timeout entry from an unknown ID, and the row's visibility in the history list is unaffected. | Must | Admin opens `done`/`error`; `timeout` refused uniformly. |
 | FR-43 | The write path derives the owner from the token `sub`, never from request input. | Must | Forged owner input has no effect. |
 | FR-44 | Each history row carries `status`, `correlationId` and `owner` in addition to the existing fields (section 4). | Must | All three fields present per row. |
 | FR-45 | Existing entries from M1 to M3 without an owner are assigned to the admin user; the migration deletes nothing and keeps no entry invisible (this note is migration-only). | Must | Ownerless rows appear as admin entries. |
@@ -148,7 +148,9 @@ All REST endpoints require an authenticated user context
   with status `timeout`; every
   refusal is the same uniform `404` as for an unknown ID, so the
   caller cannot tell a forbidden timeout entry from an unknown
-  ID (FR-30).
+  ID (FR-30). For an entry with status `error`, `result` is
+  `null` and the error object carries only the generic code
+  (FR-38, FR-39, FR-42).
 - `GET /api/history` — returns, per row,
   `{id,a,b,operator,result,status,correlationId,owner}`:
   `user1` and `user2` see their own newest 10 entries; `admin`
@@ -222,7 +224,9 @@ Table `CALCULATION` (H2):
 | `correlation_id` | `VARCHAR(255)` | correlation ID of the calculation (FR-32) |
 
 Index on `id` descending for history queries. Every calculation stored.
-Schema initialised on startup.
+Schema initialised on startup. An entry with status `error`
+stores no result text: `result` remains `null` and only the
+generic error code is kept (FR-42).
 
 Per-user attribution (M4): the write path stores the token
 `sub` as `owner`, never a value from request input (FR-43).
@@ -415,6 +419,12 @@ requirement IDs.
     proven — story 34.5 (ADR-013, FR-47).
   - Bootstrap of `allowed_resources` via the IdP admin
     API — stories 34.5 and 34.7 (ADR-010, ADR-012).
+  - The `/actuator/health` and `/actuator/info` endpoints in
+    backend, frontend and operator service, reachable
+    unauthenticated in the compose network since the `main`
+    state; their relation to FR-40 is not regulated. They
+    are not reachable via nginx, so NFR-14 holds. Story 34.5
+    decides, story 34.7 implements.
 
 ## 11. References
 
@@ -435,3 +445,4 @@ requirement IDs.
 |------|---------|--------|--------|
 | 2026-12-11 | 0.1.0 | Initial specification | Documenter |
 | 2026-12-12 | 1.0.0 | M4 delta (TASK-34.3): Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29). Implementation of this delta is still outstanding; milestones M1 to M3 are released as 1.0.0. | Governance |
+| 2026-12-13 | 1.0.0 | Admin read rule per status (`done`/`error` openable by `admin`, `timeout` refused), PDR-001 amendment of 2026-12-13, header status, NFR-22 and version column aligned | Governance |
