@@ -18,6 +18,7 @@ SemVer is binding for every project. Version tags use the format
 ### Changed
 
 - Every question, decision or approval item for the human is created as a backlog task assigned to `Mensch`.
+- The trigger for `create codemap` is documented as on demand.
 
 ### Fixed
 
