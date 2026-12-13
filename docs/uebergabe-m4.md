@@ -3,12 +3,12 @@
 [README](../README.md) → [docs/index.md](index.md) →
 **uebergabe-m4.md**
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 **Worktree:**
 `worktrees/M4/task-34-authentication`
 **Branch:** `M4/task-34-authentication`
-**HEAD:** `16794f6` (the documentation-gate commit for
-story 34.4 follows after it)
+**HEAD:** `3ba0720` (30 commits ahead of `main`; not pushed,
+not merged)
 
 ## Purpose
 
@@ -117,10 +117,9 @@ the same files.
 
 ### TASK-34.2 — Story: PDR
 
-- Status: `In Progress` in the task file; AC 1 to 5 are
-  checked (5/5). After this documentation gate the story is
-  complete on this branch; merge and push stay with the other
-  session (section 3).
+- Status: `Done`; AC 1 to 5 are checked (5/5). The
+  documentation gate is complete on this branch; merge and
+  push stay with the other session (section 3).
 - Delivered: PDR-001 in `docs/pdr/` with status `accepted`
   (human decisions Q1 to Q4 and Devil conditions C1 to C3 of
   2026-12-12), the index entry in `docs/pdr/README.md`, and
@@ -138,16 +137,28 @@ the same files.
 
 ### TASK-34.3 — Story: SPEC delta
 
-- Status: `To Do`. AC 1 to 6 unchecked. Nothing delivered.
-- Gates: none. Comments carry condition G4, finding F1 and note
-  N2 from story 34.1 (see section 4).
+- Status: not yet set to `Done`; AC 1 to 6 are checked. On the
+  merged state all four gates are green (section 2). Open for
+  this story are only the documentation gate and setting the
+  status (section 7).
+- Delivered: the SPEC delta in `docs/SPECS.md` (non-goals,
+  FR-22, NFR-18, actors, new requirements FR-40 to FR-52 and
+  NFR-27 to NFR-29, sections 4, 5, 8, 9 and 10).
+- Gates: Test PASS on the second run (the first run was FAIL
+  because of a pre-existing gap from `main`; the test vote was
+  additionally entered in English); Judge PASS; Devil Go with
+  conditions (2 conditions: actuator endpoints under FR-40,
+  and the `smith` permissions, aligned by human decision on
+  2026-12-13, section 3); Review PASS with six findings
+  34.3-F1 to 34.3-F6 (section 4). Comments carry condition G4,
+  finding F1 and note N2 from story 34.1 (see section 4).
 
 ### TASK-34.4 — Story: ADRs
 
-- Status: `In Progress` in the task file; AC 1 to 6 are
-  checked (6/6), as are all criteria of its eight children.
-  After this documentation gate the story is complete on
-  this branch; merge and push stay with the other session.
+- Status: `Done`; AC 1 to 6 are checked (6/6), as are all
+  criteria of its eight children. The documentation gate is
+  complete on this branch; merge and push stay with the other
+  session.
 - Delivered: five accepted ADRs — ADR-010 Rauthy 0.38.3 as
   the IdP in compose with its login page as sign-in
   (Keycloak comparison research only, Kanidm rejected);
@@ -183,8 +194,8 @@ the same files.
   them; Devil (skeptic) Go with conditions D1 to D7,
   routed to stories 34.5 and 34.7 (section 4); Review
   (paladin) PASS with non-blocking findings 34.4-R1 to
-  34.4-R5, likewise routed (section 4); Documentation:
-  this gate.
+  34.4-R5, likewise routed (section 4); Documentation gate
+  complete on this branch.
 
 ### TASK-34.5 — Story: design
 
@@ -223,7 +234,8 @@ the same files.
 
 ## 2. Commits in the branch
 
-In order, oldest first. Nothing is pushed or merged.
+In order, oldest first. The branch is 30 commits ahead of
+`main`; it is not pushed and not merged into `main`.
 
 | Commit | Content |
 | --- | --- |
@@ -248,10 +260,16 @@ In order, oldest first. Nothing is pushed or merged.
 | `b4b7d99` | Token propagation by exchange |
 | `9e72ae2` | Identity provider choice |
 | `16794f6` | OTLP endpoint without client scope |
+| `619f549` | Repairs D2, D3, D4, R2 in the specification |
+| `eda6323` | Merge of `main` into the branch, conflict-free |
+| `3e7d1bf` | D1, D5, R3 after human decisions |
+| `69caaa6` | Actuator endpoints, stored error content, history |
+| `3ba0720` | Alignment of the `smith` permissions |
 
-## 3. Human decisions (2026-12-12)
+## 3. Human decisions (2026-12-12 and 2026-12-13)
 
-Each decision below was made by the human on 2026-12-12.
+The first group below was made by the human on 2026-12-12; the
+decisions of 2026-12-13 follow at the end of this section.
 
 - Story order: 34.2 runs in parallel to the spike, then 34.4,
   then 34.3, then 34.5, 34.6, 34.7 and 34.8. Recorded as comment
@@ -279,11 +297,13 @@ Each decision below was made by the human on 2026-12-12.
     newest 10 entries per user, up to 30 rows with the three
     M4 users; FR-15 and FR-18 are amended in story 34.3.
   - C2 (read rule for `GET /api/results/{id}`): `admin` may
-    open normal result entries of other users, but not their
-    timeout entries; a timeout entry stays readable only by
-    its submitter, and retrieval of another user's timeout
-    entry is refused without revealing its existence. The
-    check is server-side.
+    open other users' entries with status `done` or `error`,
+    but not those with status `timeout`; a timeout entry stays
+    readable only by its submitter, and retrieval of another
+    user's timeout entry is refused without revealing its
+    existence. The check is server-side. (The status split was
+    clarified by the human on 2026-12-13; see the decisions of
+    2026-12-13 below.)
   - C3 (entries without an owner): existing M1-M3 entries
     without user attribution are assigned to the admin user;
     nothing is deleted in the migration and nothing is kept
@@ -308,6 +328,27 @@ Each decision below was made by the human on 2026-12-12.
   English word for the German Verlauf term with a later
   greater-than sign. Lanes therefore write paths in full and
   avoid that word in commit messages.
+- Decisions of the human on 2026-12-13:
+  - `main` is merged into this branch (done, `eda6323`,
+    conflict-free).
+  - `admin` may open other users' entries with status `done`
+    or `error`; status `timeout` stays refused. Implemented
+    in FR-41, FR-42 and sections 2, 4, 8 and 9 of the
+    specification, in invariant I1 of the concept and as an
+    amendment in PDR-001.
+  - The `smith` permissions are aligned with the role table:
+    `backend/**`, `frontend/**`, `worktrees/**/backend/**`
+    and `worktrees/**/frontend/**` in `edit` and `write`.
+    Committed in this branch, entered uncommitted in the main
+    checkout; the host reload is confirmed. The effect is
+    project-local.
+  - The orchestrator permissions in the host configuration
+    stay unchanged, although section 0 of `AGENTS.md` denies
+    the orchestrator a shell and worktree management. The
+    contradiction remains open as finding 34.3-F6.
+  - The traceability gap from `main` stays with the other
+    session; this branch adds only FR-30 there.
+  - The test-gate vote was additionally entered in English.
 
 ## 4. Open points and conditions
 
@@ -367,9 +408,11 @@ Each decision below was made by the human on 2026-12-12.
     section 10 not addressed (shared selector FR-17, queue
     bound NFR-26). Story 34.6.
   - C9: invariant I1 in the concept is not reconciled with
-    the C2 admin read exception; carve out admin normal-entry
-    reads, keep timeout entries under `owner = sub`. Blocks
-    story 34.5. Stories 34.3 and 34.5.
+    the C2 admin read exception; carve out admin reads of
+    entries with status `done` or `error`, keep timeout
+    entries under `owner = sub`. Blocks story 34.5.
+    Stories 34.3 and 34.5. (Carve-out now stated per status;
+    see section 3, decisions of 2026-12-13.)
   - C10: history list cannot express C2; the DTO needs status,
     correlation ID and owner per row. Must be handled in
     story 34.3. Stories 34.3 and 34.5.
@@ -441,7 +484,42 @@ Each decision below was made by the human on 2026-12-12.
     image versions.
   - 34.4-R5 (Low): story 34.5 fixes the SameSite value
     and CSRF protection for the session cookie.
-
+- Devil conditions from story 34.3 (second vote, 2026-12-13,
+  Go with conditions):
+  - Condition 1: the `/actuator/health` and
+    `/actuator/info` endpoints in backend, frontend and
+    operator service are reachable unauthenticated in the
+    compose network since the `main` state; their relation
+    to FR-40 is not regulated. They are not reachable via
+    nginx, so NFR-14 holds. Story 34.5 decides, story 34.7
+    implements (also section 10 of `docs/SPECS.md`).
+  - Condition 2: the `smith` permissions aligned with the
+    role table; closed by the human decision of 2026-12-13
+    (section 3, commit `3ba0720`).
+- Review findings from story 34.3 (paladin, PASS, 2026-12-13):
+  - 34.3-F1: `smith` permissions; closed by the alignment
+    decision of 2026-12-13 (section 3).
+  - 34.3-F2: actuator endpoints under FR-40; see condition 1
+    above.
+  - 34.3-F3: the stored content of an `error` entry is now
+    fixed in FR-42 and sections 4 and 5 of the specification
+    (`result` stays `null`, only the generic code is kept);
+    stories 34.5 and 34.7 must implement it.
+  - 34.3-F4: change-history row for 2026-12-13; closed by
+    commit `69caaa6`.
+  - 34.3-F5: `CHANGELOG.md` lacks the SPEC delta; part of the
+    documentation gate of story 34.3 (section 7).
+  - 34.3-F6: the orchestrator permissions in the host
+    configuration stay unchanged although section 0 of
+    `AGENTS.md` denies the orchestrator a shell and worktree
+    management; remains open (section 3).
+  - 34.3-R1: routed to stories 34.5 and 34.7: backfill values
+    for `status` and `correlation_id` of the migrated rows
+    from M1 to M3.
+- Open human decision: the scope of `1.1.0` is not yet
+  decided. The documentation gate of story 34.3 waits for
+  this decision (section 7); no statement in this file may
+  presuppose its outcome.
 ## 5. Known pitfalls
 
 - Rauthy signs access tokens with EdDSA and `typ: at+jwt`.
@@ -483,17 +561,24 @@ Working directory: `worktrees/M4/task-34-authentication`
 
 ```bash
 git branch --show-current
-git log --oneline -10
-git status --short
+git log --oneline main..HEAD
+git status --short --branch
+./mvnw -B --no-transfer-progress verify
 ```
+
+The gate evidence lies under `tmp/validator/`, `tmp/judge/`,
+`tmp/skeptic/` and `tmp/paladin/` in the project root. It
+must not be deleted.
 
 ## 7. Next steps
 
 In the order in which they are due:
 
-1. Story 34.4 is complete after this documentation gate
-   (merge and push stay with the other session).
-2. Story 34.3 (SPEC delta). It treats G4 and note N2.
+1. Human decision on the version: the scope of `1.1.0` is
+   still open (section 4).
+2. Documentation gate for story 34.3: check `CHANGELOG.md`,
+   this file and `README.md`; then set story 34.3 and its
+   children to `Done`.
 3. Stories 34.5.1 and 34.5.2 (design: identity, session,
    token propagation and role checks; history schema,
    read rule, retention and test design). They treat G3,
