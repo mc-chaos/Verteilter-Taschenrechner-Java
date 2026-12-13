@@ -11,6 +11,7 @@ volumes:
   h2-data: {}
   artemis-data: {}
   idp-data: {}
+  idp-bootstrap-data: {}
 
 services:
   frontend:
@@ -27,6 +28,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
@@ -36,6 +40,9 @@ services:
       - SPRING_ARTEMIS_PASSWORD
       - BACKEND_WS_URL=http://backend:8081/ws/
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+    volumes:
+      # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
+      - idp-bootstrap-data:/run/bootstrap:ro
 
   backend:
     build:
@@ -51,6 +58,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
@@ -66,6 +76,9 @@ services:
       - OPERATOR_SUB_URL=http://operator-sub:8082
       - OPERATOR_MUL_URL=http://operator-mul:8082
       - OPERATOR_DIV_URL=http://operator-div:8082
+    volumes:
+      # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
+      - idp-bootstrap-data:/run/bootstrap:ro
 
   operator-add:
     build:
@@ -81,6 +94,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - CALCULATOR_OPERATOR=add
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
@@ -99,6 +115,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - CALCULATOR_OPERATOR=sub
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
@@ -117,6 +136,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - CALCULATOR_OPERATOR=mul
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
@@ -135,6 +157,9 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
       - CALCULATOR_OPERATOR=div
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
@@ -298,6 +323,81 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  idp-bootstrap:
+    # One-shot job (TASK-34.7.3.2): sets allowed_resources on the frontend
+    # client and provisions the retention admin sub and the two JMS HMAC
+    # slots. All Java workloads wait for its successful completion.
+    # Pinned by digest; the script is stdlib-only Python.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Same UID as the Java workloads so they can read the 0400 bootstrap files.
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    env_file:
+      # Only the static admin API key, extracted by scripts/idp-admin-key.sh.
+      - ./secrets/idp/bootstrap-job.conf
+    environment:
+      - HOME=/tmp
+      - IDP_BASE_URL=https://idp:8443
+      - IDP_ROOT_CA=/etc/ssl/certs/stepca-root.crt
+      - BOOTSTRAP_OUT_DIR=/run/bootstrap
+    volumes:
+      - ./scripts/idp-bootstrap.py:/app/idp-bootstrap.py:ro,Z
+      - ./secrets/step-ca/certs/root_ca.crt:/etc/ssl/certs/stepca-root.crt:ro,z
+      - idp-bootstrap-data:/run/bootstrap
+    command:
+      - python3
+      - /app/idp-bootstrap.py
+    depends_on:
+      idp:
+        condition: service_healthy
+
+  idp-bootstrap-gate:
+    # podman-compose 1.6.0 waits for a one-shot dependency but starts
+    # dependents even when it exited non-zero, so service_completed_successfully
+    # alone is not fail-closed. This gate becomes healthy only after
+    # idp-bootstrap wrote its readiness marker; dependents use service_healthy.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    volumes:
+      - ./scripts/idp-bootstrap-gate.py:/app/gate.py:ro,Z
+      - idp-bootstrap-data:/run/bootstrap:ro
+    command:
+      - python3
+      - -c
+      - import time; time.sleep(86400)
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - /app/gate.py
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      idp-bootstrap:
+        condition: service_completed_successfully
 
   webui:
     build:

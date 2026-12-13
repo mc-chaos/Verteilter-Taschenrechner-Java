@@ -16,7 +16,8 @@
     "confidential": true,
     "flows_enabled": [
       "authorization_code",
-      "refresh_token"
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:token-exchange"
     ],
     "access_token_alg": "RS256",
     "id_token_alg": "RS256",

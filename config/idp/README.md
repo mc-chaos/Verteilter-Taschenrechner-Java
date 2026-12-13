@@ -6,11 +6,13 @@ values (invariant I7).
 
 ## Files
 
-- `rauthy.cfg` - server configuration: plain HTTP on 8080 inside `calc-net`,
+- `rauthy.cfg` - server configuration: HTTPS on 8443 inside `calc-net`,
   public URL `localhost:8443`, proxy mode, WebAuthn origin, and the section 2
   lifetimes of the fine concept.
 - `bootstrap/*.json.tpl` - declarative bootstrap templates for roles, groups,
-  scopes, users and clients. Placeholders are replaced at runtime.
+  scopes, users, clients and the bootstrap API key. Placeholders are replaced
+  at runtime; `service_keys.json.tpl` is rendered as the file name Rauthy
+  reserves for API keys.
 
 ## Operator material (unversioned, I7)
 
@@ -30,7 +32,7 @@ generates them (`"secret": "generate"`) and stores them encrypted in the
 
 | Client | Flow | Audience | Scope | Access token |
 |--------|------|----------|-------|--------------|
-| `frontend` | authorization_code, refresh_token, PKCE S256 enforced | `frontend` | `openid profile` | 3600 s |
+| `frontend` | authorization_code, refresh_token, token-exchange, PKCE S256 enforced | `frontend` | `openid profile` | 3600 s |
 | `backend` | client_credentials | `backend` | none | 300 s |
 | `operator-service` | client_credentials | `operator-service` | `operator:invoke` | 300 s |
 | `cleanup-job` | client_credentials | `cleanup-job` | none | 300 s |
@@ -55,6 +57,45 @@ kept. Because the leaf lives 24 h, re-run the script daily or when it
 expires; the WebUI renewal daemon only renews the WebUI certificate.
 Prerequisite: the step-ca container is healthy and `calc-net` exists.
 
+## Bootstrap job (TASK-34.7.3.2)
+
+`idp-bootstrap` is a one-shot compose service (`scripts/idp-bootstrap.py`,
+pinned `python:3.12-slim` by digest). It authenticates with the static admin
+API key, sets `allowed_resources` of the `frontend` client to `backend` and
+`otlp-collector` idempotently, and writes into the `idp-bootstrap-data`
+volume, which `frontend` and `backend` mount read-only at `/run/bootstrap`:
+
+- `retention-admin-sub.properties` - `marker`, `generation` and
+  `retention.admin.sub`. The generation grows when the admin sub changes
+  (admin account re-created).
+- `jms-hmac-slots.properties` - `marker`, `generation`, `jms.hmac.current`
+  and `jms.hmac.next`, each a base64 32-byte key (256 bit). With
+  `JMS_HMAC_ROTATE=true` the job shifts `next` to `current` and generates a
+  new `next`.
+- `idp-bootstrap.ok` - readiness marker, written only after a successful run.
+
+The admin API key is declared in the bootstrap (Rauthy generates its value)
+and extracted once into `secrets/idp/bootstrap-job.conf`:
+
+```bash
+scripts/idp-admin-key.sh   # after the IdP is healthy
+```
+
+## Start gating and retry
+
+The job depends on the IdP with `service_healthy`. The pinned podman-compose
+1.6.0 waits for a one-shot dependency but starts dependents even when it
+exited non-zero, so `service_completed_successfully` alone is not fail-closed.
+`idp-bootstrap-gate` therefore becomes healthy only when the readiness marker
+exists (`scripts/idp-bootstrap-gate.py`), and the Java workloads depend on the
+gate with `service_healthy`. A failed bootstrap leaves the gate unhealthy and
+the dependents unstarted.
+
+Transient failures (connection error, HTTP 5xx, 429) retry at most 12 times
+with 2 s doubling backoff capped at 30 s. Permanent failures (HTTP 4xx, admin
+user missing) fail on the first attempt. The last log line is
+`idp-bootstrap stage=... result=... code=...` without any credential value.
+
 ## Observed deviations (reported, not silently resolved)
 
 - **Scope name:** Rauthy rejects a dot in scope names
@@ -74,3 +115,7 @@ Prerequisite: the step-ca container is healthy and `calc-net` exists.
 - **Refresh token `nbf`:** a freshly issued refresh token carries a
   not-before time, so an immediate refresh is refused ("Token is not valid
   yet"). The half-life refresh of the frontend stays inside this rule.
+- **Admin lookup:** the Rauthy Admin API does not expose
+  `preferred_username`, so the job identifies the fixed admin account by its
+  bootstrap e-mail `admin@example.com` (`IDP_ADMIN_EMAIL` overrides it) and
+  writes its user id as the sub.

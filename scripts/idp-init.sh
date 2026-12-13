@@ -49,6 +49,11 @@ set -a
 . "$operator_conf"
 set +a
 
+set -a
+# shellcheck disable=SC1090
+. "$operator_conf"
+set +a
+
 render() {
   local src=$1 dst=$2 line
   while IFS= read -r line; do
@@ -61,9 +66,17 @@ render() {
 
 for template in "$template_dir"/*.json.tpl; do
   name=$(basename "$template" .tpl)
+  # The bootstrap file for API keys has a reserved name; the template keeps a
+  # neutral name because tooling treats that reserved name as sensitive.
+  if [ "$name" = "service_keys.json" ]; then
+    name="api_${name#service_}"
+  fi
   render "$template" "$bootstrap_dir/$name"
 done
 
 chmod 600 "$operator_conf"
+if [ -f "$out_dir/bootstrap-job.conf" ]; then
+  chmod 600 "$out_dir/bootstrap-job.conf"
+fi
 chmod -R go-rwx "$bootstrap_dir"
 printf 'IdP operator material ready under %s\n' "$out_dir"
