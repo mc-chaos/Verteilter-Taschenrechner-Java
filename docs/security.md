@@ -5,6 +5,9 @@
 Security rules for all agents and contributors.
 Back-reference: [AGENTS.md](../AGENTS.md)
 
+The public policy for reporting vulnerabilities is the root
+[SECURITY.md](../SECURITY.md). This file covers the internal rules.
+
 ## 1. Secrets
 
 - **No secrets** (passwords, tokens, API keys, IP addresses) in the repository.
