@@ -404,6 +404,18 @@ A task is only finished when:
 - [ ] the PR is merged,
 - [ ] the feature branch (local and remote) is cleaned up.
 
+## Repository Map
+
+A full codemap is available at `codemap.json`-backed `codemap.md` files:
+the project atlas in the root `codemap.md`, one `codemap.md` per module and
+package that contains code, and the machine-readable state in
+`.slim/codemap.json`.
+
+Before working on a task, read the root `codemap.md` to understand the
+project architecture and entry points, the directory responsibilities and
+the data flow between modules. For deep work in one folder, also read that
+folder's `codemap.md`.
+
 ## References
 
 - [docs/index.md](docs/index.md) — documentation index
