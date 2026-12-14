@@ -3,7 +3,8 @@
 #
 #   run.sh selfcheck   assertion counter-check, no stack needed
 #   run.sh browser     browser suite against the running HTTPS stack
-#   run.sh all         both (default)
+#   run.sh transport   full-stack parallel isolation and SOAP-hop proof
+#   run.sh all         selfcheck and browser (default)
 #
 # Environment (see resources/m4_variables.resource):
 #   M4_BASE_URL               default https://localhost:8443
@@ -38,7 +39,9 @@ mkdir -p "$OUT"
 run_selfcheck() {
     echo "== assertion self-check =="
     "$ROBOT" --outputdir "$OUT/selfcheck" "$SUITE_DIR/assertion_selfcheck.robot"
-    echo "selfcheck exit=$?"
+    local rc=$?
+    echo "selfcheck exit=$rc"
+    return $rc
 }
 
 run_browser() {
@@ -48,19 +51,35 @@ run_browser() {
     fi
     echo "== browser login and session suite against ${M4_BASE_URL:-https://localhost:8443} =="
     "$ROBOT" --outputdir "$OUT/browser" "$SUITE_DIR/login_session.robot"
-    echo "browser exit=$?"
+    local rc=$?
+    echo "browser exit=$rc"
+    return $rc
+}
+
+run_transport() {
+    if [ -z "${M4_USER1_PASSWORD:-}" ] || [ -z "${M4_USER2_PASSWORD:-}" ] \
+        || [ -z "${M4_ADMIN_PASSWORD:-}" ]; then
+        echo "M4_USER1_PASSWORD, M4_USER2_PASSWORD and M4_ADMIN_PASSWORD are required" >&2
+        return 2
+    fi
+    echo "== full-stack transport proof against ${M4_BASE_URL:-https://localhost:8443} =="
+    "$ROBOT" --outputdir "$OUT/transport" "$SUITE_DIR/transport_e2e.robot"
+    local rc=$?
+    echo "transport exit=$rc"
+    return $rc
 }
 
 rc=0
 case "$MODE" in
     selfcheck) run_selfcheck || rc=$? ;;
     browser)   run_browser || rc=$? ;;
+    transport) run_transport || rc=$? ;;
     all)
         run_selfcheck || rc=$?
         run_browser || rc=$?
         ;;
     *)
-        echo "usage: $0 [selfcheck|browser|all]" >&2
+        echo "usage: $0 [selfcheck|browser|transport|all]" >&2
         exit 2
         ;;
 esac

@@ -82,9 +82,12 @@ Cross Site Post Does Not Ride The Session
     ${token}=    Evaluate JavaScript    ${None}
     ...    async () => (await (await fetch('/api/csrf')).json()).token
     Should Not Be Empty    ${token}
+    # A form POST from a foreign origin is a real cross-site request: unlike
+    # fetch it needs no CORS grant, so the server sees the request and the
+    # SameSite=Lax cookie decides whether it rides the session.
     Go To    data:text/html,<html><body></body></html>
     Evaluate JavaScript    ${None}
-    ...    async (token) => { await fetch('${BASE_URL}/logout', {method: 'POST', mode: 'no-cors', credentials: 'include', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: '_csrf=' + encodeURIComponent(token)}); }
+    ...    (token) => { const f = document.createElement('form'); f.method = 'post'; f.action = '${BASE_URL}/logout'; const i = document.createElement('input'); i.type = 'hidden'; i.name = '_csrf'; i.value = token; f.appendChild(i); document.body.appendChild(f); f.submit(); }
     ...    arg=${token}
     Go To    ${BASE_URL}/
     Assert Signed In
@@ -105,6 +108,9 @@ Frontend Restart Ends The Session
     [Tags]    restart
     Sign In As Test User
     Restart Container    ${FRONTEND_CONTAINER}
+    # nginx resolves the upstream once at startup; the restarted container
+    # may get a new address, so re-resolve before polling the BFF.
+    Reload Webui Upstream
     Wait Until Keyword Succeeds    120s    2s    Frontend Reports Ended Session
     Reload
     Wait For Elements State    id=sign-in    visible
@@ -141,16 +147,16 @@ Require Test Credentials
 
 Sign In As Test User
     Go To    ${BASE_URL}/
-    ${already}=    Run Keyword And Return Status
-    ...    Wait For Elements State    id=sign-out    visible    timeout=3s
-    IF    ${already}
+    ${status}=    Session Api Status
+    IF    ${status} == 200
         Assert Signed In
         RETURN
     END
     Click    id=sign-in
     ${auto}=    Run Keyword And Return Status
-    ...    Wait For Elements State    id=sign-out    visible    timeout=5s
+    ...    Wait Until Keyword Succeeds    10s    1s    Session Api Status Is Ok
     IF    ${auto}
+        Go To    ${BASE_URL}/
         Assert Signed In
         RETURN
     END
@@ -160,6 +166,11 @@ Sign In As Test User
     Wait For Elements State    css=input[name="password"]    visible
     Fill Text    css=input[name="password"]    ${IDP_PASSWORD}
     Click    css=button[type="submit"]
+    # The success handler redirects to the request saved before the login
+    # (possibly /api/session from the status poll), so wait for the session
+    # and return to the application page before asserting.
+    Wait Until Keyword Succeeds    30s    1s    Session Api Status Is Ok
+    Go To    ${BASE_URL}/
     Assert Signed In
 
 Assert Signed In
@@ -179,6 +190,12 @@ Browser Storage Dump
     ...    () => JSON.stringify({local: {...localStorage}, session: {...sessionStorage}})
     RETURN    ${storage}
 
+Session Api Status Is Ok
+    ${url}=    Get Url
+    Should Start With    ${url}    ${BASE_URL}
+    ${status}=    Session Api Status
+    Should Be Equal As Integers    ${status}    200
+
 Session Api Status
     ${status}=    Evaluate JavaScript    ${None}
     ...    async () => { try { return (await fetch('/api/session')).status; } catch (e) { return 0; } }
@@ -194,6 +211,12 @@ Restart Container
     ${result}=    Run Process    podman    restart    ${container}
     Should Be Equal As Integers    ${result.rc}    0
     ...    podman restart ${container} failed: ${result.stderr}
+
+Reload Webui Upstream
+    ${result}=    Run Process    podman    exec    ${WEBUI_CONTAINER}
+    ...    nginx    -s    reload
+    Should Be Equal As Integers    ${result.rc}    0
+    ...    nginx reload failed: ${result.stderr}
 
 Entry Point Answers
     Go To    ${BASE_URL}/
