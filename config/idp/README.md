@@ -22,6 +22,9 @@ values (invariant I7).
   bootstrap user passwords. It is passed to the container through `env_file`.
 - `secrets/idp/bootstrap/*.json` - the rendered bootstrap files, mounted
   read-only at `/app/bootstrap`.
+- `secrets/idp/clients.conf` - `IDP_BACKEND_CLIENT_SECRET`, loaded by the
+  backend service through `env_file`. The operator writes it from the
+  Rauthy client secret (Admin API or UI); it is never versioned (I7).
 
 Both paths are gitignored and excluded from every build context by
 `.containerignore`. Client secrets are not written by the script: Rauthy
@@ -36,6 +39,11 @@ generates them (`"secret": "generate"`) and stores them encrypted in the
 | `backend` | client_credentials | `backend` | none | 300 s |
 | `operator-service` | client_credentials | `operator-service` | `operator:invoke` | 300 s |
 | `cleanup-job` | client_credentials | `cleanup-job` | none | 300 s |
+
+The `backend` client additionally carries `allowed_resources =
+operator-service` and the scope `operator:invoke`, so the backend can obtain
+its service token for the operator hop (TASK-34.7.5.7). The audience is
+granted by the bootstrap job; the scope is declared in `clients.json.tpl`.
 
 The WebUI has no separate public client; the static WebUI is served by nginx
 and the confidential `frontend` client performs the login. The collector is a
@@ -62,8 +70,9 @@ Prerequisite: the step-ca container is healthy and `calc-net` exists.
 `idp-bootstrap` is a one-shot compose service (`scripts/idp-bootstrap.py`,
 pinned `python:3.12-slim` by digest). It authenticates with the static admin
 API key, sets `allowed_resources` of the `frontend` client to `backend` and
-`otlp-collector` idempotently, and writes into the `idp-bootstrap-data`
-volume, which `frontend` and `backend` mount read-only at `/run/bootstrap`:
+`otlp-collector` and of the `backend` client to `operator-service`
+idempotently, and writes into the `idp-bootstrap-data` volume, which
+`frontend` and `backend` mount read-only at `/run/bootstrap`:
 
 - `retention-admin-sub.properties` - `marker`, `generation` and
   `retention.admin.sub`. The generation grows when the admin sub changes

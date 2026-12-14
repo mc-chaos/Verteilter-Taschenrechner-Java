@@ -49,8 +49,12 @@
     "id_token_alg": "RS256",
     "auth_code_lifetime": 300,
     "access_token_lifetime": 300,
-    "scopes": [],
-    "default_scopes": [],
+    "scopes": [
+      "operator:invoke"
+    ],
+    "default_scopes": [
+      "operator:invoke"
+    ],
     "force_mfa": false,
     "redirect_uris": []
   },

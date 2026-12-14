@@ -5,7 +5,8 @@ Runs in the idp-bootstrap compose service after the IdP is healthy:
 
 1. looks up the ``admin`` user through the Admin API and reads its ``sub``;
 2. sets ``allowed_resources`` of the ``frontend`` client to ``backend`` and
-   ``otlp-collector`` (idempotent: writes only on a difference);
+   ``otlp-collector`` and of the ``backend`` client to ``operator-service``
+   (idempotent: writes only on a difference);
 3. writes the retention admin sub with marker and generation, and the two
    JMS HMAC key slots, into the bootstrap volume the Java services mount
    read-only.
@@ -36,6 +37,7 @@ RETENTION_FILE = OUT_DIR / "retention-admin-sub.properties"
 JMS_FILE = OUT_DIR / "jms-hmac-slots.properties"
 READY_FILE = OUT_DIR / "idp-bootstrap.ok"
 DESIRED_RESOURCES = ["backend", "otlp-collector"]
+DESIRED_BACKEND_RESOURCES = ["operator-service"]
 
 MAX_ATTEMPTS = 12
 BACKOFF_START = 2
@@ -156,10 +158,10 @@ def provision_admin_sub():
     return "updated", generation
 
 
-def provision_resources():
-    client = call("client-read", lambda: request("GET", "/auth/v1/clients/frontend"))[1]
+def provision_client_resources(client_id, desired):
+    client = call("client-read", lambda: request("GET", "/auth/v1/clients/" + client_id))[1]
     current = sorted(client.get("allowed_resources") or [])
-    if current == sorted(DESIRED_RESOURCES):
+    if current == sorted(desired):
         return "unchanged"
     # The update endpoint replaces the mutable client fields, so the current
     # values are sent back with only allowed_resources changed.
@@ -170,9 +172,17 @@ def provision_resources():
         "claims_at_root", "actor_same_client",
     )
     payload = {name: client[name] for name in fields if name in client}
-    payload["allowed_resources"] = DESIRED_RESOURCES
-    call("client-update", lambda: request("PUT", "/auth/v1/clients/frontend", payload))
+    payload["allowed_resources"] = desired
+    call("client-update", lambda: request("PUT", "/auth/v1/clients/" + client_id, payload))
     return "updated"
+
+
+def provision_resources():
+    return provision_client_resources("frontend", DESIRED_RESOURCES)
+
+
+def provision_backend_resources():
+    return provision_client_resources("backend", DESIRED_BACKEND_RESOURCES)
 
 
 def provision_hmac_slots():
@@ -201,6 +211,7 @@ def main():
     try:
         sub_result, sub_generation = provision_admin_sub()
         resource_result = provision_resources()
+        backend_resource_result = provision_backend_resources()
         hmac_result, hmac_generation = provision_hmac_slots()
     except Permanent as error:
         log("failed", "error", str(error))
@@ -208,7 +219,8 @@ def main():
     write_properties(READY_FILE, sub_generation, {"bootstrap.result": "ok"})
     print(
         f"idp-bootstrap result=ok admin-sub={sub_result} generation={sub_generation} "
-        f"allowed-resources={resource_result} jms-slots={hmac_result} generation={hmac_generation}",
+        f"allowed-resources={resource_result} backend-allowed-resources={backend_resource_result} "
+        f"jms-slots={hmac_result} generation={hmac_generation}",
         flush=True,
     )
     return 0

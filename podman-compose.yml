@@ -84,6 +84,9 @@ services:
       - OPERATOR_SUB_URL=http://operator-sub:8082
       - OPERATOR_MUL_URL=http://operator-mul:8082
       - OPERATOR_DIV_URL=http://operator-div:8082
+    env_file:
+      # Unversioned operator material (I7): IDP_BACKEND_CLIENT_SECRET.
+      - ./secrets/idp/clients.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro
