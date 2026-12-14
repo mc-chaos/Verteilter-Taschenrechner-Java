@@ -19,7 +19,12 @@ public final class Main {
         try (TestJwt jwt = new TestJwt();
              AppHarness app = new AppHarness(jwt)) {
             ApiChecks.run(checks, app, jwt);
+            System.out.println("== parallel isolation and timeout ==");
+            ParallelTimeoutChecks.run(checks, app, jwt);
         }
+
+        System.out.println("== SOAP carrier, JMS MAC and exchange hop ==");
+        CarrierMacChecks.run(checks);
 
         System.exit(checks.report());
     }

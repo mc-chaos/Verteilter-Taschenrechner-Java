@@ -1,7 +1,9 @@
 # M4 API, migration, read-rule and retention tests
 
-Automated checks for TASK-34.7.10.1: MIG, READ, HIST, RET, the TASK-48
-retention decision, API-4, API-5, VC-13 and a VC-1 counter-check.
+Automated checks for TASK-34.7.10.1 and TASK-34.7.10.4: MIG, READ, HIST, RET,
+the TASK-48 retention decision, API-4, API-5, VC-13 and a VC-1 counter-check,
+plus PARALLEL-ISO-1, the both-order timeout proof (VC-H3), READ-TIMEOUT-GRACE,
+VC-H4, SOAP-CARRIER-CC, JMS-MAC-CC and the SOAP-hop token exchange.
 
 ## Run
 
@@ -42,6 +44,37 @@ Exit code `0` means every check passed, `1` means at least one check failed
   (marker required, generation mismatch aborts, only the configured admin
   `sub` is exempt, a second admin `sub` is not, former admin rows are capped
   after re-creation, the configured file is the sole exemption source).
+- **PARALLEL-ISO-1** (TASK-34.7.10.4): three authenticated principals
+  (`user1`, `user2`, `admin`) released together behind a barrier; each round
+  proves owner-only delivery, the uniform 404 for every foreign read, and
+  owner attribution of timeout entries. History listings are seeded
+  concurrently and checked per owner and as the admin union.
+- **VC-H3 both orders**: timeout insert first (the late backend row is
+  discarded by the unique constraint) and backend done row first (the expiry
+  transaction supersedes it to `timeout`); a foreign owner cannot supersede.
+- **READ-TIMEOUT-GRACE / VC-H4**: the 60 s grace of a stored timeout row, the
+  uniform 404 for foreign callers and admin, and concurrent repeated reads
+  across the `pending` to `timeout` transition with no mixed snapshot.
+- **SOAP-CARRIER-CC**: the exchanged token appears only in the HTTP
+  `Authorization` header; the SOAP envelope carries the correlation ID and
+  operands but no user or backend token.
+- **JMS-MAC-CC**: a valid MAC resolves the request; a tampered payload, a
+  missing signature and a wrong correlation ID are discarded and leave the
+  request in the timeout path.
+- **SOAP-hop exchange (VC-4)**: against a local token-endpoint double the
+  user token is exchanged for a backend-audience token, the exchange is not
+  cached, and a failed, unusable or blank exchange is rejected with no
+  fallback.
+
+## Limits
+
+PARALLEL-ISO-1 runs at the frontend interface in this harness. The SOAP send
+and the JMS reply transport are not in the loop because the harness boots the
+frontend alone; the full-stack interleaving named in section 3 of
+`docs/fein-konzept-m4-historie-und-tests.md` still needs the compose stack.
+NFR-26 queue-bound exhaustion is not automated; PARALLEL-ISO-1 covers
+isolation and routing under load only, and boundary exhaustion remains a
+documented accepted limitation unless the human requests an explicit test.
 
 The harness never reads the IdP for retention; the configured bootstrap file
 is the only admin identity source under test.
