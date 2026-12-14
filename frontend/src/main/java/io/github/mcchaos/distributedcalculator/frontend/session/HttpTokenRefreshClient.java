@@ -46,10 +46,20 @@ public class HttpTokenRefreshClient implements TokenRefreshClient {
         form.add("grant_type", "refresh_token");
         form.add("refresh_token", refreshToken);
 
+        boolean confidential = clientSecret != null && !clientSecret.isBlank();
+        if (!confidential) {
+            // A public PKCE client authenticates by client_id, not by a secret.
+            form.add("client_id", clientId);
+        }
+
         try {
             Map<String, Object> body = restClient.post()
                     .uri(tokenUri)
-                    .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
+                    .headers(headers -> {
+                        if (confidential) {
+                            headers.setBasicAuth(clientId, clientSecret);
+                        }
+                    })
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
                     .retrieve()
