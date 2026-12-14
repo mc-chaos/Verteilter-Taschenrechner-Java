@@ -32,7 +32,7 @@
 set -uo pipefail
 
 WT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
-cd "$WT_ROOT"
+cd "$WT_ROOT" || { echo "cannot enter worktree root $WT_ROOT" >&2; exit 1; }
 
 BASE_URL="${M4_BASE_URL:-https://localhost:8443}"
 DEV_CA="${M4_DEV_CA:-secrets/step-ca/certs/root_ca.crt}"
@@ -155,9 +155,10 @@ cert_checks() {
 
     # Negative: the same chain one hour after expiry must be rejected.
     local expired_out
-    expired_out="$(openssl verify -attime $((not_after + 3600)) -CAfile "$DEV_CA" \
-        "${untrusted[@]}" "$leaf" 2>&1)"
-    if [ $? -ne 0 ] && printf '%s' "$expired_out" | grep -qi 'expired'; then
+    if expired_out="$(openssl verify -attime $((not_after + 3600)) -CAfile "$DEV_CA" \
+            "${untrusted[@]}" "$leaf" 2>&1)"; then
+        fail "CERT-3e expired chain was accepted [$expired_out]"
+    elif printf '%s' "$expired_out" | grep -qi 'expired'; then
         pass "CERT-3e an expired chain is rejected (openssl verify at notAfter+1h)"
     else
         fail "CERT-3e expired chain not rejected as expired [$expired_out]"
@@ -228,8 +229,12 @@ otlp_checks() {
 
     # Unversioned operator material: sourced, never printed.
     set -a
+    # Both files are unversioned operator material and their paths are
+    # overridable via M4_FRONTEND_CONF / M4_BACKEND_CONF, so ShellCheck cannot
+    # follow them; a source= directive would break on a checkout without them.
     # shellcheck disable=SC1090
     . "$FRONTEND_CONF"
+    # shellcheck disable=SC1090
     . "$BACKEND_CONF"
     set +a
 
