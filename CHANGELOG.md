@@ -10,9 +10,26 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
-- Spring Boot Actuator health endpoints (`GET /actuator/health`, status UP)
-  for every service (backend, frontend, operator-service); only `health`
-  and `info` are exposed. The hand-written `/health` controllers remain.
+- M4 authentication and multi-user operation in the compose stack
+  (story 34.7): nginx is the sole HTTPS entry point on port 8443 with
+  short-lived step-ca leaf certificates (renewal reloads nginx); sign-in
+  happens on the Rauthy IdP login page behind nginx (Authorization Code
+  with PKCE, RP-initiated logout, only the required OIDC paths exposed);
+  three users (`admin`, `user1`, `user2`) in two roles (`admin`, `user`)
+  with per-user history — the `admin` view follows the rule in PDR-001,
+  opening of other users' entries follows FR-41/FR-42, and retention
+  (newest 10 for `user1`/`user2`, `admin` entries in full) is separate
+  from display; service-to-service calls authenticate with per-workload
+  audiences, and the browser sends OTLP telemetry with its own
+  short-lived audience token through nginx. Operator values stay in the
+  unversioned `.operator-env` / `secrets/` trees (names documented in
+  `config/operator-env/README.md`, no values in the repository).
+- Spring Boot Actuator health endpoints (`GET /actuator/health`, status
+  UP) for every service (backend, frontend, operator-service) on internal
+  management ports only; they are not routed by nginx or published by
+  compose, `info` is not exposed over the web, and the former hand-written
+  `/health` controllers are replaced by health indicators (FR-40
+  interpretation in `docs/SPECS.md`).
 - M4 specification delta (story 34.3) for authentication,
   authorization, multi-user operation, TLS and OTLP protection
   (FR-40 to FR-52, NFR-27 to NFR-29): per-user history from the
@@ -20,8 +37,9 @@ SemVer is binding for every project. Version tags use the format
   opening, the admin read rule per status (`done` and `error`
   openable by `admin`, `timeout` refused) including the
   2026-12-13 amendment in PDR-001, the `/actuator/health` and
-  `/actuator/info` endpoints recorded as an open point under
-  FR-40 (story 34.5 decides, story 34.7 implements), and the
+  `/actuator/info` treatment under FR-40 (decided in story 34.5,
+  implemented in story 34.7 and recorded as the FR-40 interpretation
+  in `docs/SPECS.md`), and the
   stored content of an `error` entry (`result` stays `null`,
   only the generic error code is kept).
 - Story 34.5 design: `docs/design-login-and-token-propagation.md`

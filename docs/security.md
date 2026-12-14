@@ -10,7 +10,8 @@ Back-reference: [AGENTS.md](../AGENTS.md)
 - **No secrets** (passwords, tokens, API keys, IP addresses) in the repository.
 - Sensitive values exclusively in the local configuration file that is listed
   in `.gitignore` — never in Markdown, code or commit history.
-- Use placeholders (e.g. `{{api-key}}`).
+- In documentation, refer to values by variable or file name only; never
+  document a filled-in secret value.
 
 ## 2. Commands
 
@@ -48,3 +49,26 @@ Back-reference: [AGENTS.md](../AGENTS.md)
   `.opencode/plugins/`, `.opencode/commands/` and
   `.opencode/omoslim-free-model-config/` are the versioned exceptions under
   `.opencode/`.
+
+## 5. Operator environment of the compose stack
+
+- The compose stack reads its operator values from the process
+  environment, usually loaded from `.operator-env` in the project root:
+  unversioned, mode 600, listed in `.gitignore`, never committed and
+  never copied into documentation. Only variable names are documented
+  ([../config/operator-env/README.md](../config/operator-env/README.md));
+  agents do not read the file's values.
+- IdP client secrets, the IdP admin API key and the step-ca material
+  (CA password, provisioner key) are not environment variables: they
+  live in the gitignored `secrets/` tree and reach containers only
+  through read-only mounts (invariant I7). The step-ca provisioner key
+  is readable only by the renewal daemon, not by nginx.
+- nginx is the sole entry point on HTTPS port 8443 (TLS from step-ca).
+  Behind it, only the required OIDC paths of the IdP are exposed; IdP
+  admin paths are rejected. Certificate verification against the
+  step-ca trust anchor is never disabled globally (scripts and tests
+  pin the dev CA explicitly).
+- The actuator surface stays internal: status-only `health` on separate
+  management ports, not routed by nginx and not published by compose;
+  `info` is not exposed over the web (FR-40 interpretation in
+  [SPECS.md](SPECS.md)).

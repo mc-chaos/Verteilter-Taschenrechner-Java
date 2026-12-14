@@ -422,7 +422,7 @@ foreign-read and error rounds.
 Each condition names the task that discharges it and the
 role that provides the proof. Implementation roles follow
 `docs/workflow.md` section 7 (`smith` for `backend/` and
-`frontend/`, `prover` for `tests/`, `warden` for config).
+`frontend/`, `prover` for `tests/` and `**/src/test/**`, `warden` for config).
 
 - **VC-H1 — Admin `sub` source:** satisfied in 34.7.7.1
   (migration consumes the configured value) and 34.7.7.5

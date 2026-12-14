@@ -41,8 +41,9 @@ and a message queue, computing whole-number arithmetic distributively.
 
 ### Non-goals
 
-- Multi-user support.
-- Authentication or authorization.
+- Multi-user support, authentication and authorization were non-goals
+  until M4; since M4 they are in scope (three users, two roles;
+  see [SPECS.md](SPECS.md) FR-22 and FR-40 to FR-52).
 - Persistence beyond the demo.
 - Microservices before milestone M3.
 
@@ -61,8 +62,9 @@ and a message queue, computing whole-number arithmetic distributively.
 
 ### Out of scope
 
-- Authentication and authorization.
-- Multi-user or per-client reply queues.
+- Authentication and multi-user operation are in scope since M4
+  (IdP login page, per-user history; [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)).
+- Per-client reply queues.
 - Production-grade persistence.
 - Per-operator microservices before M3.
 
@@ -75,34 +77,43 @@ and a message queue, computing whole-number arithmetic distributively.
 
 ## 6. Architecture (overview)
 
-nginx is the only entry point. It serves the static WebUI, proxies `/api/`
-to the frontend and `/otlp/` to the OTel Collector, and injects a
-server-generated trace tag into the initial HTML response. The frontend
-exposes REST to the WebUI, validates input, sends the calculation one-way
-over SOAP to the backend with a correlation ID, and reads history from H2
-plus the current result from Artemis. The backend computes, writes to H2
-and Artemis, and exposes a dispatch seam for M3.
+nginx is the only entry point and terminates TLS on port 8443 with
+short-lived certificates from the step-ca container in the compose
+stack. It serves the static WebUI shell, proxies `/api/` (and the
+login/logout paths) to the frontend, `/otlp/` to the OTel Collector
+(authenticated entry), and only the required OIDC paths to the Rauthy
+IdP, whose login page is the sign-in page; it injects a server-generated
+trace tag into the initial HTML response. The frontend exposes REST to
+the WebUI, validates input, sends the calculation one-way over SOAP to
+the backend with a correlation ID, and reads the per-user history from
+H2 plus the current result from Artemis. The backend computes, writes
+to H2 and Artemis, and exposes a dispatch seam for M3. Service-to-service
+calls authenticate with per-workload OIDC clients and audiences.
 
 ### Components
 
 | Component | Responsibility | Technology |
 |-----------|----------------|------------|
-| nginx | Single entry point; serves WebUI; proxies `/api/` and `/otlp/`; injects trace tag | nginx |
-| Frontend | REST endpoint; input validation; SOAP send; reads history and result | Spring Boot |
+| nginx | Sole entry point; TLS terminator on 8443; serves WebUI; proxies `/api/` and `/otlp/`; IdP OIDC paths only; injects trace tag | nginx |
+| step-ca | Own container; JWK provisioner; short-lived leaf certificates | step-ca |
+| IdP (Rauthy) | Login page and tokens behind nginx; three users, two roles | Rauthy |
+| Frontend | REST endpoint; input validation; SOAP send; reads per-user history and result | Spring Boot |
 | Backend | SOAP endpoint `calculate(a, b, operator)`; computation; writes H2 and Artemis; dispatch seam | Spring Boot |
-| H2 | Calculation history in TCP server mode | H2 |
+| H2 | Per-user calculation history in TCP server mode | H2 |
 | Artemis | Message broker for the current result | ActiveMQ Artemis |
-| OTel Collector | Receives OTLP via nginx; exports to `otel-tui` and `otel-mcp` | OpenTelemetry Collector |
+| OTel Collector | Receives authenticated OTLP via nginx; exports to `otel-tui` and `otel-mcp` | OpenTelemetry Collector |
 
 ### Architecture diagram
 
 ```text
-browser -> nginx -> frontend (REST)
-frontend -> backend (SOAP one-way + correlation ID)
+browser -> nginx (HTTPS 8443) -> frontend (REST, authenticated session)
+browser -> nginx -> IdP login page (only required OIDC paths exposed)
+frontend -> backend (SOAP one-way + correlation ID, authenticated)
 backend -> H2 + Artemis
-frontend <- H2 (last 10) + Artemis (current result)
+frontend <- H2 (per-user history) + Artemis (current result)
 frontend -> nginx -> browser
-nginx -> OTel Collector (/otlp/) -> otel-tui / otel-mcp
+nginx -> OTel Collector (/otlp/, authenticated) -> otel-tui / otel-mcp
+step-ca -> leaf certificates for nginx (renewal reloads nginx)
 ```
 
 ## 7. Technology stack
@@ -123,8 +134,11 @@ nginx -> OTel Collector (/otlp/) -> otel-tui / otel-mcp
 
 ## 8. Data and interfaces
 
-- **Data source:** H2 stores every calculation; display uses
-  `ORDER BY id DESC LIMIT 10`.
+- **Data source:** H2 stores every calculation with its owner (token
+  subject). Display is per user (`user1`/`user2`: own newest 10;
+  `admin` view per [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md));
+  retention keeps the newest 10 for `user1`/`user2` and all `admin`
+  entries.
 - **Internal interfaces:** REST between WebUI and frontend; SOAP one-way
   between frontend and backend; JMS request-reply with correlation ID
   between frontend and Artemis.
@@ -133,10 +147,18 @@ nginx -> OTel Collector (/otlp/) -> otel-tui / otel-mcp
 
 ## 9. Security
 
-- No authentication or authorization by design; single user only.
-- Credentials are used for H2 and Artemis.
+- Authenticated multi-user operation since M4: three users (`admin`,
+  `user1`, `user2`), two roles (`admin`, `user`); sign-in on the IdP
+  login page, per-user history with server-side owner checks.
+- HTTPS entry on port 8443 via nginx and the local step-ca; the IdP
+  runs behind nginx with only the required OIDC paths exposed.
+- Credentials are used for H2 and Artemis; operator values live only in
+  the unversioned `.operator-env`, IdP/step-ca secrets only in the
+  unversioned `secrets/` tree (variable names:
+  [../config/operator-env/README.md](../config/operator-env/README.md)).
 - nginx is the only entry point; frontend and other services are not
-  directly reachable.
+  directly reachable. Actuator `health` answers status-only on internal
+  management ports (FR-40 interpretation in [SPECS.md](SPECS.md)).
 - Content-Security-Policy is shipped with the page.
 - Sensitive values only in local configuration, never in the repository.
 
@@ -164,9 +186,9 @@ nginx -> OTel Collector (/otlp/) -> otel-tui / otel-mcp
 |------|--------|------------|
 | `scratch` + `jlink` feasibility unknown | Blocks container hardening | Spike in M0 with pass/fail criteria; owner `warden` |
 | H2 TCP mode as shared service | Coupling between services | Dedicated compose service with own credentials |
-| Single-user assumption | No concurrency isolation | Per-client reply queues precondition for multi-user |
+| Concurrent use by several users | Cross-user disclosure or mixing | Per-user history with server-side owner checks; correlation-ID isolation |
 | No remote repository yet | No GitHub upload until M0 | Create repository after M0 |
-| `/otlp/` unauthenticated | Trace flooding possible | Accepted risk for a local single-user demo |
+| `/otlp/` entry | Telemetry flooding with a captured browser token | Authenticated OTLP entry with its own audience; nginx rate bound on `/otlp/` |
 | Tooling gaps in skills | Workflow friction | Document and adapt as needed |
 
 ### Assumptions

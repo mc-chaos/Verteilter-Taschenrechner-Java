@@ -13,8 +13,7 @@ arithmetic.
   data model, calculation rules, acceptance scenarios, traceability.
 - **Version:** 1.0.0
 - **Status:** Milestones M1 to M3 are implemented and released as
-  `1.0.0`; the M4 delta is approved as a concept, its
-  implementation is still outstanding.
+  `1.0.0`; the M4 delta is implemented in story 34.7 (not yet released).
 
 ### Goals
 
@@ -34,8 +33,9 @@ arithmetic.
 
 ## 2. Actors and components
 
-- **Authenticated user `admin`:** admin role; sees the union of the
-  newest 10 entries per user (at most 30 rows); may open other
+- **Authenticated user `admin`:** admin role; sees all users' entries
+  in the history view under the union rule decided in PDR-001 (no
+  fixed total row count is specified here); may open other
   users' entries with status `done` or `error`, but not those
   with status `timeout` (FR-42; server-side check).
 - **Authenticated users `user1`, `user2`:** user role; each sees
@@ -91,7 +91,7 @@ arithmetic.
 | FR-15 | Frontend reads per-user history from H2 (see FR-18). | Must | Per-user rows shown. |
 | FR-16 | Frontend reads the current result from the Artemis reply queue (JMS request-reply). | Must | Result delivered to polling client. |
 | FR-17 | Shared reply queue with a JMS selector on the correlation ID; 4 s JMS timeout. | Must | Concurrent requests isolated by selector. |
-| FR-18 | History: newest 10 entries per user; admin sees their union (at most 30 rows). | Must | Newest first per user; admin max 30. |
+| FR-18 | History: newest 10 entries per user; `admin` sees the union of all users' entries under the rule decided in PDR-001 (no fixed total row count). | Must | Newest first per user; admin view per PDR-001. |
 | FR-19 | Manual CLI cleanup job (dry-run default, `--apply`) retains the newest 10 entries for `user1`/`user2` and all `admin` entries. | Must | Dry-run prints count; apply asks confirmation. |
 | FR-20 | WebUI language defaults to English with a DE/EN toggle stored in `localStorage`. | Must | Toggle persists across reload. |
 | FR-21 | Display is horizontally split: TOP input and current result, BOTTOM history. | Must | Top and bottom sections present in DOM. |
@@ -113,7 +113,7 @@ arithmetic.
 | FR-37 | Dispatch seam: `Calculator` interface with an operator-to-implementation map; allow-listed operators and destinations; no user input interpolated into routing. | Must | Routing test with allow-list. |
 | FR-38 | REST errors use schema `{code, message}`; operator set is {add, sub, mul, div}; operands are digits with optional leading minus; errors are generic (no stack traces or internal paths). | Must | Error schema validated. |
 | FR-39 | Complete error path: invalid input returns 400 with no writes; the backend sends an error reply message (same correlation ID, error flag, generic code) to the reply queue, which the frontend exposes as `status: error` with a generic code; the defensive divisor guard uses the same error-reply channel; Artemis or H2 outage returns a generic 503. No HTTP 502 and no SOAP fault is used for business errors. SOAP faults occur only for protocol-level errors before message acceptance. | Must | Each path exercised by tests. |
-| FR-40 | Every component authenticates, service-to-service included (WebUI, frontend, backend, operator services, OTLP endpoint). The treatment of the `/actuator/health` and `/actuator/info` endpoints is not yet regulated and is an open point in section 10. | Must | Unauthenticated request rejected. |
+| FR-40 | Every component authenticates, service-to-service included (frontend, backend, operator services, OTLP endpoint; every `/api/` path). Interpretation (recorded by TASK-34.7.11, decided 2026-12-13): (a) the static WebUI shell served by nginx is unauthenticated because it contains no data and no credential form — all data paths behind it require a session; (b) narrow actuator exception: only status-only `/actuator/health` (`show-details: never`) on a separate internal management port per service, not routed by nginx and not published by compose; `/actuator/info` is not exposed over the web and the former hand-written `/health` controllers are replaced by health indicators, so no second unauthenticated status surface remains. | Must | Unauthenticated data request rejected; health probe answers status only on the internal management port. |
 | FR-41 | Per-user authorisation is enforced server-side on every read path: `owner = sub` from the token; the owner and any admin flag never come from request input; the response when opening an entry returns the same uniform 404 for a foreign, not permitted entry as for an unknown ID (for non-admin users this covers every foreign entry; for `admin` the entries not permitted are exactly those with status `timeout`, FR-42); visibility of a row in the history list is unaffected. | Must | On opening: foreign and unknown indistinguishable. |
 | FR-42 | `admin` may open entries of other users via `GET /api/results/{correlationId}` when their status is `done` or `error`; an entry with status `error` is treated like a regular result entry. A stored entry with status `error` keeps `result` as `null`, and its error object carries only the generic code under FR-38 and FR-39, never an exception message, a stack trace or an internal path. Entries with status `timeout` are refused to `admin` and readable only by the submitting user, also against `admin`; `admin` sees foreign timeout rows in the history list but opening them is refused under FR-41; the response on opening does not distinguish a foreign timeout entry from an unknown ID, and the row's visibility in the history list is unaffected. | Must | Admin opens `done`/`error`; `timeout` refused uniformly. |
 | FR-43 | The write path derives the owner from the token `sub`, never from request input. | Must | Forged owner input has no effect. |
@@ -154,10 +154,23 @@ All REST endpoints require an authenticated user context
 - `GET /api/history` — returns, per row,
   `{id,a,b,operator,result,status,correlationId,owner}`:
   `user1` and `user2` see their own newest 10 entries; `admin`
-  sees the union of the newest 10 entries per user, at most 30
-  rows with the three M4 users (FR-15, FR-18, FR-44). `admin`
-  sees foreign timeout rows in this list but cannot open them
+  sees all users' entries under the union rule decided in PDR-001
+  (FR-15, FR-18, FR-44; no fixed total row count is specified here).
+  `admin` sees foreign timeout rows in this list but cannot open them
   (FR-42).
+
+### Static WebUI shell and actuator (FR-40 interpretation)
+
+- The static WebUI shell is served by nginx without authentication; it
+  contains no calculation or history data and no credential form. Sign-in
+  happens on the IdP login page (FR-46); once the shell is loaded, every
+  `/api/` call without a session is rejected.
+- `/actuator/health` is the only exposed actuator endpoint: aggregate
+  status only (`show-details: never`) on a separate internal management
+  port per service (frontend, backend, operator service), not routed by
+  nginx and not published to the host by compose. `/actuator/info` is not
+  exposed over the web. The hand-written `/health` controllers are
+  replaced by health indicators contributing to this endpoint.
 
 Error schema: `{"code":str,"message":str}`. Operator set:
 `add`, `sub`, `mul`, `div`. Operands: digits with optional leading
@@ -237,14 +250,18 @@ nothing and keeps no entry invisible (FR-45, migration-only).
 
 Display and retention are two different rules. Display
 (FR-18): `user1` and `user2` see their own newest 10 entries;
-`admin` sees the union of the newest 10 entries per user, at
-most 30 rows. Retention (FR-19, FR-35): the newest 10 entries
-are kept for `user1` and `user2`; the entries of the admin
-user are kept in full and are not truncated to the 10 shown
-per user. How the cleanup job, which has no `sub`, determines
-the owners for this retention, and the per-user semantics of
-dry-run and confirmation in FR-19 and FR-35, remain open
-(section 10).
+`admin` sees all users' entries under the union rule decided in
+PDR-001 (no fixed total row count is specified here). Retention
+(FR-19, FR-35): the newest 10 entries are kept for `user1` and
+`user2`; the entries of the admin user are kept in full and are
+not truncated to the entries shown per user. The cleanup job groups
+the stored rows by their stored `owner` column and takes the one
+exempt admin `sub` from the bootstrap-written properties file
+together with its marker and generation (fail closed on a missing
+or mismatched file; it never reads the IdP and acts under its own
+service identity without a user context, FR-51). Dry-run (the
+default) prints per-owner counts and deletions; `--apply` asks for
+interactive confirmation and refuses without a terminal.
 
 ## 6. Calculation rules
 
@@ -307,8 +324,8 @@ dry-run and confirmation in FR-19 and FR-35, remain open
   a message.
 - **Given** more than 10 calculations by one user, **when** that
   user's history is shown, **then** only their newest 10 appear,
-  newest first; **`admin`** sees the union of the newest 10 per
-  user, at most 30 rows (FR-18).
+  newest first; **`admin`** sees all users' entries under the union
+  rule in PDR-001 (FR-18).
 - **Given** an unauthenticated caller, **when** calculating or
   reading history, **then** the request is rejected and no
   calculation or history entry is disclosed (FR-40).
@@ -398,11 +415,11 @@ requirement IDs.
 - Queue names subject to Artemis naming constraints (M1).
 - `scratch` + `jlink` feasibility validated by M0 spike (owner `warden`).
 - Multi-user operation is decided for M4 (FR-22, FR-40 to
-  FR-52); the following M4 questions remain open:
-  - How the cleanup job, which has no `sub`, determines the
-    owners for per-user retention, and the per-user semantics
-    of FR-19 and FR-35 (dry-run and confirmation) — stories
-    34.5 and 34.6 (PDR-001, C4, partially open).
+  FR-52); the following M4 questions were routed as follows:
+  - Per-user retention is implemented (section 5): the cleanup job
+    groups stored rows by `owner` and takes the exempt admin `sub`
+    from the bootstrap properties file (marker and generation,
+    fail closed; stories 34.5 and 34.6, PDR-001 C4).
   - How a token is physically carried on the SOAP and JMS
     hops, and the concrete audience and scope per workload —
     story 34.5 (ADR-012).
@@ -420,12 +437,11 @@ requirement IDs.
     proven — story 34.5 (ADR-013, FR-47).
   - Bootstrap of `allowed_resources` via the IdP admin
     API — stories 34.5 and 34.7 (ADR-010, ADR-012).
-  - The `/actuator/health` and `/actuator/info` endpoints in
-    backend, frontend and operator service, reachable
-    unauthenticated in the compose network since the `main`
-    state; their relation to FR-40 is not regulated. They
-    are not reachable via nginx, so NFR-14 holds. Story 34.5
-    decides, story 34.7 implements.
+  - The FR-40 interpretation for the static WebUI shell and the
+    actuator endpoints is decided and recorded in FR-40 and
+    section 4 (TASK-34.7.11): status-only `health` on internal
+    management ports only, `info` not exposed over the web, no
+    actuator path routed by nginx (NFR-14 holds).
 
 ## 11. References
 
@@ -447,3 +463,4 @@ requirement IDs.
 | 2026-12-11 | 0.1.0 | Initial specification | Documenter |
 | 2026-12-12 | 1.0.0 | M4 delta (TASK-34.3): Authentication, authorisation, multi-user, TLS and OTLP protection (FR-40 to FR-52, NFR-27 to NFR-29). Implementation of this delta is still outstanding; milestones M1 to M3 are released as 1.0.0. | Governance |
 | 2026-12-13 | 1.0.0 | Admin read rule per status (`done`/`error` openable by `admin`, `timeout` refused), PDR-001 amendment of 2026-12-13, header status, NFR-22 and version column aligned | Governance |
+| 2026-12-14 | 1.0.0 | FR-40 interpretation recorded (static WebUI shell unauthenticated, actuator exception: status-only `health` on internal management ports, `info` not exposed); header status and admin-view wording aligned with the M4 implementation in story 34.7 (TASK-34.7.11) | Governance |
