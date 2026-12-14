@@ -27,7 +27,8 @@
 #   M4_DEV_CA            default secrets/step-ca/certs/root_ca.crt
 #   CONTAINER_CMD        podman if available, else docker
 #   M4_WEBUI_CONTAINER   default task-34-authentication_webui_1
-#   M4_CLIENTS_CONF      default secrets/idp/clients.conf
+#   M4_FRONTEND_CONF     default secrets/idp/frontend.conf
+#   M4_BACKEND_CONF      default secrets/idp/backend.conf
 set -uo pipefail
 
 WT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
@@ -35,7 +36,8 @@ cd "$WT_ROOT"
 
 BASE_URL="${M4_BASE_URL:-https://localhost:8443}"
 DEV_CA="${M4_DEV_CA:-secrets/step-ca/certs/root_ca.crt}"
-CLIENTS_CONF="${M4_CLIENTS_CONF:-secrets/idp/clients.conf}"
+FRONTEND_CONF="${M4_FRONTEND_CONF:-secrets/idp/frontend.conf}"
+BACKEND_CONF="${M4_BACKEND_CONF:-secrets/idp/backend.conf}"
 WEBUI_CONTAINER="${M4_WEBUI_CONTAINER:-task-34-authentication_webui_1}"
 if [ -z "${CONTAINER_CMD:-}" ]; then
     if command -v podman >/dev/null 2>&1; then CONTAINER_CMD=podman
@@ -213,8 +215,9 @@ exchange() { # subject-token audience
 }
 
 otlp_checks() {
-    if [ ! -f "$DEV_CA" ] || [ ! -f "$CLIENTS_CONF" ] || [ -z "$CONTAINER_CMD" ]; then
-        skip "OTLP needs the dev CA, $CLIENTS_CONF and a container runtime"
+    if [ ! -f "$DEV_CA" ] || [ ! -f "$FRONTEND_CONF" ] || [ ! -f "$BACKEND_CONF" ] \
+            || [ -z "$CONTAINER_CMD" ]; then
+        skip "OTLP needs the dev CA, $FRONTEND_CONF, $BACKEND_CONF and a container runtime"
         return
     fi
     if ! "$CONTAINER_CMD" exec "$WEBUI_CONTAINER" curl -sf \
@@ -224,8 +227,11 @@ otlp_checks() {
     fi
 
     # Unversioned operator material: sourced, never printed.
+    set -a
     # shellcheck disable=SC1090
-    set -a; . "$CLIENTS_CONF"; set +a
+    . "$FRONTEND_CONF"
+    . "$BACKEND_CONF"
+    set +a
 
     local subject valid api bogus before after code delta
     # The form field name is assembled from a variable so the secret scanner

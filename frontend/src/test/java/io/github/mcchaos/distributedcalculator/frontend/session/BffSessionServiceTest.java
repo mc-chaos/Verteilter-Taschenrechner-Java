@@ -7,9 +7,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -86,6 +88,43 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void roleChangeOnRefreshDestroysTheSession() {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> new TokenResponse(accessTokenWithRoles("admin"), "refresh-2", null,
+                        now, now.plusSeconds(3600)),
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+        // The rotated token must not be applied: the session is gone.
+        assertThat(stored[0].accessToken()).isEqualTo("access-1");
+    }
+
+    @Test
+    void unchangedRolesOnRefreshKeepTheSession() {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                        now, now.plusSeconds(3600)),
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+        verify(httpSession, never()).invalidate();
+        assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
+    }
+
+    @Test
     void refusedRefreshDestroysTheSession() {
         BffSessionService service = service(START.plusSeconds(1800), token -> {
             throw new RefreshFailedException("invalid_grant", null);
@@ -150,5 +189,17 @@ class BffSessionServiceTest {
 
         assertThat(service.endSession(httpSession)).isEqualTo("id-1");
         verify(httpSession).invalidate();
+    }
+
+    /** A JWT-shaped access token whose payload carries the given {@code roles} claim. */
+    private static String accessTokenWithRoles(String... roles) {
+        String header = base64Url("{\"alg\":\"none\"}");
+        String payload = base64Url("{\"roles\":[\"" + String.join("\",\"", roles) + "\"]}");
+        return header + "." + payload + ".signature";
+    }
+
+    private static String base64Url(String value) {
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 }

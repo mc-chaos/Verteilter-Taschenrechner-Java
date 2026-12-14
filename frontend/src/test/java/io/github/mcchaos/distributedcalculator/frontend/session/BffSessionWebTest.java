@@ -3,6 +3,7 @@ package io.github.mcchaos.distributedcalculator.frontend.session;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -86,6 +87,21 @@ class BffSessionWebTest {
         mockMvc.perform(get("/api/session").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subject").value("user-1"));
+    }
+
+    @Test
+    void expiredBffSessionIsRejectedWithUnauthorizedAndNotServed() throws Exception {
+        BffSession bffSession =
+                (BffSession) session.getAttribute(BffSessionService.SESSION_ATTRIBUTE);
+        bffSession.recordActivity(
+                Instant.now().minusSeconds(SessionPolicy.IDLE_SESSION_LIFETIME.getSeconds() + 1));
+
+        mockMvc.perform(get("/api/session").session(session))
+                .andExpect(status().isUnauthorized())
+                // The controller must not answer: no session JSON on the wire.
+                .andExpect(content().string(""));
+
+        assertThat(session.isInvalid()).isTrue();
     }
 
     @Test
