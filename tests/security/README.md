@@ -60,9 +60,11 @@ available.
 ## Configuration
 
 All paths are overridable by environment variables (`M4_BASE_URL`,
-`M4_DEV_CA`, `M4_WEBUI_CONTAINER`, `M4_CLIENTS_CONF`, `CONTAINER_CMD`). The
-OTLP checks read the IdP client secrets from the unversioned
-`secrets/idp/clients.conf`; they are sourced and never printed. The collector
+`M4_DEV_CA`, `M4_WEBUI_CONTAINER`, `M4_FRONTEND_CONF`,
+`M4_BACKEND_CONF`, `CONTAINER_CMD`). The OTLP checks read the IdP
+client secrets from the separate unversioned `secrets/idp/frontend.conf`
+and `secrets/idp/backend.conf` files; they are sourced and never
+printed. The collector
 metrics port is not published to the host, so the metrics are read with
 `curl` from inside the WebUI container on `calc-net`.
 
