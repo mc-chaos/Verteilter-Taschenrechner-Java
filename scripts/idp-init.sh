@@ -49,11 +49,6 @@ set -a
 . "$operator_conf"
 set +a
 
-set -a
-# shellcheck disable=SC1090
-. "$operator_conf"
-set +a
-
 render() {
   local src=$1 dst=$2 line
   while IFS= read -r line; do

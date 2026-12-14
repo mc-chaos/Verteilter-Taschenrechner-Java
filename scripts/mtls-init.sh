@@ -10,7 +10,9 @@
 # context by .containerignore.
 #
 # The script is idempotent: an existing certificate with more than one hour
-# left is kept. The 24 h leaf profile means it must be re-run at least daily.
+# left is kept only if it still verifies against the current step-ca root;
+# otherwise it is reissued. The 24 h leaf profile means it must be re-run at
+# least daily.
 # After a renewal the JVM services must be restarted so they read the new
 # leaf; a running process keeps the certificate it loaded at start.
 #
@@ -27,11 +29,19 @@ project_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 step_ca_dir=${STEP_CA_DIR:-$project_root/secrets/step-ca}
 out_root=${MTLS_DIR:-$project_root/secrets/mtls}
 step_ca_image=${STEP_CA_IMAGE:-docker.io/smallstep/step-ca:0.28.1}
-network=${NETWORK:-task-34-authentication_calc-net}
+compose_project=${COMPOSE_PROJECT_NAME:-$(basename "$project_root")}
+network=${NETWORK:-${compose_project}_calc-net}
+root_ca=$step_ca_dir/certs/root_ca.crt
 ca_url=${CA_URL:-https://step-ca:9000}
 operator_uid=${OPERATOR_UID:-1001}
 certname=tls.crt
 keyname="tls.${KEY_SUFFIX:-key}"
+
+if ! command -v openssl >/dev/null 2>&1; then
+  echo "Error: openssl is required to inspect and issue the mTLS certificates" >&2
+  exit 1
+fi
+
 
 workloads=(frontend backend operator-add operator-sub operator-mul operator-div)
 
@@ -42,8 +52,9 @@ for workload in "${workloads[@]}"; do
 
   mkdir -p "$out_dir"
 
-  if [ -f "$certfile" ] && [ -f "$privfile" ] &&
-    openssl x509 -checkend 3600 -noout -in "$certfile" >/dev/null 2>&1; then
+  if [ -f "$certfile" ] && [ -f "$privfile" ] && [ -f "$root_ca" ] &&
+    openssl x509 -checkend 3600 -noout -in "$certfile" >/dev/null 2>&1 &&
+    openssl verify -CAfile "$root_ca" "$certfile" >/dev/null 2>&1; then
     echo "Keeping the existing $workload certificate"
     continue
   fi

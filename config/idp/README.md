@@ -32,8 +32,10 @@ The client secrets are split per service so that no container can read
 another service's secret and mint a token for it (ADR-012, invariant I3).
 The operator writes them from the Rauthy client secrets (Admin API or UI);
 they are never versioned (I7). The legacy combined file
-`secrets/idp/clients.conf` is no longer mounted by compose; it stays only
-until `tests/security/cert_telemetry.sh` is switched to the split files.
+`secrets/idp/clients.conf` is no longer mounted by compose and is
+removable: `tests/security/cert_telemetry.sh` now reads the split
+files (`frontend.conf` / `backend.conf`, overridable via
+`M4_FRONTEND_CONF` / `M4_BACKEND_CONF`).
 
 These paths are gitignored and excluded from every build context by
 `.containerignore`. Client secrets are not written by the script: Rauthy
