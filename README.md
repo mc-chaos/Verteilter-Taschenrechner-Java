@@ -226,6 +226,6 @@ compose stack using a Python virtual environment; see
 - Documentation index: [docs/index.md](docs/index.md)
 - Project rules: [AGENTS.md](AGENTS.md)
 - Task management: [backlog/](backlog/) (backlog.md)
-- Repository: https://github.com/mc-chaos/Verteilter-Taschenrechner-Java
+- Repository: <https://github.com/mc-chaos/Verteilter-Taschenrechner-Java>
 
 All changes go through a feature branch and a pull request against `main`.
