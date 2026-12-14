@@ -13,7 +13,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -36,10 +35,8 @@ class ClientCredentialsTokenProviderTest {
     @Test
     void acquiresClientCredentialsTokenForOperatorServiceAndCachesIt() throws IOException {
         List<String> bodies = new CopyOnWriteArrayList<>();
-        List<String> authorizations = new CopyOnWriteArrayList<>();
         HttpServer tokenEndpoint = tokenServer(exchange -> {
             bodies.add(body(exchange));
-            authorizations.add(exchange.getRequestHeaders().getFirst("Authorization"));
             respond(exchange, 200, "{\"access_token\":\"svc-1\",\"token_type\":\"bearer\",\"expires_in\":300}");
         });
         ClientCredentialsTokenProvider provider = provider(tokenEndpoint, new MutableClock());
@@ -50,10 +47,9 @@ class ClientCredentialsTokenProviderTest {
         assertThat(bodies).singleElement().asString()
                 .contains("grant_type=client_credentials")
                 .contains("scope=operator%3Ainvoke")
-                .contains("audience=operator-service");
-        String expectedBasic = Base64.getEncoder().encodeToString(
-                (CLIENT_ID + ":" + CLIENT_CREDENTIAL).getBytes(StandardCharsets.UTF_8));
-        assertThat(authorizations).singleElement().isEqualTo("Basic " + expectedBasic);
+                .contains("resource=operator-service")
+                .contains("client_id=backend")
+                .contains("client_secret=" + CLIENT_CREDENTIAL);
     }
 
     @Test
