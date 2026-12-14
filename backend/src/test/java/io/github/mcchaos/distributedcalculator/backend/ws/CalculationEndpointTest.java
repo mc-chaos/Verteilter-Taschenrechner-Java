@@ -2,10 +2,14 @@ package io.github.mcchaos.distributedcalculator.backend.ws;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationException;
 import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationRepository;
 import io.github.mcchaos.distributedcalculator.backend.calculation.CalculationService;
 import io.github.mcchaos.distributedcalculator.backend.calculation.Calculator;
@@ -61,7 +65,7 @@ class CalculationEndpointTest {
 
         endpoint.calculate(request(null), null, mock(MessageContext.class));
 
-        verify(repository).save(any(CalculationService.Evaluation.class), eq("user-1"));
+        verify(repository).saveDone(any(CalculationService.Evaluation.class), eq("user-1"), isNull());
         verify(replyPublisher).publishResult(null, "5");
     }
 
@@ -72,7 +76,21 @@ class CalculationEndpointTest {
         // A forged owner element in the SOAP body must not win over the token.
         endpoint.calculate(request("attacker"), null, mock(MessageContext.class));
 
-        verify(repository).save(any(CalculationService.Evaluation.class), eq("user-1"));
+        verify(repository).saveDone(any(CalculationService.Evaluation.class), eq("user-1"), isNull());
+    }
+
+    @Test
+    void errorCalculationIsStoredBeforeTheErrorReply() throws Exception {
+        authenticate("user-1");
+        when(calculator.evaluate("2", "3", "add"))
+                .thenThrow(new CalculationException("DIVISION_BY_ZERO"));
+
+        endpoint.calculate(request(null), null, mock(MessageContext.class));
+
+        var order = inOrder(repository, replyPublisher);
+        order.verify(repository).saveError("2", "3", "add", "user-1", null, "DIVISION_BY_ZERO");
+        order.verify(replyPublisher).publishError(null, "DIVISION_BY_ZERO");
+        verify(replyPublisher, never()).publishResult(any(), any());
     }
 
     private static void authenticate(String subject) {
