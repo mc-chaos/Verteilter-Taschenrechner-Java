@@ -4,13 +4,31 @@ server:
 spring:
   application:
     name: operator-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The issuer is the public IdP entry point; the JWKS is reached
+          # inside the compose network and cached for offline verification.
+          issuer-uri: ${IDP_ISSUER_URI:https://localhost:8443/auth/v1/}
+          jwk-set-uri: ${IDP_JWK_SET_URI:https://idp:8443/auth/v1/oidc/certs}
 
-calculator:
-  # Exactly one operator per instance: add, sub, mul or div.
-  operator: ${CALCULATOR_OPERATOR:add}
-
+# The management surface is internal: the runtime entry point puts it on a
+# separate port (OperatorApplication.main) that nginx does not route and
+# compose does not publish. Only aggregate health is exposed (design
+# section 10, VC-12).
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+calculator:
+  # Exactly one operator per instance: add, sub, mul or div.
+  operator: ${CALCULATOR_OPERATOR:add}
+  # The operator services accept only the backend client's assigned azp; the
+  # client id is fixed in the IdP bootstrap (config/idp/bootstrap/clients.json.tpl).
+  allowed-azp: ${OPERATOR_ALLOWED_AZP:backend}
