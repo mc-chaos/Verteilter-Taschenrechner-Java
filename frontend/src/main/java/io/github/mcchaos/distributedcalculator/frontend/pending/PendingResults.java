@@ -34,6 +34,7 @@ public class PendingResults {
     }
 
     private static final class Entry {
+        private final String owner;
         private String status = PENDING;
         private String result;
         private String errorCode;
@@ -42,6 +43,10 @@ public class PendingResults {
         private ScheduledFuture<?> timeoutTask;
         private Consumer<Instant> timeoutAction;
         private boolean timeoutActionTaken;
+
+        Entry(String owner) {
+            this.owner = owner;
+        }
 
         synchronized boolean resolve(String result, String errorCode) {
             if (!PENDING.equals(status)) {
@@ -98,6 +103,24 @@ public class PendingResults {
             return new Snapshot(status, result, errorCode);
         }
 
+        /**
+         * Owner-only view of the locked entry.
+         *
+         * <p>The owner check and the state read happen under the same lock, so a
+         * repeated read sees either the pre-transition state with its owner or
+         * the timeout state, never a mixture (VC-H4). Resolved entries are
+         * served only within the grace window, also before the sweep runs.</p>
+         */
+        synchronized Snapshot ownedSnapshot(String callerSub, long graceNanos) {
+            if (owner == null || !owner.equals(callerSub)) {
+                return null;
+            }
+            if (!PENDING.equals(status) && System.nanoTime() - resolvedAtNanos > graceNanos) {
+                return null;
+            }
+            return new Snapshot(status, result, errorCode);
+        }
+
         synchronized boolean resolved() {
             return !PENDING.equals(status);
         }
@@ -134,16 +157,28 @@ public class PendingResults {
     }
 
     /**
-     * Registers a pending entry and starts its timeout.
+     * Registers a pending entry without an armed principal.
+     *
+     * <p>Kept for the pending-package tests; such an entry is never served to a
+     * caller by {@link #get(String, String)} because no principal matches.</p>
+     */
+    public void arm(String correlationId, Runnable onTimeout) {
+        arm(correlationId, null, onTimeout);
+    }
+
+    /**
+     * Registers a pending entry armed with the validated principal.
      *
      * <p>Correlation IDs are unique per request (a frontend-generated UUID).
      * Arming an ID that is already pending or still within its grace period is
      * rejected with {@link IllegalStateException} instead of silently replacing
      * the existing entry: replacing it would orphan the old timeout task, which
      * could later disarm the new consumer. Callers must use a fresh ID.</p>
+     *
+     * @param owner the validated principal {@code sub}, never request input
      */
-    public void arm(String correlationId, Runnable onTimeout) {
-        Entry entry = new Entry();
+    public void arm(String correlationId, String owner, Runnable onTimeout) {
+        Entry entry = new Entry(owner);
         if (entries.putIfAbsent(correlationId, entry) != null) {
             throw new IllegalStateException("Correlation id already in use: " + correlationId);
         }
@@ -184,10 +219,26 @@ public class PendingResults {
         return entry != null && entry.resolve(result, errorCode);
     }
 
-    /** Current view, or {@code null} for an unknown or cleaned-up ID. */
-    public Snapshot get(String correlationId) {
+    /** Raw current view; package-private for the store's own tests. */
+    Snapshot get(String correlationId) {
         Entry entry = entries.get(correlationId);
         return entry == null ? null : entry.snapshot();
+    }
+
+    /**
+     * Owner-only view for the read path.
+     *
+     * <p>Returns the snapshot only when the entry exists and was armed for the
+     * caller; a foreign caller gets {@code null} exactly like an unknown ID and
+     * falls through to the stored predicate. Admin is not special: the store
+     * serves its armed owner only, in every status (VC-H7).</p>
+     */
+    public Snapshot get(String correlationId, String callerSub) {
+        Entry entry = entries.get(correlationId);
+        if (entry == null || callerSub == null) {
+            return null;
+        }
+        return entry.ownedSnapshot(callerSub, grace.toNanos());
     }
 
     /** Drops an entry immediately, e.g. when the SOAP send failed. */

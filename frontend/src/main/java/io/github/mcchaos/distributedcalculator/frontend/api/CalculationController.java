@@ -10,8 +10,10 @@ import io.github.mcchaos.distributedcalculator.frontend.validation.CalculationIn
 import io.github.mcchaos.distributedcalculator.frontend.validation.CalculationInputValidator.ValidatedInput;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -66,8 +68,9 @@ public class CalculationController {
         tagCorrelationId(correlationId);
 
         try {
-            // Arm the reply consumer before the SOAP request leaves.
-            replyConsumer.arm(correlationId);
+            // Arm the reply consumer before the SOAP request leaves; the
+            // in-memory entry is bound to the validated principal at arm time.
+            replyConsumer.arm(correlationId, owner);
             // Persist the timeout decision with the armed submission values;
             // no reply value is available or used at expiry.
             pending.onTimeout(correlationId, decidedAt -> timeoutWriter.record(
@@ -84,21 +87,34 @@ public class CalculationController {
 
     @GetMapping("/results/{correlationId}")
     public ResponseEntity<?> result(@PathVariable String correlationId) {
-        PendingResults.Snapshot snapshot = pending.get(correlationId);
-        if (snapshot == null) {
+        String callerSub = callerSubject.currentSubject();
+        // Stage 1: the in-memory snapshot, served to its armed owner only.
+        PendingResults.Snapshot snapshot = pending.get(correlationId, callerSub);
+        if (snapshot != null) {
+            return answer(snapshot.status(), snapshot.result(), snapshot.errorCode());
+        }
+        // Stage 2: never consult the snapshot for a foreign caller; evaluate
+        // only the stored atomic predicate. Every refusal is the same 404.
+        Optional<HistoryRepository.StoredResult> stored = history.findReadable(
+                correlationId, callerSub, callerSubject.isAdmin(), Instant.now());
+        if (stored.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new ErrorResponse("NOT_FOUND", "Unknown correlation id"));
         }
-        if (PendingResults.PENDING.equals(snapshot.status())) {
-            return ResponseEntity.accepted().body(Map.of("status", PendingResults.PENDING));
-        }
-        return ResponseEntity.ok(
-                new ApiModels.ResultResponse(snapshot.status(), snapshot.result(), snapshot.errorCode()));
+        HistoryRepository.StoredResult row = stored.get();
+        return answer(row.status(), row.result(), row.errorCode());
     }
 
     @GetMapping("/history")
     public List<ApiModels.HistoryEntry> history() {
-        return history.findLastTen();
+        return history.findHistory(callerSubject.currentSubject(), callerSubject.isAdmin());
+    }
+
+    private static ResponseEntity<?> answer(String status, String result, String errorCode) {
+        if (PendingResults.PENDING.equals(status)) {
+            return ResponseEntity.accepted().body(Map.of("status", PendingResults.PENDING));
+        }
+        return ResponseEntity.ok(new ApiModels.ResultResponse(status, result, errorCode));
     }
 
     private void tagCorrelationId(String correlationId) {

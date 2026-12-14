@@ -36,4 +36,21 @@ public class CallerSubject {
         }
         return authentication.getName();
     }
+
+    /**
+     * Whether the validated caller carries the {@code admin} role.
+     *
+     * <p>The flag is authority {@code ROLE_ADMIN} of the already validated
+     * authentication (the {@code roles} claim mapped by
+     * {@code RolesClaimConverter}), never a request parameter, header or body
+     * field.</p>
+     */
+    public boolean isAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    }
 }

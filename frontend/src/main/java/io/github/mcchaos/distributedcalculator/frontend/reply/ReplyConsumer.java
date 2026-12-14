@@ -76,6 +76,20 @@ public class ReplyConsumer {
      * the existing consumer.</p>
      */
     public void arm(String correlationId) {
+        armInternal(correlationId, null);
+    }
+
+    /**
+     * Arms the consumer with the validated principal, so the in-memory entry is
+     * bound to its owner at arm time (DH section 3, item 1).
+     *
+     * @param owner the validated principal {@code sub}, never request input
+     */
+    public void arm(String correlationId, String owner) {
+        armInternal(correlationId, owner);
+    }
+
+    private void armInternal(String correlationId, String owner) {
         Session session = null;
         MessageConsumer consumer = null;
         try {
@@ -90,8 +104,13 @@ public class ReplyConsumer {
                 throw new IllegalStateException(
                         "Reply consumer already armed for correlation id: " + correlationId);
             }
+            Runnable onTimeout = () -> disarm(correlationId);
             try {
-                pending.arm(correlationId, () -> disarm(correlationId));
+                if (owner == null) {
+                    pending.arm(correlationId, onTimeout);
+                } else {
+                    pending.arm(correlationId, owner, onTimeout);
+                }
             } catch (RuntimeException error) {
                 disarm(correlationId);
                 throw error;
