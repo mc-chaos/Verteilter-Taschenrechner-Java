@@ -24,10 +24,16 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,exec,mode=1777
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Same user namespace as idp-bootstrap: keep-id maps container 1001 onto
+    # the invoking user, so the 0400 bootstrap files stay readable instead of
+    # appearing root-owned (TASK-34.7.5.6.1).
+    userns_mode: "keep-id:uid=1001,gid=1001"
     user: "1001:1001"
     depends_on:
       idp-bootstrap-gate:
@@ -48,9 +54,26 @@ services:
       SPRING_ARTEMIS_PASSWORD:
       BACKEND_WS_URL: http://backend:8081/ws/
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA, so the
+      # JVM cacerts do not trust it. The combined truststore (cacerts plus
+      # step-ca root, built by scripts/frontend-truststore.sh) keeps
+      # certificate verification on. Its password is the fixed public value
+      # for a store that holds only public certificates.
+      JDK_JAVA_OPTIONS: >-
+        -Djavax.net.ssl.trustStore=/run/secrets/frontend-truststore.pkcs12
+        -Djavax.net.ssl.trustStoreType=PKCS12
+        -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # Unversioned operator material (I7): IDP_FRONTEND_CLIENT_SECRET, read
+      # by application.yml as the OAuth2 client secret of the BFF.
+      - ./secrets/idp/clients.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root that signed the IdP certificate, folded into the JVM
+      # truststore by scripts/frontend-truststore.sh. The root is not mounted
+      # separately: the store already carries it.
+      - ./secrets/frontend/truststore.pkcs12:/run/secrets/frontend-truststore.pkcs12:ro,z
 
   backend:
     build:
@@ -61,10 +84,16 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Same user namespace as idp-bootstrap: keep-id maps container 1001 onto
+    # the invoking user, so the 0400 bootstrap files stay readable instead of
+    # appearing root-owned (TASK-34.7.5.6.1).
+    userns_mode: "keep-id:uid=1001,gid=1001"
     user: "1001:1001"
     depends_on:
       idp-bootstrap-gate:
@@ -84,12 +113,18 @@ services:
       - OPERATOR_SUB_URL=http://operator-sub:8082
       - OPERATOR_MUL_URL=http://operator-mul:8082
       - OPERATOR_DIV_URL=http://operator-div:8082
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
     env_file:
       # Unversioned operator material (I7): IDP_BACKEND_CLIENT_SECRET.
       - ./secrets/idp/clients.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
 
   operator-add:
     build:
@@ -100,6 +135,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
@@ -111,6 +148,13 @@ services:
     environment:
       - CALCULATOR_OPERATOR=add
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
 
   operator-sub:
     build:
@@ -121,6 +165,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
@@ -132,6 +178,13 @@ services:
     environment:
       - CALCULATOR_OPERATOR=sub
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
 
   operator-mul:
     build:
@@ -142,6 +195,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
@@ -153,6 +208,13 @@ services:
     environment:
       - CALCULATOR_OPERATOR=mul
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
 
   operator-div:
     build:
@@ -163,6 +225,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
@@ -174,6 +238,13 @@ services:
     environment:
       - CALCULATOR_OPERATOR=div
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
 
   h2:
     build:

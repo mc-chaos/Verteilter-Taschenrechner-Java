@@ -29,6 +29,9 @@ CLAUDE.local.md
 # MegaLinter
 megalinter-reports/
 
+# Operator environment of the compose stack (see config/operator-env/README.md)
+.operator-env
+
 # Python / uv
 .venv/
 .ruff_cache/

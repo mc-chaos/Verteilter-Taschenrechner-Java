@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
 require() {
   local name=$1
   if [ -z "${!name:-}" ]; then
@@ -18,5 +20,13 @@ require ARTEMIS_PASSWORD
 spring_amq_var="SPRING_ARTEMIS_PASSWORD"
 printf -v "$spring_amq_var" '%s' "$ARTEMIS_PASSWORD"
 export "$spring_amq_var"
+
+# The Java services must trust the step-ca root behind the IdP certificate.
+# Only commands that (re)create containers need the combined truststores.
+case " $* " in
+  *" up "*|*" start "*|*" restart "*)
+    "$script_dir/service-truststore.sh"
+    ;;
+esac
 
 exec podman compose -f podman-compose.yml "$@"
