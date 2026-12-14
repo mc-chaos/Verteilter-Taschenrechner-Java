@@ -42,24 +42,21 @@ public class HttpTokenRefreshClient implements TokenRefreshClient {
 
     @Override
     public TokenResponse refresh(String refreshToken) {
+        if (clientSecret == null || clientSecret.isBlank()) {
+            // Fail closed: this workload is a confidential client (invariant I3).
+            // Without its own secret it must not continue as a public client.
+            throw new IllegalStateException(
+                    "calculator.idp.client-secret is required for the refresh-token grant");
+        }
+
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "refresh_token");
         form.add("refresh_token", refreshToken);
 
-        boolean confidential = clientSecret != null && !clientSecret.isBlank();
-        if (!confidential) {
-            // A public PKCE client authenticates by client_id, not by a secret.
-            form.add("client_id", clientId);
-        }
-
         try {
             Map<String, Object> body = restClient.post()
                     .uri(tokenUri)
-                    .headers(headers -> {
-                        if (confidential) {
-                            headers.setBasicAuth(clientId, clientSecret);
-                        }
-                    })
+                    .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
                     .retrieve()

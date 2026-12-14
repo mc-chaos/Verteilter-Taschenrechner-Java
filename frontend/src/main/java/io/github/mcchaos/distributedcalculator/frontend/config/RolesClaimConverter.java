@@ -18,7 +18,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
  */
 public final class RolesClaimConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
-    static final String ROLES_CLAIM = "roles";
+    public static final String ROLES_CLAIM = "roles";
     static final Map<String, String> ROLE_MAPPING = Map.of(
             "admin", "ROLE_ADMIN",
             "user", "ROLE_USER");
@@ -32,7 +32,7 @@ public final class RolesClaimConverter implements Converter<Jwt, Collection<Gran
      * Maps a raw {@code roles} claim value to Spring authorities. Shared by the
      * bearer converter and the OIDC login, so both paths map a role the same way.
      */
-    static Collection<GrantedAuthority> mapRoles(Object claim) {
+    public static Collection<GrantedAuthority> mapRoles(Object claim) {
         if (!(claim instanceof Collection<?> roles)) {
             return List.of();
         }

@@ -23,6 +23,9 @@ import org.springframework.security.oauth2.client.web.DefaultOAuth2Authorization
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -66,7 +69,8 @@ public class SecurityConfig {
             JwtAuthenticationConverter jwtAuthenticationConverter,
             JwtDecoder jwtDecoder,
             OAuth2AuthorizedClientRepository authorizedClients,
-            ObjectProvider<ClientRegistrationRepository> clientRegistrations) throws Exception {
+            ObjectProvider<ClientRegistrationRepository> clientRegistrations,
+            @Value("${calculator.idp.issuer-uri}") String idpIssuer) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/error", "/api/csrf",
@@ -105,9 +109,12 @@ public class SecurityConfig {
                     // The OIDC login's own authorities are the scopes. The
                     // IdP roles live in the access token, so they are mapped
                     // here and merged in; the same mapping the bearer path uses.
-                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(request ->
-                            withIdpRoles(oidcUserService.loadUser(request),
-                                    jwtDecoder.decode(request.getAccessToken().getTokenValue()))))
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(request -> {
+                        OidcUser user = oidcUserService.loadUser(request);
+                        requireIdTokenIssuer(user.getIdToken(), idpIssuer);
+                        return withIdpRoles(user,
+                                jwtDecoder.decode(request.getAccessToken().getTokenValue()));
+                    }))
                     .successHandler(new BffLoginSuccessHandler(
                             bffSessionService, authorizedClients, REGISTRATION_ID)));
         }
@@ -130,6 +137,35 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(new RolesClaimConverter());
         return converter;
+    }
+
+    /**
+     * Rejects an id token whose {@code iss} is not the configured IdP issuer.
+     *
+     * <p>Spring's {@code OidcIdTokenValidator} checks {@code iss} only when the
+     * client registration carries provider details (OIDC discovery). This
+     * deployment configures discrete endpoint URIs instead, so the check is
+     * made here explicitly.</p>
+     */
+    private static void requireIdTokenIssuer(OidcIdToken idToken, String issuer) {
+        // OidcIdToken.getIssuer() is a java.net.URL, so compare its string
+        // form; trailing slashes are normalized because an issuer with and
+        // without one names the same entity.
+        if (idToken == null || idToken.getIssuer() == null
+                || !normalizeIssuer(issuer).equals(normalizeIssuer(idToken.getIssuer().toString()))) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error("invalid_token"),
+                    "The id token issuer does not match the configured issuer");
+        }
+    }
+
+    /** Trims an issuer and drops trailing slashes for the comparison. */
+    private static String normalizeIssuer(String issuer) {
+        String normalized = issuer == null ? "" : issuer.trim();
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 
     /**

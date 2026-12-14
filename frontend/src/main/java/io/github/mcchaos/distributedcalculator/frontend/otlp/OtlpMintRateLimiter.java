@@ -40,12 +40,21 @@ public class OtlpMintRateLimiter {
      */
     public boolean tryAcquire(String sessionKey) {
         Instant now = clock.instant();
+        Instant windowStart = now.minus(WINDOW);
+        // Drop sessions whose last mint left the rolling window before taking
+        // the slot, so the map does not grow with every session that ever
+        // minted a token.
+        mints.forEach((key, times) -> {
+            synchronized (times) {
+                prune(times, windowStart);
+                if (times.isEmpty()) {
+                    mints.remove(key, times);
+                }
+            }
+        });
         Deque<Instant> times = mints.computeIfAbsent(sessionKey, key -> new ArrayDeque<>());
         synchronized (times) {
-            Instant windowStart = now.minus(WINDOW);
-            while (!times.isEmpty() && !times.peekFirst().isAfter(windowStart)) {
-                times.removeFirst();
-            }
+            prune(times, windowStart);
             if (!times.isEmpty() && times.peekLast().plus(MIN_INTERVAL).isAfter(now)) {
                 return false;
             }
@@ -54,6 +63,12 @@ public class OtlpMintRateLimiter {
             }
             times.addLast(now);
             return true;
+        }
+    }
+
+    private static void prune(Deque<Instant> times, Instant windowStart) {
+        while (!times.isEmpty() && !times.peekFirst().isAfter(windowStart)) {
+            times.removeFirst();
         }
     }
 }

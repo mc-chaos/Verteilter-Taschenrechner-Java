@@ -160,9 +160,14 @@ const resultArea = document.getElementById("result-area");
 
 async function calculate(a, b, operator) {
   resultArea.textContent = "";
+  const c = csrf || await loadCsrf();
+  if (!c) {
+    showSignedOut();
+    return;
+  }
   const res = await fetch("/api/calculate", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", [c.headerName]: c.token },
     body: JSON.stringify({ a, b, operator }),
   });
   if (res.status === 401) {

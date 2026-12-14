@@ -84,6 +84,11 @@ calculator:
   backend:
     uri: ${BACKEND_WS_URL:http://backend:8081/ws}
   idp:
+    # Expected id_token issuer. The OIDC provider above is configured with
+    # discrete endpoint URIs (no discovery), so Spring's OidcIdTokenValidator
+    # has no provider details and skips the iss check; the login validates it
+    # explicitly against this value instead.
+    issuer-uri: ${IDP_ISSUER_URI:https://localhost:8443/auth/v1/}
     # RFC 8693 exchange of the user token for a backend-audience token (FR-50).
     token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
     client-id: ${IDP_FRONTEND_CLIENT_ID:frontend}
