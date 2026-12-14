@@ -32,6 +32,11 @@ public final class OtlpTokenInspector {
             return audience.equals(List.of(expected));
         }
 
+        /** True when the audience list carries {@code expected} among others. */
+        public boolean hasAudience(String expected) {
+            return audience.contains(expected);
+        }
+
         public long lifetimeSeconds() {
             return Duration.between(issuedAt, expiresAt).toSeconds();
         }

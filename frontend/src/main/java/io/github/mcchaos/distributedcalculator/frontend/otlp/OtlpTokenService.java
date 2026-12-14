@@ -11,14 +11,21 @@ import org.springframework.stereotype.Service;
  *
  * <p>The token is a server-side RFC 8693 exchange of the session's user access
  * token for the collector audience. It is never the API access token: the
- * endpoint rejects a token that equals the session token or whose audience is
- * not exactly {@code otlp-collector} (VC-16 endpoint half, FE-OTLP-NEG). Its
+ * endpoint rejects a token that equals the session token, that does not carry
+ * {@code otlp-collector}, or that carries the {@code backend} API audience
+ * (VC-16 endpoint half, FE-OTLP-NEG). The IdP keeps the exchanging client's own
+ * audience in {@code aud}, so the minted token is
+ * {@code [frontend, otlp-collector]}; the frontend bearer path rejects every
+ * token that carries {@code otlp-collector}, which keeps the two apart. Its
  * lifetime is bounded to the 300 s design value (VC-2).</p>
  */
 @Service
 public class OtlpTokenService {
 
     static final Duration MAX_LIFETIME = Duration.ofSeconds(300);
+
+    /** Audience of the API access token for the backend service calls. */
+    private static final String BACKEND_AUDIENCE = "backend";
 
     /** Outcome of {@link #mint(String, String)}. */
     public enum Outcome {
@@ -78,7 +85,8 @@ public class OtlpTokenService {
 
         try {
             OtlpTokenInspector.Claims claims = OtlpTokenInspector.inspect(token);
-            if (!claims.hasOnlyAudience(FrontendJwtValidators.OTLP_COLLECTOR_AUDIENCE)) {
+            if (!claims.hasAudience(FrontendJwtValidators.OTLP_COLLECTOR_AUDIENCE)
+                    || claims.hasAudience(BACKEND_AUDIENCE)) {
                 return MintResult.unavailable();
             }
             if (token.equals(userAccessToken)) {
