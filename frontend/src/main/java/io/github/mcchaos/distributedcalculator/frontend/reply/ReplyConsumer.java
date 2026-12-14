@@ -14,8 +14,12 @@ import jakarta.jms.TextMessage;
 import java.io.StringReader;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
@@ -27,21 +31,41 @@ import org.xml.sax.InputSource;
  * <p>The consumer is created and armed before the SOAP request is sent and
  * removed after the reply or the 4 s timeout. A JMS selector on
  * {@code JMSCorrelationID} isolates concurrent requests.</p>
+ *
+ * <p>Before a reply is delivered its HMAC-SHA256 is verified in constant time
+ * ({@link JmsHmacVerifier}). A reply with a missing, invalid or mismatched MAC
+ * is discarded without resolving the pending entry, so the request runs into
+ * the normal timeout path. Only the first verified reply per armed consumer is
+ * accepted.</p>
  */
 @Component
 public class ReplyConsumer {
 
-    private record Handle(Session session, MessageConsumer consumer) {
+    /** JMS property marking an error reply; set by the backend signer. */
+    static final String ERROR_PROPERTY = "error";
+
+    private static final Logger LOG = LoggerFactory.getLogger(ReplyConsumer.class);
+
+    private record Handle(Session session, MessageConsumer consumer, AtomicBoolean delivered) {
     }
 
     private final ConnectionFactory connectionFactory;
     private final PendingResults pending;
+    private final JmsHmacVerifier verifier;
     private final Map<String, Handle> handles = new ConcurrentHashMap<>();
     private Connection connection;
 
-    public ReplyConsumer(ConnectionFactory connectionFactory, PendingResults pending) {
+    /** Test-only constructor without a verifier; every reply is rejected. */
+    ReplyConsumer(ConnectionFactory connectionFactory, PendingResults pending) {
+        this(connectionFactory, pending, null);
+    }
+
+    @Autowired
+    public ReplyConsumer(ConnectionFactory connectionFactory, PendingResults pending,
+                         JmsHmacVerifier verifier) {
         this.connectionFactory = connectionFactory;
         this.pending = pending;
+        this.verifier = verifier;
     }
 
     /**
@@ -60,7 +84,7 @@ public class ReplyConsumer {
             String selector = "JMSCorrelationID = '" + correlationId.replace("'", "''") + "'";
             consumer = session.createConsumer(queue, selector);
             consumer.setMessageListener(message -> handle(correlationId, message));
-            Handle handle = new Handle(session, consumer);
+            Handle handle = new Handle(session, consumer, new AtomicBoolean());
             if (handles.putIfAbsent(correlationId, handle) != null) {
                 closeQuietly(handle);
                 throw new IllegalStateException(
@@ -97,17 +121,51 @@ public class ReplyConsumer {
     }
 
     private void handle(String correlationId, Message message) {
+        Handle handle = handles.get(correlationId);
+        if (handle == null) {
+            return;
+        }
+        if (!verified(correlationId, message)) {
+            // Discard into the timeout path: the pending entry stays armed and
+            // expires after 4 s. The consumer stays armed for a later valid
+            // reply rather than letting one bad message cancel the request.
+            LOG.warn("JMS reply for {} rejected: missing or invalid MAC", correlationId);
+            return;
+        }
         try {
-            if (message instanceof TextMessage text) {
-                Reply reply = parse(text.getText());
+            Reply reply = parse(((TextMessage) message).getText());
+            // At most one verified reply per armed consumer: the CAS makes a
+            // second delivery a no-op even when two messages race.
+            if (handle.delivered().compareAndSet(false, true)) {
                 pending.complete(correlationId, reply.result(), reply.errorCode());
-            } else {
-                pending.complete(correlationId, null, "INVALID_REPLY");
             }
         } catch (Exception error) {
-            pending.complete(correlationId, null, "INVALID_REPLY");
+            if (handle.delivered().compareAndSet(false, true)) {
+                pending.complete(correlationId, null, "INVALID_REPLY");
+            }
         } finally {
             disarm(correlationId);
+        }
+    }
+
+    /**
+     * Verifies the MAC over exactly the fields the backend signed: correlation
+     * ID, error flag and XML payload. A non-text message, a missing property or
+     * a correlation mismatch is rejected.
+     */
+    private boolean verified(String correlationId, Message message) {
+        if (verifier == null || !(message instanceof TextMessage text)) {
+            return false;
+        }
+        try {
+            String messageCorrelationId = text.getJMSCorrelationID();
+            String payload = text.getText();
+            String mac = text.getStringProperty(JmsHmacVerifier.MAC_PROPERTY);
+            boolean error = text.getBooleanProperty(ERROR_PROPERTY);
+            return correlationId.equals(messageCorrelationId)
+                    && verifier.verify(mac, messageCorrelationId, error, payload);
+        } catch (JMSException error) {
+            return false;
         }
     }
 
