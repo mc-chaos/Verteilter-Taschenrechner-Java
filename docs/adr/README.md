@@ -102,6 +102,7 @@ Create a new ADR file using this template:
 | [ADR-012](ADR-012-token-propagation-service-to-service.md) | Token propagation service-to-service (2026-12-12, TASK-34.4.3) | accepted |
 | [ADR-013](ADR-013-session-storage.md) | Session storage (2026-12-12, TASK-34.4.4) | accepted |
 | [ADR-014](ADR-014-authenticated-otlp-endpoint.md) | Authenticated OTLP endpoint (2026-12-12, TASK-34.4.5) | accepted |
+| [ADR-015](ADR-015-mtls-between-services.md) | Mutual TLS between services (2026-12-14, TASK-34.7.20) | accepted |
 
 ## Process
 

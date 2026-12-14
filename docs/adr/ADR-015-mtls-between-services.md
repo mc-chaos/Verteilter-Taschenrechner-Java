@@ -37,7 +37,11 @@ renewal needs a restart to take effect.
 
 Mutual TLS applies between the internal workloads:
 
-- WebUI (nginx) to frontend,
+- WebUI (nginx) to frontend — decided, implementation pending:
+  `services/webui/nginx.conf` still proxies
+  `http://frontend:8080`, the frontend has no TLS listener, and
+  the nginx client certificate comes from the renewal daemon,
+  not from `scripts/mtls-init.sh` (which issues no webui leaf);
 - frontend to backend (SOAP),
 - backend to the operator services (`operator-*`).
 
@@ -45,8 +49,8 @@ Certificates come from the existing development step-ca
 (ADR-011): one leaf per workload, with the service name as SAN
 (and CN). The truststore contains only the step-ca root, so
 client authentication accepts certificates of this CA and no
-other trust anchor. Issuance runs through
-`scripts/mtls-init.sh`; the leaves live under
+other trust anchor. For the implemented hops, issuance runs
+through `scripts/mtls-init.sh`; the leaves live under
 `secrets/mtls/<service>/` (gitignored operator material,
 invariant I7) and are issued daily or on `up` by
 `scripts/compose-up.sh`.
@@ -80,9 +84,10 @@ not published by compose (see `docs/security.md` section 5).
 
 ## Consequences
 
-- Positive: the three internal workload hops authenticate the
-  peer at transport level before any application payload
-  flows; a process without a step-ca leaf cannot join them.
+- Positive: the internal workload hops authenticate the peer
+  at transport level before any application payload flows
+  (the nginx-to-frontend hop once its pending implementation
+  lands); a process without a step-ca leaf cannot join them.
 - Positive: one CA, one leaf per workload and one trust anchor
   (the step-ca root) keep the arrangement reproducible in
   compose, consistent with ADR-011.

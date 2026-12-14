@@ -147,9 +147,10 @@ ends or logout occurs, the session is intended to continue.
 ### Decision recorded here
 
 - The BFF holds the session server-side in the frontend
-  process (Spring Session in-memory store); there is no
-  Redis or other distributed cache. M4 operates exactly one
-  frontend instance, so no shared store is needed.
+  process (servlet `HttpSession`, in-memory; no spring-session
+  dependency); there is no Redis or other distributed cache.
+  M4 operates exactly one frontend instance, so no shared store
+  is needed.
 - The browser carries only an opaque session reference in
   an `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`Path=/`);
   it carries no token, no `sub` and no role. The access

@@ -81,6 +81,12 @@ SemVer is binding for every project. Version tags use the format
   closed or routed into the tasks as conditions. Open with
   the human: TASK-55 (queue-limits test and the split of
   TASK-34.7.3.2).
+- ADR-015 (2026-12-14, TASK-34.7.20): mutual TLS between the
+  internal workloads is decided. The frontend-to-backend (SOAP)
+  and backend-to-operator hops are implemented with per-workload
+  leaves from the development step-ca (`scripts/mtls-init.sh`);
+  the nginx-to-frontend hop is pending (nginx still proxies
+  `http://frontend:8080`, the frontend has no TLS listener).
 
 ### Changed
 
