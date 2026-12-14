@@ -1,6 +1,9 @@
 package io.github.mcchaos.distributedcalculator.frontend.soap;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ssl.SslBundle;
+import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.ws.client.core.WebServiceTemplate;
@@ -12,14 +15,24 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class SoapClientConfig {
 
+    /**
+     * The Boot RestClient auto-configuration is not on this module's classpath,
+     * so the builder is provided here. It stays plain HTTP: the mTLS bundle is
+     * applied only to the SOAP connection to the backend, not to the IdP calls
+     * made through this builder.
+     */
     @Bean
     public RestClient.Builder restClientBuilder() {
         return RestClient.builder();
     }
 
     @Bean
-    public WebServiceMessageSender calculatorMessageSender(BackendTokenInterceptor tokenInterceptor) {
-        return new BearerTokenMessageSender(tokenInterceptor);
+    public WebServiceMessageSender calculatorMessageSender(
+            BackendTokenInterceptor tokenInterceptor,
+            ObjectProvider<SslBundles> sslBundles,
+            @Value("${spring.http.client.ssl.bundle:}") String sslBundleName) {
+        return new BearerTokenMessageSender(tokenInterceptor,
+                resolveSslBundle(sslBundles, sslBundleName));
     }
 
     @Bean
@@ -32,5 +45,17 @@ public class SoapClientConfig {
         template.setDefaultUri(backendUri);
         template.setMessageSender(calculatorMessageSender);
         return template;
+    }
+
+    /**
+     * Resolves the configured client bundle. Without the {@code mtls} profile
+     * the property is empty and the SOAP call keeps running over plain HTTP.
+     */
+    static SslBundle resolveSslBundle(ObjectProvider<SslBundles> sslBundles, String bundleName) {
+        if (bundleName == null || bundleName.isBlank()) {
+            return null;
+        }
+        SslBundles bundles = sslBundles.getIfAvailable();
+        return bundles == null ? null : bundles.getBundle(bundleName);
     }
 }

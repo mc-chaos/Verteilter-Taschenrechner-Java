@@ -7,9 +7,12 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
+import org.springframework.boot.ssl.SslBundle;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.json.JsonMapper;
@@ -43,15 +46,28 @@ public class RemoteCalculator implements Calculator {
      * wiring always uses the constructor with a {@link ServiceTokenProvider}.
      */
     public RemoteCalculator(Map<String, String> baseUrls, Duration timeout) {
-        this(baseUrls, timeout, null);
+        this(baseUrls, timeout, null, null);
     }
 
     public RemoteCalculator(Map<String, String> baseUrls, Duration timeout,
                             ServiceTokenProvider tokenProvider) {
+        this(baseUrls, timeout, tokenProvider, null);
+    }
+
+    /**
+     * @param sslBundle client bundle for the operator hop, or {@code null} for
+     *                  plain HTTP (the default profile)
+     */
+    public RemoteCalculator(Map<String, String> baseUrls, Duration timeout,
+                            ServiceTokenProvider tokenProvider, SslBundle sslBundle) {
         this.tokenProvider = tokenProvider;
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(timeout);
-        requestFactory.setReadTimeout(timeout);
+        HttpClientSettings settings =
+                HttpClientSettings.defaults().withTimeouts(timeout, timeout);
+        if (sslBundle != null) {
+            settings = settings.withSslBundle(sslBundle);
+        }
+        ClientHttpRequestFactory requestFactory =
+                ClientHttpRequestFactoryBuilder.simple().build(settings);
 
         Map<String, RestClient> built = new HashMap<>();
         for (String operator : ALLOWED_OPERATORS) {
