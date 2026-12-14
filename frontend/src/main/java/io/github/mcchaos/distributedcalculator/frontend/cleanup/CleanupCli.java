@@ -14,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -46,6 +47,12 @@ import java.util.Properties;
  *
  * <p>The H2 connection is configured with the same environment variables as
  * the service: {@code H2_URL}, {@code H2_USER} and {@code H2_PASSWORD}.</p>
+ *
+ * <p>The job runs under its own {@code cleanup-job} service identity
+ * ({@code client_credentials}, see {@link CleanupServiceIdentity}). The client
+ * secret comes from {@code IDP_CLEANUP_CLIENT_SECRET}, the token endpoint from
+ * {@code IDP_TOKEN_URI}. Without a valid service token nothing is planned or
+ * deleted (fail closed); a user token is never used.</p>
  */
 public final class CleanupCli {
 
@@ -104,6 +111,16 @@ public final class CleanupCli {
             return 2;
         }
 
+        // Fail closed: the job works only under its own service identity.
+        CleanupServiceIdentity.ServiceToken token;
+        try {
+            token =
+                    CleanupServiceIdentity.fromEnvironment().get();
+        } catch (IllegalStateException error) {
+            err.println("Cleanup aborted: " + error.getMessage());
+            return 2;
+        }
+
         AdminIdentity identity;
         try {
             identity = readAdminIdentity(
@@ -125,7 +142,7 @@ public final class CleanupCli {
         }
 
         try (Connection connection = DriverManager.getConnection(url, user, credential == null ? "" : credential)) {
-            return applyPerOwner(apply, in, out, err, connection, identity.sub());
+            return applyPerOwner(apply, in, out, err, connection, identity.sub(), token);
         } catch (SQLException error) {
             err.println("Cleanup failed: " + error.getMessage());
             return 1;
@@ -242,6 +259,21 @@ public final class CleanupCli {
     }
 
     // --- per-owner retention ---------------------------------------------
+
+    /**
+     * Protected call site: the per-owner retention only runs with a valid
+     * {@code cleanup-job} service token. A missing or unusable token aborts
+     * before the plan is computed, so nothing is read or deleted.
+     */
+    static int applyPerOwner(boolean apply, InputStream in, PrintStream out, PrintStream err,
+                             Connection connection, String adminSub,
+                             CleanupServiceIdentity.ServiceToken token) throws SQLException {
+        if (token == null || !token.isValid(Instant.now())) {
+            err.println("Cleanup aborted: no valid cleanup-job service token");
+            return 2;
+        }
+        return applyPerOwner(apply, in, out, err, connection, adminSub);
+    }
 
     private static int applyPerOwner(boolean apply, InputStream in, PrintStream out, PrintStream err,
                                      Connection connection, String adminSub) throws SQLException {
