@@ -3,6 +3,7 @@ package io.github.mcchaos.distributedcalculator.frontend.api;
 import io.github.mcchaos.distributedcalculator.frontend.api.ApiModels.ErrorResponse;
 import io.github.mcchaos.distributedcalculator.frontend.history.HistoryRepository;
 import io.github.mcchaos.distributedcalculator.frontend.pending.PendingResults;
+import io.github.mcchaos.distributedcalculator.frontend.pending.TimeoutWriter;
 import io.github.mcchaos.distributedcalculator.frontend.reply.ReplyConsumer;
 import io.github.mcchaos.distributedcalculator.frontend.soap.SoapCalculationClient;
 import io.github.mcchaos.distributedcalculator.frontend.validation.CalculationInputValidator;
@@ -31,6 +32,8 @@ public class CalculationController {
     private final ReplyConsumer replyConsumer;
     private final SoapCalculationClient soapClient;
     private final PendingResults pending;
+    private final TimeoutWriter timeoutWriter;
+    private final CallerSubject callerSubject;
     private final HistoryRepository history;
     private final ObjectProvider<Tracer> tracerProvider;
 
@@ -38,12 +41,16 @@ public class CalculationController {
                                  ReplyConsumer replyConsumer,
                                  SoapCalculationClient soapClient,
                                  PendingResults pending,
+                                 TimeoutWriter timeoutWriter,
+                                 CallerSubject callerSubject,
                                  HistoryRepository history,
                                  ObjectProvider<Tracer> tracerProvider) {
         this.validator = validator;
         this.replyConsumer = replyConsumer;
         this.soapClient = soapClient;
         this.pending = pending;
+        this.timeoutWriter = timeoutWriter;
+        this.callerSubject = callerSubject;
         this.history = history;
         this.tracerProvider = tracerProvider;
     }
@@ -53,11 +60,18 @@ public class CalculationController {
             @RequestBody(required = false) ApiModels.CalculationInput input) {
         ValidatedInput validated = validator.validate(input);
         String correlationId = UUID.randomUUID().toString();
+        // The owner is bound at arm time from the validated token, never from
+        // the request body (DH section 3).
+        String owner = callerSubject.currentSubject();
         tagCorrelationId(correlationId);
 
         try {
             // Arm the reply consumer before the SOAP request leaves.
             replyConsumer.arm(correlationId);
+            // Persist the timeout decision with the armed submission values;
+            // no reply value is available or used at expiry.
+            pending.onTimeout(correlationId, decidedAt -> timeoutWriter.record(
+                    correlationId, owner, validated.a(), validated.b(), validated.operator(), decidedAt));
             soapClient.send(correlationId, validated);
         } catch (RuntimeException error) {
             replyConsumer.disarm(correlationId);
