@@ -16,7 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * {@code ROLE_ADMIN}, {@code user} becomes {@code ROLE_USER}. Unknown roles are
  * ignored; no role is ever derived from request input.
  */
-final class RolesClaimConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
+public final class RolesClaimConverter implements Converter<Jwt, Collection<GrantedAuthority>> {
 
     static final String ROLES_CLAIM = "roles";
     static final Map<String, String> ROLE_MAPPING = Map.of(
@@ -25,7 +25,14 @@ final class RolesClaimConverter implements Converter<Jwt, Collection<GrantedAuth
 
     @Override
     public Collection<GrantedAuthority> convert(Jwt jwt) {
-        Object claim = jwt.getClaims().get(ROLES_CLAIM);
+        return mapRoles(jwt.getClaims().get(ROLES_CLAIM));
+    }
+
+    /**
+     * Maps a raw {@code roles} claim value to Spring authorities. Shared by the
+     * bearer converter and the OIDC login, so both paths map a role the same way.
+     */
+    static Collection<GrantedAuthority> mapRoles(Object claim) {
         if (!(claim instanceof Collection<?> roles)) {
             return List.of();
         }

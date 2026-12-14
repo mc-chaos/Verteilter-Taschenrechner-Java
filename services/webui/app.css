@@ -16,3 +16,7 @@ th, td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; }
 .auth-link { padding: 0.4rem; }
 #session-user { font-size: 0.9rem; color: #444; }
 #logout-form { display: inline; }
+
+/* The hidden attribute must win over the display rules above (main, form,
+   #logout-form), otherwise signed-out elements stay visible. */
+[hidden] { display: none !important; }

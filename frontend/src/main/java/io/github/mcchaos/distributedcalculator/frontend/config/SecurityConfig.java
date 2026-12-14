@@ -4,6 +4,9 @@ import io.github.mcchaos.distributedcalculator.frontend.session.BffLoginSuccessH
 import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionFilter;
 import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,11 +16,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -39,11 +47,25 @@ public class SecurityConfig {
 
     static final String REGISTRATION_ID = "rauthy";
 
+    /**
+     * One repository for the whole OAuth2 login: the filter saves the
+     * authorized client here and the success handler loads it from the same
+     * source. Without the bean Spring Security 7 gives the login filter an
+     * in-memory repository and the handler a separate session repository,
+     * so the handler cannot find the client the filter saved.
+     */
+    @Bean
+    OAuth2AuthorizedClientRepository authorizedClientRepository() {
+        return new HttpSessionOAuth2AuthorizedClientRepository();
+    }
+
     @Bean
     SecurityFilterChain frontendSecurityFilterChain(
             HttpSecurity http,
             BffSessionService bffSessionService,
             JwtAuthenticationConverter jwtAuthenticationConverter,
+            JwtDecoder jwtDecoder,
+            OAuth2AuthorizedClientRepository authorizedClients,
             ObjectProvider<ClientRegistrationRepository> clientRegistrations) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
@@ -69,18 +91,23 @@ public class SecurityConfig {
 
         ClientRegistrationRepository registrations = clientRegistrations.getIfAvailable();
         if (registrations != null) {
-            OAuth2AuthorizedClientRepository authorizedClients =
-                    new HttpSessionOAuth2AuthorizedClientRepository();
             DefaultOAuth2AuthorizationRequestResolver resolver =
                     new DefaultOAuth2AuthorizationRequestResolver(
                             registrations, "/oauth2/authorization");
             // Rauthy does not require PKCE for confidential clients; Spring
             // Security adds it automatically only for public clients.
             resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+            OidcUserService oidcUserService = new OidcUserService();
             http.oauth2Login(oauth -> oauth
                     .loginPage("/oauth2/authorization/" + REGISTRATION_ID)
                     .authorizationEndpoint(endpoint ->
                             endpoint.authorizationRequestResolver(resolver))
+                    // The OIDC login's own authorities are the scopes. The
+                    // IdP roles live in the access token, so they are mapped
+                    // here and merged in; the same mapping the bearer path uses.
+                    .userInfoEndpoint(userInfo -> userInfo.oidcUserService(request ->
+                            withIdpRoles(oidcUserService.loadUser(request),
+                                    jwtDecoder.decode(request.getAccessToken().getTokenValue()))))
                     .successHandler(new BffLoginSuccessHandler(
                             bffSessionService, authorizedClients, REGISTRATION_ID)));
         }
@@ -103,6 +130,23 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(new RolesClaimConverter());
         return converter;
+    }
+
+    /**
+     * Merges the IdP roles of the access token into the OIDC user's
+     * authorities. The scope authorities stay; the mapped roles
+     * ({@code ROLE_ADMIN}, {@code ROLE_USER}) are added, never derived from
+     * request input.
+     */
+    private static OidcUser withIdpRoles(OidcUser user, Jwt accessToken) {
+        Collection<GrantedAuthority> mappedRoles =
+                RolesClaimConverter.mapRoles(accessToken.getClaims().get(RolesClaimConverter.ROLES_CLAIM));
+        if (mappedRoles.isEmpty()) {
+            return user;
+        }
+        List<GrantedAuthority> authorities = new ArrayList<>(user.getAuthorities());
+        authorities.addAll(mappedRoles);
+        return new DefaultOidcUser(authorities, user.getIdToken(), user.getUserInfo());
     }
 
     /** Matches requests that authenticate with an {@code Authorization: Bearer} header. */

@@ -1,5 +1,10 @@
 server:
   port: 8080
+  # nginx terminates TLS and forwards X-Forwarded-Proto/Host/Port. The
+  # framework strategy makes Spring build absolute redirects (OAuth2
+  # callback, logout) from that public entry point instead of the internal
+  # http://frontend:8080 URL.
+  forward-headers-strategy: framework
   servlet:
     session:
       # The BFF enforces the 8 h absolute and 3600 s idle bounds itself; the
