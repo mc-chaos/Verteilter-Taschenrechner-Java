@@ -50,6 +50,11 @@ management:
 calculator:
   backend:
     uri: ${BACKEND_WS_URL:http://backend:8081/ws}
+  idp:
+    # RFC 8693 exchange of the user token for a backend-audience token (FR-50).
+    token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
+    client-id: ${IDP_FRONTEND_CLIENT_ID:frontend}
+    "client-secret": ${IDP_FRONTEND_CLIENT_SECRET:}
   reply-timeout: 4s
   cleanup-grace: 60s
   reply:
