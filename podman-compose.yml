@@ -298,7 +298,9 @@ services:
       - EXTRA_ARGS=--nio
 
   otel-collector:
-    image: docker.io/otel/opentelemetry-collector:0.167.0
+    # Contrib distribution: the oidcauthextension is not part of the core
+    # distribution (ADR-014). Same version as the previously pinned core image.
+    image: docker.io/otel/opentelemetry-collector-contrib:0.167.0
     networks:
       - calc-net
     read_only: true
@@ -309,10 +311,19 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "10001:10001"
+    depends_on:
+      idp:
+        condition: service_healthy
     volumes:
       - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro,Z
+      # step-ca trust anchor for the JWKS endpoint of the IdP (public cert).
+      - ./secrets/step-ca/certs/root_ca.crt:/etc/ssl/certs/stepca-root.crt:ro,z
     environment:
       - DEBUG_VERBOSITY=detailed  # demo-only: enables detailed span dump for observability proof
+      - IDP_ISSUER=https://localhost:8443/auth/v1/
+      - IDP_JWKS_URL=https://idp:8443/auth/v1/oidc/certs
+      - OTLP_AUDIENCE=otlp-collector
+      - IDP_ROOT_CA=/etc/ssl/certs/stepca-root.crt
     command:
       - --config=/etc/otelcol/config.yaml
 
