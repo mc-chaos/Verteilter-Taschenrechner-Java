@@ -64,6 +64,17 @@ public class RemoteCalculator implements Calculator {
         HttpClientSettings settings =
                 HttpClientSettings.defaults().withTimeouts(timeout, timeout);
         if (sslBundle != null) {
+            // A bundle only protects an HTTPS hop. An http:// target would
+            // silently fall back to plaintext, so the misconfiguration fails
+            // here at startup instead.
+            for (Map.Entry<String, String> entry : baseUrls.entrySet()) {
+                String baseUrl = entry.getValue();
+                if (baseUrl != null && !baseUrl.isBlank() && !isHttps(baseUrl)) {
+                    throw new IllegalArgumentException(
+                            "mTLS is configured but operator '" + entry.getKey()
+                                    + "' points to a non-HTTPS URL: " + baseUrl);
+                }
+            }
             settings = settings.withSslBundle(sslBundle);
         }
         ClientHttpRequestFactory requestFactory =
@@ -153,6 +164,11 @@ public class RemoteCalculator implements Calculator {
             throw new CalculationException("SERVICE_UNAVAILABLE");
         }
         return token;
+    }
+
+    private static boolean isHttps(String url) {
+        String value = url.trim();
+        return value.regionMatches(true, 0, "https://", 0, "https://".length());
     }
 
     private static CalculationResponse parse(byte[] body) {

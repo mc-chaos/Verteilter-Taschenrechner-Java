@@ -27,6 +27,9 @@ public class OtlpMintRateLimiter {
 
     private final Clock clock;
     private final Map<String, Deque<Instant>> mints = new ConcurrentHashMap<>();
+    // The sweep and the per-session check-and-insert share this lock so a
+    // sweep can never drop a queue between its lookup and its first mint.
+    private final Object lock = new Object();
 
     public OtlpMintRateLimiter(Clock clock) {
         this.clock = clock;
@@ -41,19 +44,17 @@ public class OtlpMintRateLimiter {
     public boolean tryAcquire(String sessionKey) {
         Instant now = clock.instant();
         Instant windowStart = now.minus(WINDOW);
-        // Drop sessions whose last mint left the rolling window before taking
-        // the slot, so the map does not grow with every session that ever
-        // minted a token.
-        mints.forEach((key, times) -> {
-            synchronized (times) {
+        synchronized (lock) {
+            // Drop sessions whose last mint left the rolling window before
+            // taking the slot, so the map does not grow with every session
+            // that ever minted a token.
+            mints.forEach((key, times) -> {
                 prune(times, windowStart);
                 if (times.isEmpty()) {
                     mints.remove(key, times);
                 }
-            }
-        });
-        Deque<Instant> times = mints.computeIfAbsent(sessionKey, key -> new ArrayDeque<>());
-        synchronized (times) {
+            });
+            Deque<Instant> times = mints.computeIfAbsent(sessionKey, key -> new ArrayDeque<>());
             prune(times, windowStart);
             if (!times.isEmpty() && times.peekLast().plus(MIN_INTERVAL).isAfter(now)) {
                 return false;

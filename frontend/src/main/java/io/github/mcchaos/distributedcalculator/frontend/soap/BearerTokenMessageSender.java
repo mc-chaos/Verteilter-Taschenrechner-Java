@@ -37,7 +37,14 @@ public class BearerTokenMessageSender extends HttpUrlConnectionMessageSender {
 
     @Override
     protected void prepareConnection(HttpURLConnection connection) throws IOException {
-        if (sslBundle != null && connection instanceof HttpsURLConnection https) {
+        if (sslBundle != null) {
+            if (!(connection instanceof HttpsURLConnection https)) {
+                // A bundle cannot protect a plaintext connection. Failing here
+                // is safer than silently sending the request without mTLS.
+                throw new IOException(
+                        "mTLS is configured but the SOAP target is not HTTPS: "
+                                + connection.getURL());
+            }
             // Must be set before connect(): the factory is captured when the
             // TLS handshake starts.
             https.setSSLSocketFactory(sslBundle.createSslContext().getSocketFactory());

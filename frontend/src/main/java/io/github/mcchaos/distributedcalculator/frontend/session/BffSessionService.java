@@ -91,6 +91,12 @@ public class BffSessionService {
                 httpSession.invalidate();
                 return State.DESTROYED;
             }
+            if (!idTokenIssuerMatches(session, tokens.idToken())) {
+                // Same fail-closed rule as a refused refresh: a rotated id
+                // token from another issuer is never adopted.
+                httpSession.invalidate();
+                return State.DESTROYED;
+            }
             session.applyRefresh(
                     tokens.accessToken(),
                     tokens.accessTokenIssuedAt(),
@@ -103,6 +109,55 @@ public class BffSessionService {
             httpSession.invalidate();
             return State.DESTROYED;
         }
+    }
+
+    /**
+     * Whether a refreshed id token is acceptable: absent, or carrying the same
+     * issuer as the id token that established the session.
+     *
+     * <p>The login id token was validated against the configured issuer before
+     * the session was stored ({@code SecurityConfig.requireIdTokenIssuer}), so
+     * it is the trusted reference here. A refreshed id token is checked the
+     * same way as at login, and an unreadable or missing reference fails
+     * closed: the caller destroys the session.</p>
+     */
+    static boolean idTokenIssuerMatches(BffSession session, String refreshedIdToken) {
+        if (refreshedIdToken == null || refreshedIdToken.isBlank()) {
+            return true;
+        }
+        Optional<String> expected = issuerOf(session.idToken());
+        Optional<String> actual = issuerOf(refreshedIdToken);
+        return expected.isPresent() && actual.isPresent()
+                && normalizeIssuer(expected.get()).equals(normalizeIssuer(actual.get()));
+    }
+
+    /** Reads the {@code iss} claim of a JWT-shaped token. */
+    private static Optional<String> issuerOf(String token) {
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+        String[] parts = token.split("\\.");
+        if (parts.length < 2) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode payload = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[1]));
+            JsonNode issuer = payload.path("iss");
+            return issuer.isTextual() && !issuer.asText().isBlank()
+                    ? Optional.of(issuer.asText())
+                    : Optional.empty();
+        } catch (RuntimeException error) {
+            return Optional.empty();
+        }
+    }
+
+    /** Trims an issuer and drops trailing slashes, as the login check does. */
+    private static String normalizeIssuer(String issuer) {
+        String normalized = issuer.trim();
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 
     /**
