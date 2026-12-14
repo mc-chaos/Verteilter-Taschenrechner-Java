@@ -47,15 +47,28 @@ public class TokenExchangeClient {
      * @throws TokenExchangeException if the exchange fails or yields no usable token
      */
     public String exchangeForBackend(String userToken) {
+        return exchange(userToken, "backend");
+    }
+
+    /**
+     * Exchanges {@code userToken} for a token carrying exactly {@code audience}.
+     *
+     * @return the exchanged access token, never blank
+     * @throws TokenExchangeException if the exchange fails or yields no usable token
+     */
+    public String exchange(String userToken, String audience) {
         if (userToken == null || userToken.isBlank()) {
             throw new TokenExchangeException("No user access token available for exchange");
+        }
+        if (audience == null || audience.isBlank()) {
+            throw new TokenExchangeException("No audience available for exchange");
         }
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", TOKEN_EXCHANGE_GRANT);
         form.add("subject_token", userToken);
         form.add("subject_token_type", ACCESS_TOKEN_TYPE);
         form.add("requested_token_type", ACCESS_TOKEN_TYPE);
-        form.add("audience", "backend");
+        form.add("audience", audience);
 
         TokenExchangeResponse response;
         try {
