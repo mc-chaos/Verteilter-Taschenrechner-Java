@@ -75,10 +75,20 @@ their passwords from `M4_USER1_PASSWORD`, `M4_USER2_PASSWORD` and
 
 ## Preconditions and limits
 
-- **AUTH-REFRESH-CC** needs the IdP client `frontend` configured with a
-  deliberately short `access_token_lifetime` (<= 120 s) and
-  `M4_ACCESS_TOKEN_LIFETIME` set to the same value. Otherwise the case is
-  skipped with an explicit message: it would not prove a renewal.
+- **AUTH-REFRESH-CC is skipped by decision.** The IdP client `frontend`
+  keeps `access_token_lifetime` 3600 s. The BFF refreshes proactively at half
+  life or when less than 300 s remain (`SessionPolicyTest`), so a browser run
+  would have to wait about 30 minutes. On top of that, a freshly issued
+  refresh token carries `nbf = iat + 2520 s` (TASK-34.7.6.1 finding F1,
+  TASK-60), which is later than the 1800 s proactive threshold: with nbf
+  enforced the proactive refresh is rejected with "Token is not valid yet".
+  The human decided on 2026-12-14 (TASK-60) that the silent-refresh proof
+  stays at unit level and the browser AC is dropped. The case therefore
+  skips with an explicit message unless a very short lifetime is configured.
+  Unit proof: `frontend/src/test/java/io/github/mcchaos/distributedcalculator/frontend/session/BffSessionServiceTest.java`
+  (`proactiveRefreshRotatesTheTokenAndRestartsTheRollingWindows`) and
+  `.../session/SessionPolicyTest.java` (`refreshIsProactiveAtHalfLife`,
+  `refreshIsOnDemandWhenLessThanThreeHundredSecondsRemain`).
 - The browser context sets `ignoreHTTPSErrors` **only** for the browser
   (invariant I8). Chain and expiry checks are the certificate tests of
   TASK-34.7.10.3, not this suite.
