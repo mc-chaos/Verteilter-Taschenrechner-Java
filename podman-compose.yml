@@ -64,9 +64,11 @@ services:
         -Djavax.net.ssl.trustStoreType=PKCS12
         -Djavax.net.ssl.trustStorePassword=public
     env_file:
-      # Unversioned operator material (I7): IDP_FRONTEND_CLIENT_SECRET, read
-      # by application.yml as the OAuth2 client secret of the BFF.
-      - ./secrets/idp/clients.conf
+      # Unversioned operator material (I7), one file per service (ADR-012/I3):
+      # IDP_FRONTEND_CLIENT_SECRET (BFF OAuth2 client) and
+      # IDP_CLEANUP_CLIENT_SECRET (cleanup job identity). The backend secret is
+      # deliberately not mounted here.
+      - ./secrets/idp/frontend.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro
@@ -118,8 +120,10 @@ services:
       # on; it is built by scripts/service-truststore.sh.
       - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
     env_file:
-      # Unversioned operator material (I7): IDP_BACKEND_CLIENT_SECRET.
-      - ./secrets/idp/clients.conf
+      # Unversioned operator material (I7), one file per service (ADR-012/I3):
+      # only IDP_BACKEND_CLIENT_SECRET. The frontend and cleanup secrets are
+      # deliberately not mounted here.
+      - ./secrets/idp/backend.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
       - idp-bootstrap-data:/run/bootstrap:ro

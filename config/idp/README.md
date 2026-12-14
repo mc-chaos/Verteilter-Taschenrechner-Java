@@ -22,11 +22,20 @@ values (invariant I7).
   bootstrap user passwords. It is passed to the container through `env_file`.
 - `secrets/idp/bootstrap/*.json` - the rendered bootstrap files, mounted
   read-only at `/app/bootstrap`.
-- `secrets/idp/clients.conf` - `IDP_BACKEND_CLIENT_SECRET`, loaded by the
-  backend service through `env_file`. The operator writes it from the
-  Rauthy client secret (Admin API or UI); it is never versioned (I7).
+- `secrets/idp/frontend.conf` - `IDP_FRONTEND_CLIENT_SECRET` (BFF OAuth2
+  client) and `IDP_CLEANUP_CLIENT_SECRET` (cleanup job identity), loaded only
+  by the frontend service through `env_file`.
+- `secrets/idp/backend.conf` - `IDP_BACKEND_CLIENT_SECRET`, loaded only by
+  the backend service through `env_file`.
 
-Both paths are gitignored and excluded from every build context by
+The client secrets are split per service so that no container can read
+another service's secret and mint a token for it (ADR-012, invariant I3).
+The operator writes them from the Rauthy client secrets (Admin API or UI);
+they are never versioned (I7). The legacy combined file
+`secrets/idp/clients.conf` is no longer mounted by compose; it stays only
+until `tests/security/cert_telemetry.sh` is switched to the split files.
+
+These paths are gitignored and excluded from every build context by
 `.containerignore`. Client secrets are not written by the script: Rauthy
 generates them (`"secret": "generate"`) and stores them encrypted in the
 `idp-data` volume; provisioning them to the workloads is TASK-34.7.3.2.
@@ -144,8 +153,8 @@ podman volume rm task-34-authentication_idp-data
 # 3. do not reuse the old operator files: idp-init.sh keeps an existing
 #    operator.conf, so move them away first
 mkdir -p .tmp/idp-pre-reset && mv secrets/idp/operator.conf \
-  secrets/idp/bootstrap-job.conf secrets/idp/clients.conf \
-  secrets/idp/bootstrap .tmp/idp-pre-reset/
+  secrets/idp/bootstrap-job.conf secrets/idp/frontend.conf \
+  secrets/idp/backend.conf secrets/idp/bootstrap .tmp/idp-pre-reset/
 # 4. generate fresh operator material and bootstrap templates
 scripts/idp-init.sh
 # 5. start the IdP, extract the admin API key, run the bootstrap
@@ -160,7 +169,7 @@ backend_client_value=$(
     | sed -n 's/^[^=]*=//p'
 )
 (umask 077; printf 'IDP_BACKEND_CLIENT_SECRET=%s\n' "$backend_client_value" \
-  > secrets/idp/clients.conf)
+  > secrets/idp/backend.conf)
 ```
 
 Verification: the Admin API answers `GET /auth/v1/clients` with HTTP 200, the
@@ -184,8 +193,8 @@ value never enters the repository (I7).
    client entry to `{"Plain": "<new value>"}`.
 3. Restart the IdP. The startup reconcile updates the client; the log shows
    `Reconciled clients: 0 created, 1 updated.`
-4. Write the new value to the `IDP_BACKEND_CLIENT_SECRET` entry of
-   `secrets/idp/clients.conf`.
+4. Write the new value to `secrets/idp/backend.conf`
+   (`IDP_BACKEND_CLIENT_SECRET`).
 5. Run `scripts/idp-init.sh` to restore `clients.json` to `"generate"`. A later
    reconcile keeps the existing value.
 6. Restart the backend workloads so they read the new entry.
