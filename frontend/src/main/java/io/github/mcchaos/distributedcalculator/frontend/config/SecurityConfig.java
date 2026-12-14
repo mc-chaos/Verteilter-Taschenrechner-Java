@@ -1,44 +1,91 @@
 package io.github.mcchaos.distributedcalculator.frontend.config;
 
+import io.github.mcchaos.distributedcalculator.frontend.session.BffLoginSuccessHandler;
+import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionFilter;
+import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /**
- * Frontend resource-server configuration for the bearer-protected REST API.
- *
- * <p>Every request except the management health probe and the error path needs
- * a valid bearer token. The token is validated by
- * {@link FrontendJwtValidators}: issuer, expiry, exactly the frontend audience,
- * header type {@code at+jwt} and a present non-empty {@code sub}.
+ * Frontend security: the browser path is the BFF session (Authorization Code
+ * + PKCE with HttpOnly cookie and CSRF), the non-browser path is the bearer
+ * resource server.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+    static final String REGISTRATION_ID = "rauthy";
+
     @Bean
-    SecurityFilterChain frontendSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain frontendSecurityFilterChain(
+            HttpSecurity http,
+            BffSessionService bffSessionService,
+            ObjectProvider<ClientRegistrationRepository> clientRegistrations) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers("/actuator/health", "/error", "/api/csrf",
+                                "/login/**", "/oauth2/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
-                // Bearer-only API in this task. The session cookie flow with
-                // CSRF protection arrives with the BFF session (TASK-34.7.6.1).
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
+                        // Bearer requests carry no ambient cookie credential.
+                        .ignoringRequestMatchers(new BearerTokenRequestMatcher()))
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+                        session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .exceptionHandling(exceptions -> exceptions
+                        .defaultAuthenticationEntryPointFor(
+                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
+                // The logout is the CSRF-protected POST in SessionController.
+                .logout(logout -> logout.disable())
+                .addFilterAfter(new BffSessionFilter(bffSessionService),
+                        SecurityContextHolderFilter.class);
+
+        ClientRegistrationRepository registrations = clientRegistrations.getIfAvailable();
+        if (registrations != null) {
+            OAuth2AuthorizedClientRepository authorizedClients =
+                    new HttpSessionOAuth2AuthorizedClientRepository();
+            DefaultOAuth2AuthorizationRequestResolver resolver =
+                    new DefaultOAuth2AuthorizationRequestResolver(
+                            registrations, "/oauth2/authorization");
+            // Rauthy does not require PKCE for confidential clients; Spring
+            // Security adds it automatically only for public clients.
+            resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+            http.oauth2Login(oauth -> oauth
+                    .loginPage("/oauth2/authorization/" + REGISTRATION_ID)
+                    .authorizationEndpoint(endpoint ->
+                            endpoint.authorizationRequestResolver(resolver))
+                    .successHandler(new BffLoginSuccessHandler(
+                            bffSessionService, authorizedClients, REGISTRATION_ID)));
+        }
         return http.build();
     }
 
@@ -58,5 +105,16 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(new RolesClaimConverter());
         return converter;
+    }
+
+    /** Matches requests that authenticate with an {@code Authorization: Bearer} header. */
+    static final class BearerTokenRequestMatcher implements RequestMatcher {
+
+        @Override
+        public boolean matches(HttpServletRequest request) {
+            String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+            return authorization != null && authorization.regionMatches(
+                    true, 0, "Bearer ", 0, "Bearer ".length());
+        }
     }
 }
