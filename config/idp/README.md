@@ -128,3 +128,48 @@ user missing) fail on the first attempt. The last log line is
   `preferred_username`, so the job identifies the fixed admin account by its
   bootstrap e-mail `admin@example.com` (`IDP_ADMIN_EMAIL` overrides it) and
   writes its user id as the sub.
+
+## Reset of the IdP data volume (TASK-58)
+
+The IdP state is declarative and can be rebuilt. A reset removes **only** the
+volume `idp-data` of the `idp` service. The H2 calculation database
+(`h2-data`) and every other volume stay untouched; verify the name against
+`podman-compose.yml` before removing it.
+
+```bash
+# 1. stop and remove only the IdP container (dependents are not running)
+podman rm -f task-34-authentication_idp_1
+# 2. remove only the IdP data volume
+podman volume rm task-34-authentication_idp-data
+# 3. do not reuse the old operator files: idp-init.sh keeps an existing
+#    operator.conf, so move them away first
+mkdir -p .tmp/idp-pre-reset && mv secrets/idp/operator.conf \
+  secrets/idp/bootstrap-job.conf secrets/idp/clients.conf \
+  secrets/idp/bootstrap .tmp/idp-pre-reset/
+# 4. generate fresh operator material and bootstrap templates
+scripts/idp-init.sh
+# 5. start the IdP, extract the admin API key, run the bootstrap
+podman-compose up -d idp
+bash scripts/idp-admin-key.sh
+podman-compose up idp-bootstrap
+# 6. write the backend client secret from Rauthy (value is never printed)
+backend_client_value=$(
+  podman exec task-34-authentication_idp_1 /app/rauthy bootstrap get \
+    -c /app/config/rauthy.cfg --format env --kind client \
+    --id backend --field secret \
+    | sed -n 's/^[^=]*=//p'
+)
+(umask 077; printf 'IDP_BACKEND_CLIENT_SECRET=%s\n' "$backend_client_value" \
+  > secrets/idp/clients.conf)
+```
+
+Verification: the Admin API answers `GET /auth/v1/clients` with HTTP 200, the
+`frontend` client lists `backend` and `otlp-collector` as
+`allowed_resources`, the `backend` client lists `operator-service`, and a
+`client_credentials` token for `backend` (optionally with
+`resource=operator-service`) returns HTTP 200.
+
+The `bootstrap.secrets.enc` in the new volume has a TTL. Extract the admin API
+key and the client secret while it is fresh. Do not start `idp-bootstrap-gate`
+before the new bootstrap ran: the readiness marker in the untouched
+`idp-bootstrap-data` volume may still be the old one.
