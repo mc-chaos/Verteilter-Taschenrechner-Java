@@ -11,6 +11,9 @@ const dict = {
     error: "Error",
     timeout: "calculation not answered",
     history: "History (last 10)",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    signedInAs: "Signed in as",
   },
   de: {
     title: "Verteilter Taschenrechner",
@@ -23,6 +26,9 @@ const dict = {
     error: "Fehler",
     timeout: "Berechnung nicht beantwortet",
     history: "Verlauf (letzte 10)",
+    signIn: "Anmelden",
+    signOut: "Abmelden",
+    signedInAs: "Angemeldet als",
   },
 };
 
@@ -43,6 +49,113 @@ function setLang(l) { lang = l; localStorage.setItem("lang", l); applyLang(); }
 document.getElementById("lang-en").addEventListener("click", () => setLang("en"));
 document.getElementById("lang-de").addEventListener("click", () => setLang("de"));
 
+// --- BFF session, sign-in and sign-out -------------------------------------
+//
+// The access and refresh tokens live only in the HttpOnly session cookie set
+// by the BFF. The page sees nothing but the session status, so no token is
+// ever written to localStorage or sessionStorage.
+
+const SESSION_POLL_MS = 30000;
+
+const signInLink = document.getElementById("sign-in");
+const logoutForm = document.getElementById("logout-form");
+const sessionUser = document.getElementById("session-user");
+const appMain = document.getElementById("app-main");
+
+let signedIn = false;
+let csrf = null;
+let sessionPollTimer = null;
+
+function stopSessionPolling() {
+  if (sessionPollTimer !== null) {
+    clearInterval(sessionPollTimer);
+    sessionPollTimer = null;
+  }
+}
+
+function startSessionPolling() {
+  stopSessionPolling();
+  sessionPollTimer = setInterval(async () => {
+    try {
+      const r = await fetch("/api/session");
+      if (r.status === 401) showSignedOut();
+    } catch (e) { /* transient; keep polling */ }
+  }, SESSION_POLL_MS);
+}
+
+function resetInMemoryTokens() {
+  if (typeof window.resetOtlpToken === "function") window.resetOtlpToken();
+  csrf = null;
+}
+
+function showSignedOut() {
+  stopSessionPolling();
+  resetInMemoryTokens();
+  signedIn = false;
+  signInLink.hidden = false;
+  logoutForm.hidden = true;
+  sessionUser.hidden = true;
+  sessionUser.textContent = "";
+  appMain.hidden = true;
+}
+
+async function loadCsrf() {
+  try {
+    const r = await fetch("/api/csrf");
+    if (!r.ok) return null;
+    csrf = await r.json();
+    return csrf;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function showSignedIn(session) {
+  signedIn = true;
+  signInLink.hidden = true;
+  logoutForm.hidden = false;
+  sessionUser.hidden = false;
+  sessionUser.textContent = t("signedInAs") + " " + (session.subject || "");
+  appMain.hidden = false;
+  await loadCsrf();
+  startSessionPolling();
+  await loadHist();
+}
+
+async function refreshSession() {
+  let r;
+  try {
+    r = await fetch("/api/session", { headers: { "Accept": "application/json" } });
+  } catch (e) {
+    showSignedOut();
+    return;
+  }
+  if (r.status === 401) {
+    showSignedOut();
+    return;
+  }
+  if (!r.ok) return;
+  const session = await r.json();
+  if (!signedIn) await showSignedIn(session);
+}
+
+logoutForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  // Stop polling and drop the in-memory OTLP token before leaving the page.
+  stopSessionPolling();
+  resetInMemoryTokens();
+  signedIn = false;
+  const c = csrf || await loadCsrf();
+  if (!c) {
+    showSignedOut();
+    return;
+  }
+  const param = document.getElementById("csrf-param");
+  param.name = c.parameterName;
+  param.value = c.token;
+  logoutForm.submit();
+});
+
 const resultArea = document.getElementById("result-area");
 
 async function calculate(a, b, operator) {
@@ -52,6 +165,10 @@ async function calculate(a, b, operator) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ a, b, operator }),
   });
+  if (res.status === 401) {
+    showSignedOut();
+    return;
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     resultArea.textContent = t("error") + ": " + (err.message || res.status);
@@ -105,4 +222,4 @@ document.getElementById("calc-form").addEventListener("submit", e => {
 });
 
 applyLang();
-loadHist();
+refreshSession();

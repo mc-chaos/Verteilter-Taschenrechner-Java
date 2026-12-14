@@ -11,3 +11,8 @@ input, select, button { padding: 0.4rem; }
 table { width: 100%; border-collapse: collapse; }
 th, td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; }
 .lang-toggle button[aria-pressed="true"] { font-weight: bold; }
+.header-controls { display: flex; gap: 1rem; align-items: center; }
+#auth-area { display: flex; gap: 0.5rem; align-items: center; }
+.auth-link { padding: 0.4rem; }
+#session-user { font-size: 0.9rem; color: #444; }
+#logout-form { display: inline; }
