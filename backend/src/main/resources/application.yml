@@ -49,6 +49,11 @@ management:
       endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
 
 calculator:
+  reply:
+    hmac:
+      # Shared bootstrap secret from TASK-34.7.3.2, mounted read-only at
+      # /run/bootstrap. Never a default key: a missing file fails the reply.
+      slots-file: ${JMS_HMAC_SLOTS_FILE:/run/bootstrap/jms-hmac-slots.properties}
   migration:
     # Admin sub written by the IdP bootstrap job (TASK-34.7.3.2); the
     # migration fails closed when it is missing or unverifiable.

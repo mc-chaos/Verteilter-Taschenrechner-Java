@@ -20,9 +20,11 @@ public class ReplyPublisher {
     public static final String ERROR_PROPERTY = "error";
 
     private final JmsTemplate jmsTemplate;
+    private final JmsHmacSigner signer;
 
-    public ReplyPublisher(JmsTemplate jmsTemplate) {
+    public ReplyPublisher(JmsTemplate jmsTemplate, JmsHmacSigner signer) {
         this.jmsTemplate = jmsTemplate;
+        this.signer = signer;
     }
 
     public void publishResult(String correlationId, String result) {
@@ -35,10 +37,13 @@ public class ReplyPublisher {
 
     private void publish(String correlationId, CalculationResponse response) {
         String payload = toXml(response);
+        boolean error = response.errorCode() != null;
+        String mac = signer.sign(correlationId, error, payload);
         jmsTemplate.send(CalculationContract.REPLY_QUEUE, session -> {
             TextMessage message = session.createTextMessage(payload);
             message.setJMSCorrelationID(correlationId);
-            message.setBooleanProperty(ERROR_PROPERTY, response.errorCode() != null);
+            message.setBooleanProperty(ERROR_PROPERTY, error);
+            message.setStringProperty(JmsHmacSigner.MAC_PROPERTY, mac);
             return message;
         });
     }
