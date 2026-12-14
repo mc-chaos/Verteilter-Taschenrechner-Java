@@ -29,4 +29,21 @@ case " $* " in
     ;;
 esac
 
+# mTLS leaves for the workloads live 24 h, so `up` renews them when the
+# step-ca is already running. On the first start step-ca starts in the same
+# command; run scripts/mtls-init.sh once it is healthy.
+case " $* " in
+  *" up "*)
+    step_ca_running=$(podman ps --format '{{.Names}}' 2>/dev/null || true)
+    case "$step_ca_running" in
+      *step-ca*)
+        "$script_dir/mtls-init.sh"
+        ;;
+      *)
+        echo "step-ca is not running; skip mTLS renewal (scripts/mtls-init.sh)" >&2
+        ;;
+    esac
+    ;;
+esac
+
 exec podman compose -f podman-compose.yml "$@"
