@@ -11,6 +11,7 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.ssl.SslBundle;
 
 class BearerTokenMessageSenderTest {
 
@@ -32,6 +33,17 @@ class BearerTokenMessageSenderTest {
         assertThat(connection.getRequestProperty("Authorization"))
                 .isEqualTo("Bearer backend-token")
                 .doesNotContain("user-token");
+    }
+
+    @Test
+    void bundleWithPlainHttpTargetFailsInsteadOfSendingPlaintext() throws IOException {
+        HttpURLConnection connection = connection();
+
+        assertThatThrownBy(() -> new TestableSender(interceptor, mock(SslBundle.class))
+                .prepare(connection))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("not HTTPS");
+        assertThat(connection.getRequestProperty("Authorization")).isNull();
     }
 
     @Test
@@ -90,6 +102,10 @@ class BearerTokenMessageSenderTest {
 
         private TestableSender(BackendTokenInterceptor tokenInterceptor) {
             super(tokenInterceptor);
+        }
+
+        private TestableSender(BackendTokenInterceptor tokenInterceptor, SslBundle sslBundle) {
+            super(tokenInterceptor, sslBundle);
         }
 
         private void prepare(HttpURLConnection connection) throws IOException {

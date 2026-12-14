@@ -1,6 +1,7 @@
 package io.github.mcchaos.distributedcalculator.frontend.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -9,10 +10,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import io.github.mcchaos.distributedcalculator.frontend.session.BffSession;
 import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionService;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +41,9 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenRespon
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -57,7 +73,10 @@ import org.springframework.web.util.UriUtils;
 class OidcLoginIssuerTest {
 
     private static final String ID_TOKEN = "id-" + "token-value";
-    private static final String ACCESS_TOKEN = "access-" + "token";
+    private static final String ACCESS_TYPE = "at+jwt";
+    private static final String ACCESS_ISSUER = "https://localhost:8443/auth/v1/";
+    private static final KeyPair SIGNING_KEY = rsaKeyPair();
+    private static final String ACCESS_JWT = signedAccessToken(List.of("frontend"));
 
     @Autowired
     private WebApplicationContext context;
@@ -69,8 +88,8 @@ class OidcLoginIssuerTest {
     private JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory;
 
     /** The bearer decoder of the application; the access token of the login is decoded with it. */
-    @MockitoBean
-    private JwtDecoder accessTokenDecoder;
+    @TestBean
+    private JwtDecoder jwtDecoder;
 
     @MockitoBean
     private OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> tokenResponseClient;
@@ -93,15 +112,8 @@ class OidcLoginIssuerTest {
         when(idTokenDecoderFactory.createDecoder(any())).thenReturn(idTokenDecoder);
         when(idTokenDecoder.decode(anyString()))
                 .thenAnswer(invocation -> idToken(idTokenIssuer, nonce, now));
-        when(accessTokenDecoder.decode(anyString())).thenReturn(Jwt.withTokenValue(ACCESS_TOKEN)
-                .header("alg", "none")
-                .subject("user-1")
-                .claim("roles", List.of("user"))
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(300))
-                .build());
         when(tokenResponseClient.getTokenResponse(any())).thenReturn(
-                OAuth2AccessTokenResponse.withToken(ACCESS_TOKEN)
+                OAuth2AccessTokenResponse.withToken(ACCESS_JWT)
                         .tokenType(OAuth2AccessToken.TokenType.BEARER)
                         .expiresIn(300)
                         .refreshToken("refresh-token")
@@ -169,6 +181,52 @@ class OidcLoginIssuerTest {
             builder.claim("nonce", nonce);
         }
         return builder.build();
+    }
+
+    @Test
+    void accessTokenWithoutTheFrontendAudienceIsRejectedByTheRealValidators() {
+        assertThatThrownBy(() -> jwtDecoder.decode(signedAccessToken(List.of("backend"))))
+                .isInstanceOf(JwtException.class);
+    }
+
+    /** The production decoder wiring over a locally generated key: real validators, no IdP. */
+    static JwtDecoder jwtDecoder() {
+        NimbusJwtDecoder decoder = NimbusJwtDecoder
+                .withPublicKey((RSAPublicKey) SIGNING_KEY.getPublic()).build();
+        decoder.setJwtValidator(FrontendJwtValidators.withIssuer(ACCESS_ISSUER));
+        return decoder;
+    }
+
+    private static KeyPair rsaKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (GeneralSecurityException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    /** A real RS256 access token signed with the test key. */
+    private static String signedAccessToken(List<String> audience) {
+        Instant now = Instant.now();
+        try {
+            SignedJWT jwt = new SignedJWT(
+                    new JWSHeader.Builder(JWSAlgorithm.RS256)
+                            .type(new JOSEObjectType(ACCESS_TYPE)).build(),
+                    new JWTClaimsSet.Builder()
+                            .issuer(ACCESS_ISSUER)
+                            .subject("user-1")
+                            .audience(audience)
+                            .claim("roles", List.of("user"))
+                            .issueTime(Date.from(now))
+                            .expirationTime(Date.from(now.plusSeconds(3600)))
+                            .build());
+            jwt.sign(new RSASSASigner(SIGNING_KEY.getPrivate()));
+            return jwt.serialize();
+        } catch (JOSEException error) {
+            throw new IllegalStateException(error);
+        }
     }
 
     private record Login(MockHttpSession session, String state) {

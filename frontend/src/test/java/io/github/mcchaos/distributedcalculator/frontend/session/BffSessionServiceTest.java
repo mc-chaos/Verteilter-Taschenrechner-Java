@@ -24,9 +24,13 @@ class BffSessionServiceTest {
     private final HttpSession httpSession = mock(HttpSession.class);
 
     private BffSession session(Instant idpStart) {
+        return session(idpStart, "id-1");
+    }
+
+    private BffSession session(Instant idpStart, String idToken) {
         return new BffSession(
                 "user-1", List.of("ROLE_USER"), "access-1",
-                START, START.plusSeconds(3600), "refresh-1", "id-1", idpStart, START);
+                START, START.plusSeconds(3600), "refresh-1", idToken, idpStart, START);
     }
 
     private BffSessionService service(Instant now, TokenRefreshClient client) {
@@ -180,6 +184,45 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void refreshWithIdTokenFromAnotherIssuerDestroysTheSession() {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START, idTokenWithIssuer("https://idp.example/auth/v1/"));
+        Instant now = START.plusSeconds(1800);
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> new TokenResponse("access-2", "refresh-2",
+                        idTokenWithIssuer("https://evil.example/auth/v1/"),
+                        now, now.plusSeconds(3600)),
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+        // The rotated token must not be adopted: the session is gone.
+        assertThat(stored[0].accessToken()).isEqualTo("access-1");
+    }
+
+    @Test
+    void refreshWithTheSameIdTokenIssuerKeepsTheSession() {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START, idTokenWithIssuer("https://idp.example/auth/v1/"));
+        Instant now = START.plusSeconds(1800);
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> new TokenResponse("access-2", "refresh-2",
+                        idTokenWithIssuer("https://idp.example/auth/v1/"),
+                        now, now.plusSeconds(3600)),
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+        verify(httpSession, never()).invalidate();
+        assertThat(stored[0].accessToken()).isEqualTo("access-2");
+    }
+
+    @Test
     void endSessionReturnsTheLogoutHintAndInvalidates() {
         when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE)).thenReturn(session(START));
         BffSessionService service = new BffSessionService(
@@ -201,5 +244,12 @@ class BffSessionServiceTest {
     private static String base64Url(String value) {
         return Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(value.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A JWT-shaped id token whose payload carries the given {@code iss} claim. */
+    private static String idTokenWithIssuer(String issuer) {
+        String header = base64Url("{\"alg\":\"none\"}");
+        String payload = base64Url("{\"iss\":\"" + issuer + "\"}");
+        return header + "." + payload + ".signature";
     }
 }

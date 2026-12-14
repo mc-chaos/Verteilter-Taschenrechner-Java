@@ -7,7 +7,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +87,40 @@ class OtlpMintRateLimiterTest {
         assertThat(limiter.tryAcquire("session-2")).isTrue();
 
         assertThat(mints()).doesNotContainKey("session-1").containsKey("session-2");
+    }
+
+    @Test
+    void concurrentSweepAndMintLoseNoMint() throws Exception {
+        // Sessions whose mints all left the rolling window: the next request
+        // sweeps them out of the map while the fresh mints arrive.
+        for (int i = 0; i < 200; i++) {
+            assertThat(limiter.tryAcquire("expired-" + i)).isTrue();
+        }
+        now.set(START.plusSeconds(3601));
+
+        int freshMints = 64;
+        ExecutorService pool = Executors.newFixedThreadPool(16);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        for (int i = 0; i < freshMints; i++) {
+            String key = "fresh-" + i;
+            results.add(pool.submit(() -> {
+                start.await();
+                return limiter.tryAcquire(key);
+            }));
+        }
+        start.countDown();
+        pool.shutdown();
+        assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+
+        for (Future<Boolean> result : results) {
+            assertThat(result.get()).isTrue();
+        }
+        Map<String, ?> mintsMap = mints();
+        assertThat(mintsMap.keySet()).noneMatch(key -> key.startsWith("expired-"));
+        for (int i = 0; i < freshMints; i++) {
+            assertThat((Deque<?>) mintsMap.get("fresh-" + i)).hasSize(1);
+        }
     }
 
     @SuppressWarnings("unchecked")
