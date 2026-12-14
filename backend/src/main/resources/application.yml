@@ -63,6 +63,17 @@ calculator:
   dispatch: ${CALCULATOR_DISPATCH:local}
   # HTTP budget per operator call; must stay below the 4 s JMS reply budget.
   timeout: 1s
+  # Service identity for the operator hop (client_credentials only, never a
+  # user token). The secret comes from the operator environment; a missing
+  # value fails the operator call closed instead of sending it unauthenticated.
+  idp:
+    token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
+    client-id: ${IDP_BACKEND_CLIENT_ID:backend}
+    "client-secret": ${IDP_BACKEND_CLIENT_SECRET:}
+  operator-service:
+    audience: operator-service
+    # Binding scope name: Rauthy rejects dots, so operator:invoke is used.
+    scope: operator:invoke
   operators:
     add: ${OPERATOR_ADD_URL:http://operator-add:8082}
     sub: ${OPERATOR_SUB_URL:http://operator-sub:8082}
