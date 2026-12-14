@@ -287,6 +287,27 @@ refresh token. The 8 h absolute cap was decided by
 the human on 2026-12-13 (TASK-47, recorded as a comment
 there; section 8).
 
+Proof level for silent refresh (decided by the human on
+2026-12-14, TASK-60): the proof of silent refresh stays
+at unit/BFF level (story 34.7.6, split 34.7.6.1, VC-1);
+the browser end-to-end proof AUTH-REFRESH-CC (story
+34.7.10, split 34.7.10.2) is dropped and documented as
+dropped. Framing recorded in TASK-60 and
+TASK-34.7.10.2: the configured IdP user access-token
+lifetime is 3600 s, while the browser suite would need a
+deliberately short lifetime (at most 120 s) to observe a
+renewal, and a freshly issued refresh token carries
+`nbf = iat + 2520 s`, which is later than the proactive
+refresh threshold of 1800 s (point 1 above); with `nbf`
+enforced, the proactive refresh is rejected with
+"Token is not valid yet". The unit/BFF proof in
+34.7.6.1 ran with `DISABLE_REFRESH_TOKEN_NBF=true` on a
+separate proof IdP; the project IdP configuration was
+not changed. This decision covers only the proof level:
+the lifetimes and thresholds of section 2.1 and the
+project IdP configuration stay unchanged, and no
+IdP/`nbf` configuration change is decided here.
+
 ## 3. S11 — flooding bound for the collector-audience token
 
 ### 3.1 Decision
@@ -414,8 +435,11 @@ task (docs/testing.md:160-175). The role named provides the
 proof; re-checks by the test suite are noted where the design
 already routes them.
 
-- **VC-1 silent refresh:** 34.7.6 (split 34.7.6.1), role `smith`;
-  re-check 34.7.10, role `prover`.
+- **VC-1 silent refresh:** 34.7.6 (split 34.7.6.1), role `smith`.
+  The browser re-check AUTH-REFRESH-CC in 34.7.10
+  (split 34.7.10.2) is dropped, documented under
+  TASK-60 (section 2.4); the proof stays at
+  unit/BFF level.
 - **VC-2 lifetimes and exchange:** values including the
   3600 s user access token in 34.7.3.1, role `warden`;
   exchange-token lifetime behaviour in 34.7.5.6 and the
@@ -635,7 +659,9 @@ two areas, it is split further (34.7.9.2 and 34.7.9.3).
    (owner-from-`sub` write path) and on 34.7.6.1 (session
    principal for the read paths). **34.7.10** (test suite)
    depends on every implementation task of sections 6 and 7
-   above and re-checks VC-1, VC-5, and VC-10 end to end.
+   above and re-checks VC-5 and VC-10 end to end; the VC-1
+   browser re-check AUTH-REFRESH-CC is dropped under
+   TASK-60 (sections 2.4 and 5).
    **34.7.11** (documentation) is last and records the
    decisions of this document for operators.
 

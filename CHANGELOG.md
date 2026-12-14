@@ -64,6 +64,19 @@ SemVer is binding for every project. Version tags use the format
   the human: TASK-55 (queue-limits test and the split of
   TASK-34.7.3.2).
 
+### Changed
+
+- TASK-60 decision (human, 2026-12-14) documented in
+  `docs/fein-konzept-m4-anmeldung-und-token.md` (section 2.4):
+  the proof of silent refresh stays at unit/BFF level
+  (34.7.6.1, VC-1); the browser end-to-end proof
+  AUTH-REFRESH-CC (34.7.10.2) is dropped and documented
+  as dropped. Framing: configured IdP access-token
+  lifetime 3600 s and refresh-token `nbf = iat + 2520 s`
+  against the 1800 s proactive refresh threshold. No
+  lifetime, threshold or project IdP configuration change
+  is decided by this entry.
+
 ## [1.0.0] - 2026-12-12
 
 ### Added

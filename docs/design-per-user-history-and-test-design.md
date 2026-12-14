@@ -890,8 +890,14 @@ certificate-specific parts.
   least two access-token lifetimes without entering
   credentials; after the IdP session ends, refresh fails
   and a new sign-in is required; no refresh token appears
-  in browser storage. Story 34.7.6, end-to-end in
-  34.7.10 (condition VC-1 of TASK-34.5.1).
+  in browser storage. Story 34.7.6 (condition VC-1 of
+  TASK-34.5.1). Decided by the human on 2026-12-14
+  (TASK-60): the proof of this condition stays at
+  unit/BFF level in story 34.7.6; the browser
+  end-to-end proof in story 34.7.10 is dropped and
+  documented as dropped
+  ([fein-konzept-m4-anmeldung-und-token.md](fein-konzept-m4-anmeldung-und-token.md),
+  section 2.4).
 - **READ-TIMEOUT-GRACE:** a stored `timeout` row answers
   200 with status `timeout` for its owner within 60 s of
   `resolved_at`, and the uniform 404 for the owner and
