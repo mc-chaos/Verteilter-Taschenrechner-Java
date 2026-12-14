@@ -48,9 +48,30 @@ class OtlpTokenServiceTest {
     }
 
     @Test
-    void rejectsATokenWithAnExtraAudience() {
+    void acceptsTheClientIdInAdditionToTheCollectorAudience() {
+        String minted = otlpToken("[\"frontend\",\"otlp-collector\"]", 300);
+        when(exchangeClient.exchange(USER_TOKEN, "otlp-collector")).thenReturn(minted);
+
+        OtlpTokenService.MintResult result = service.mint("session-1", USER_TOKEN);
+
+        assertThat(result.outcome()).isEqualTo(OtlpTokenService.Outcome.MINTED);
+        assertThat(result.token()).isEqualTo(minted);
+        assertThat(result.expiresInSeconds()).isEqualTo(300);
+    }
+
+    @Test
+    void rejectsATokenWithoutTheCollectorAudience() {
         when(exchangeClient.exchange(anyString(), anyString()))
-                .thenReturn(otlpToken("[\"frontend\",\"otlp-collector\"]", 300));
+                .thenReturn(otlpToken("[\"frontend\"]", 300));
+
+        assertThat(service.mint("session-1", USER_TOKEN).outcome())
+                .isEqualTo(OtlpTokenService.Outcome.UNAVAILABLE);
+    }
+
+    @Test
+    void rejectsATokenWithTheBackendAudience() {
+        when(exchangeClient.exchange(anyString(), anyString()))
+                .thenReturn(otlpToken("[\"backend\",\"otlp-collector\"]", 300));
 
         assertThat(service.mint("session-1", USER_TOKEN).outcome())
                 .isEqualTo(OtlpTokenService.Outcome.UNAVAILABLE);
