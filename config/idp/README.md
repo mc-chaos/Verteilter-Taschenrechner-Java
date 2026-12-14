@@ -173,3 +173,24 @@ The `bootstrap.secrets.enc` in the new volume has a TTL. Extract the admin API
 key and the client secret while it is fresh. Do not start `idp-bootstrap-gate`
 before the new bootstrap ran: the readiness marker in the untouched
 `idp-bootstrap-data` volume may still be the old one.
+
+## Client credential rotation (TASK-34.7.5.7)
+
+The backend client credential is rotated through the declarative bootstrap; the
+value never enters the repository (I7).
+
+1. Generate a new 64-character alphanumeric value.
+2. In the rendered `secrets/idp/bootstrap/clients.json`, set the `backend`
+   client entry to `{"Plain": "<new value>"}`.
+3. Restart the IdP. The startup reconcile updates the client; the log shows
+   `Reconciled clients: 0 created, 1 updated.`
+4. Write the new value to the `IDP_BACKEND_CLIENT_SECRET` entry of
+   `secrets/idp/clients.conf`.
+5. Run `scripts/idp-init.sh` to restore `clients.json` to `"generate"`. A later
+   reconcile keeps the existing value.
+6. Restart the backend workloads so they read the new entry.
+
+Verify: a `client_credentials` request for `backend` with
+`resource=operator-service` returns HTTP 200, `aud` contains
+`operator-service` and the scope is `operator:invoke`; an operator call
+returns HTTP 200. A token minted with the previous value returns HTTP 401.
