@@ -323,9 +323,15 @@ continues, the user is not told
 
 ### 3.2 Rationale
 
-The collector extension checks audience but no scope and no
-per-token identity, so the audience token alone cannot be
-rate-bound at the collector per user. The mint endpoint is
+The collector extension checks audience but no scope, no
+token type, and no per-token identity, so the audience token
+alone cannot be rate-bound at the collector per user. The
+absent `typ` check is the boundary behind TASK-59 option
+(c): the `oidcauthextension` 0.167.0 (go-oidc) checks no
+token type, so the separation from an `id_token` rests on
+the minted token's own audience `otlp-collector`, which an
+`id_token` cannot carry (design sections 8.2 and 12, VC-7).
+The mint endpoint is
 the one place bound to an authenticated session, so the
 primary bound lives there; the nginx rate bound covers
 presenters who bypass minting with a captured token for its
@@ -424,7 +430,14 @@ already routes them.
 - **VC-6 operator authorisation:** implementing task
   34.7.5.7 (backend fetches the service token), receiving
   validation 34.7.5.5, role `smith`.
-- **VC-7 collector type check:** 34.7.8, role `warden`.
+- **VC-7 collector `id_token` rejection via audience (not
+  `typ`):** 34.7.8, role `warden`. The extension 0.167.0
+  (go-oidc) checks signature, issuer, audience, and expiry
+  only — no scope and no token type (TASK-59, option (c),
+  decided by the human). Proof: the minted OTLP token with
+  audience `otlp-collector` is accepted, an `id_token`
+  presented at `/otlp/` is dropped because it does not carry
+  that audience.
 - **VC-8 allowed_resources bootstrap:** 34.7.3.2, role `warden`.
 - **VC-9 browser OTLP token:** 34.7.9.1, role `smith`;
   path bound 34.7.9.2, role `smith`; collector audience

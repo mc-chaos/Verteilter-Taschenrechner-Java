@@ -182,7 +182,11 @@ The following invariants are requirements for the named stories:
   the refusal is a uniform 404 that does not reveal existence.
 - **I2 Token validation (stories 34.4, 34.5):** Every resource server must
   check `iss`, `exp`, its own `aud` and `typ: at+jwt`; an `id_token` must
-  never be accepted as a bearer token.
+  never be accepted as a bearer token. Exception: the OTLP collector
+  (I5) — the `oidcauthextension` 0.167.0 (go-oidc) checks no token
+  type, so there an `id_token` is kept out by the endpoint's own
+  audience, which it cannot carry (TASK-59, option (c), decided by
+  the human).
 - **I3 Service identity (stories 34.4, 34.5):** One client per workload,
   with the smallest scope and its own audience; assign `azp` to a role
   explicitly; the cleanup client must have no write access to the user

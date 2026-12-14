@@ -72,6 +72,14 @@ valid token, in line with conditions G3 and C7 of TASK-34.4.5.
   no scope. That matches this decision: the endpoint is
   machine-to-machine communication, a valid token for its own
   audience is required, and no scope is assigned or enforced.
+- Negative (TASK-59, option (c), decided by the human): in
+  version 0.167.0 the extension (go-oidc) checks no token
+  type either, so an `id_token` is not rejected at this
+  endpoint through `typ: at+jwt` enforcement. It is rejected
+  because it does not carry the endpoint's own audience
+  `otlp-collector`, which only the minted OTLP token carries;
+  the collector checks signature, issuer, audience, and
+  expiry.
 - Risks: without a valid token a silent telemetry gap arises. It
   is visible only through metrics, not through any user-facing
   signal, by design.

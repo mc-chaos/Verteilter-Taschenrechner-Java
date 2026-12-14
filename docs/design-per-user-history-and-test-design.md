@@ -873,9 +873,13 @@ docs/design-login-and-token-propagation.md:713-717).
 - **OTLP-3:** the API access token presented at `/otlp/`
   is dropped (audience separation; 34.5.1 `OTLP-AUD-NEG`).
 
-The audience and type negative tests named by TASK-34.5.1
+The audience negative tests named by TASK-34.5.1
 (`FE-AUD-NEG`, `BE-AUD-NEG`, `OP-AUD-NEG`, `OTLP-AUD-NEG`,
-its VC-3 and VC-7) are not repeated here; the checks above
+its VC-3 and VC-7) are not repeated here; VC-7 there is the
+collector `id_token` case, fulfilled via the endpoint's own
+audience `otlp-collector`, not via a `typ` check
+(docs/design-login-and-token-propagation.md sections 8.2
+and 12; TASK-59, option (c)). The checks above
 add only the history-, read-, retention-, and
 certificate-specific parts.
 

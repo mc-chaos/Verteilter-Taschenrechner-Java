@@ -302,6 +302,11 @@ docs/SPECS.md:124, FR-48):
 5. The JOSE header `typ` is exactly `at+jwt`. An `id_token`
    (header `typ` `JWT`) is thereby rejected as a bearer
    token (docs/adr/ADR-010-rauthy-as-identity-provider.md:71-73).
+   This `typ` rule applies to the Java resource servers. The
+   OTLP collector is the exception: its extension performs no
+   `typ` check, and the `id_token` separation there rests on
+   the endpoint's own audience instead (section 8.2, VC-7,
+   TASK-59 option (c)).
 
 Implementation fixing from the spike: the Spring Security
 default validator list rejects `at+jwt`, and disabling the
@@ -685,7 +690,7 @@ Therefore:
   no write access to the owner assignment.
 - **OTLP collector:** bearer token, audience
   `otlp-collector`. Audience only; no scope, no `sub`, no
-  role.
+  role, and no `typ` check (section 8.2, VC-7).
 - **IdP:** user credentials at its login page. It issues
   the `roles` claim and never accepts product input as a
   role.
@@ -798,11 +803,22 @@ The collector extension verifies signature, issuer,
 audience, and expiry, and checks no scope — spike-proven and
 matching this decision
 (docs/adr/ADR-014-authenticated-otlp-endpoint.md:71-74;
-TASK-34.4.7, facts lines 73-79). That the collector also
-enforces `typ: at+jwt` and rejects an `id_token` is not
-settled by the spike; it is verification condition VC-7 for
-story 34.7.8 (finding 34.4-R3,
-docs/uebergabe-m4.md:480-482).
+TASK-34.4.7, facts lines 73-79). It checks no token type:
+in version 0.167.0 the `oidcauthextension` (go-oidc) performs
+no `typ` check, so rejecting an `id_token` at the collector
+through `typ: at+jwt` enforcement is not reachable (finding
+34.4-R3, as superseded below). The human decided option (c)
+in TASK-59: the OTLP token is separated by its own claim
+value instead of by token type. The frontend mints it with
+its own audience `otlp-collector`, a claim an `id_token`
+cannot carry, and the collector checks exactly that audience
+(with signature, issuer, and expiry). An `id_token`
+presented at `/otlp/` is therefore dropped on audience
+grounds, not on type grounds. No scope is introduced by this
+decision: the extension checks no scope, and section 8.1
+stands. Proving this behaviour against the real IdP JWKS
+and the pinned Contrib image is verification condition VC-7
+for story 34.7.8.
 
 ## 9. Admin-API bootstrap for `allowed_resources` (D5)
 
@@ -946,7 +962,9 @@ beyond the 3600 s the spikes observed; the browser OTLP
 token obtain-and-renew path (explicitly out of spike scope,
 TASK-34.4.7, lines 35-36); rejection of a missing `sub` on
 product user paths (TASK-34.4.8, acceptance line 29);
-`typ` enforcement at the collector (VC-7); the physical
+`typ` enforcement at the collector — unavailable in the
+pinned extension; VC-7 rests on the audience separation of
+section 8.2 instead (TASK-59, option (c)); the physical
 token carriers fixed in section 6; and the step-ca path
 behind nginx (throwaway certificates only,
 docs/adr/ADR-011-step-ca-tls-termination.md:25-27).
@@ -996,11 +1014,17 @@ condition is discharged by demonstrated behaviour in story
   backend client's assigned `azp`; a user token and the
   backend-audience token are rejected, and no `sub` value
   is evaluated or required.
-- **VC-7 — Collector type check (34.7.8).** Against the
-  real IdP JWKS and the pinned contrib image, the collector
-  rejects an `id_token` presented as bearer token and
-  enforces `typ: at+jwt`, or the gap is reported as a
-  finding (finding 34.4-R3).
+- **VC-7 — Collector `id_token` rejection via audience, not
+  `typ` (34.7.8).** The pinned `oidcauthextension` 0.167.0
+  (go-oidc) checks no token type, so the collector does not
+  enforce `typ: at+jwt` (human decision TASK-59, option (c);
+  section 8.2). Against the real IdP JWKS and the pinned
+  Contrib image, the collector accepts the minted OTLP token
+  carrying its own audience `otlp-collector` and drops an
+  `id_token` presented as bearer token (HTTP 401,
+  accepted-spans delta 0) because the `id_token` does not
+  carry that audience. The collector checks signature,
+  issuer, audience, and expiry — no scope and no `typ`.
 - **VC-8 — `allowed_resources` bootstrap (34.7.3).** Two
   consecutive runs of the admin-API step leave the client
   configuration unchanged on the second run; exchanges for
@@ -1119,6 +1143,14 @@ in stories 34.6 and 34.7.
   browser obtains its OTLP token by exchanging the session
   user's token over an authenticated frontend endpoint
   (section 8.2).
+
+**Collector token-type boundary (TASK-59, option (c)):**
+decided by the human. The `oidcauthextension` 0.167.0
+(go-oidc) performs no `typ` check, so VC-7 is not fulfilled
+through `typ: at+jwt` enforcement at the collector. The
+separation rests on the minted OTLP token's own audience
+`otlp-collector` instead, which an `id_token` cannot carry
+and which the collector checks (section 8.2, VC-7).
 
 ## 14. References
 
