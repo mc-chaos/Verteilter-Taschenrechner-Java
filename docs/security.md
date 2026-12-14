@@ -72,3 +72,12 @@ Back-reference: [AGENTS.md](../AGENTS.md)
   management ports, not routed by nginx and not published by compose;
   `info` is not exposed over the web (FR-40 interpretation in
   [SPECS.md](SPECS.md)).
+- Internal workload hops use mutual TLS (ADR-015): nginx to
+  frontend, frontend to backend (SOAP), backend to the operator
+  services. The leaves (one per workload, SAN = service name) live
+  in the gitignored `secrets/mtls/<service>/` tree and are issued
+  from the development step-ca by `scripts/mtls-init.sh` — daily
+  or on `up`, because the leaves live 24 hours. After a renewal
+  the JVM services must be restarted to load the new leaf. For
+  client authentication the truststore holds only the step-ca
+  root.

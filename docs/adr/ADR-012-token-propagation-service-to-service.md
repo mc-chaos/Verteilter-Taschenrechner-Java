@@ -230,3 +230,68 @@ by it.
   `typ=at+jwt`, verifiable offline via JWKS; audience list
   and `allowed_resources` finding included
 - Triggering task: TASK-34.4.3
+
+## Nachtrag: Token carrier and workload audience/scope
+
+- **Date:** 2026-12-14
+- **Task:** `TASK-34.4.9`
+- **Status:** remains `accepted`; this addendum records the
+  prior fine-concept/design fixing and makes no new decision.
+- **Sources:** `docs/fein-konzept-m4-anmeldung-und-token.md`,
+  `docs/design-login-and-token-propagation.md` sections 5, 6
+  and 8; TASK-59 option (c) for the collector audience.
+
+### Decision recorded here
+
+- **SOAP hop (frontend to backend):** the exchanged user
+  token travels in the HTTP `Authorization: Bearer` header
+  of the SOAP HTTP transport, set by the frontend SOAP
+  client interceptor. It is not part of the SOAP body or a
+  SOAP header element. The backend validates it before
+  dispatch and requires audience `backend` and a present
+  `sub`.
+- **JMS reply hop (backend to frontend):** no bearer or user
+  token is carried. The hop is authenticated by the
+  per-workload broker credentials and by an HMAC-SHA256
+  message MAC over correlation ID, error-flag property and
+  XML payload, as already recorded as exception F7/H4 above.
+- **OTLP hop:** the OTLP collector has its own audience
+  `otlp-collector`. The frontend mints the browser telemetry
+  token server-side with its own client (`frontend`, via
+  token exchange with `allowed_resources` including
+  `otlp-collector`) for that audience; the browser keeps it
+  in memory only. The collector's `oidcauthextension`
+  checks signature, issuer, audience and expiry — no scope
+  and no `typ` check. An `id_token` is therefore dropped on
+  audience grounds, per TASK-59 option (c). IdP client
+  secrets are held separately per workload (B1).
+
+| Workload | Client | Expected `aud` | Scope |
+|----------|--------|----------------|-------|
+| Frontend (BFF) | `frontend` | `frontend` | `openid profile` |
+| Backend (SOAP) | `backend` | `backend` | none granted to callers |
+| Operator services | `backend` (caller) | `operator-service` | `operator:invoke` |
+| Cleanup job | `cleanup-job` | `cleanup-job` | none |
+| OTLP collector | — (resource server) | `otlp-collector` | none, by decision |
+
+The binding operator scope name is `operator:invoke`; the
+IdP rejects dots in scope names, which supersedes the
+design's earlier `operator.invoke` spelling.
+
+### Begründung
+
+A transport credential does not belong in the business
+contract, must be evaluated before the endpoint runs, and
+must not persist in the broker or dead-letter queue. The
+collector extension cannot enforce `typ`, so separation
+rests on the audience only the minted OTLP token carries.
+
+### Konsequenzen
+
+- Positive: each hop has a fixed carrier and each workload
+  a fixed audience/scope; a wrong-audience token is rejected
+  at its own endpoint (OTLP exports dropped, calculation
+  continues).
+- Negative: no Redis-like sharing is implied for tokens;
+  per-workload client secrets must be provisioned, stored
+  and rotated separately under invariant I7.

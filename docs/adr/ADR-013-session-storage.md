@@ -133,3 +133,47 @@ ends or logout occurs, the session is intended to continue.
 - [ADR-011](ADR-011-step-ca-tls-termination.md) — step-ca TLS
   termination by nginx, the HTTPS context for `Secure` cookies
 - TASK-34.4.4 — this triggering task
+
+## Nachtrag: Concrete session store
+
+- **Date:** 2026-12-14
+- **Task:** `TASK-34.4.10`
+- **Status:** remains `accepted`; this addendum records the
+  prior design fixing and makes no new decision.
+- **Sources:** `docs/design-login-and-token-propagation.md`
+  section 3; `docs/fein-konzept-m4-anmeldung-und-token.md`
+  sections 2 and 4 (S5).
+
+### Decision recorded here
+
+- The BFF holds the session server-side in the frontend
+  process (Spring Session in-memory store); there is no
+  Redis or other distributed cache. M4 operates exactly one
+  frontend instance, so no shared store is needed.
+- The browser carries only an opaque session reference in
+  an `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`Path=/`);
+  it carries no token, no `sub` and no role. The access
+  token is kept in memory only, server-side in the session.
+- A frontend restart ends all sessions; users sign in again.
+- Session expiry (or a refused refresh / ended IdP session)
+  destroys the session; protected requests then answer
+  `401` and a new sign-in is required.
+- A role change detected on a refreshed access token
+  discards the session instead of silently continuing with
+  the old authorities.
+
+### Begründung
+
+Invariant I4 forbids browser-held refresh tokens and
+requires the access token in memory. With a single
+frontend instance, an in-memory store satisfies that
+without introducing a cache component no source requires;
+the cost — sessions end at a restart — is accepted.
+
+### Konsequenzen
+
+- Positive: no token material in browser storage; refresh
+  and role checks stay server-side in the BFF.
+- Negative: a second frontend instance or rolling restart
+  would require sticky sessions or a shared store and a
+  re-evaluation; that is not part of M4.
