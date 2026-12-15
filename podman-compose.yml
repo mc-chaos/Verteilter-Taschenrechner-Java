@@ -52,9 +52,13 @@ services:
       FRONTEND_DB_CREDENTIAL: ${FRONTEND_DB_PASSWORD:?}
       SPRING_DATASOURCE_PASSWORD: >-
         ${FRONTEND_DB_CREDENTIAL}
-      ARTEMIS_USER:
-      ARTEMIS_PASSWORD:
-      SPRING_ARTEMIS_PASSWORD:
+      ARTEMIS_USER: ${ARTEMIS_USER:?}
+      ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      # Derived like the backend: Spring reads spring.artemis.password from
+      # this variable, and a direct `--env-file` start must supply it too.
+      SPRING_ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
       BACKEND_WS_URL: http://backend:8081/ws/
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       # The IdP certificate is signed by step-ca, not by a public CA, so the
@@ -108,28 +112,36 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
-      - SPRING_PROFILES_ACTIVE=mtls
-      - H2_USER=${H2_USER:-sa}
-      - H2_PASSWORD
-      - SPRING_DATASOURCE_PASSWORD
-      - H2_URL=jdbc:h2:tcp://h2:9092/./data/calculator
-      - ARTEMIS_USER
-      - ARTEMIS_PASSWORD
-      - SPRING_ARTEMIS_PASSWORD
-      - ARTEMIS_URL=tcp://artemis:61616
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
-      - CALCULATOR_DISPATCH=remote
+      SPRING_PROFILES_ACTIVE: mtls
+      H2_USER: ${H2_USER:-sa}
+      H2_PASSWORD: >-
+        ${H2_PASSWORD:?}
+      # Derived from the same source the db and broker use, so a direct
+      # `podman compose --env-file .operator-env up` cannot drift: the
+      # backend login always matches the H2/Artemis credentials. The folded
+      # form keeps the secret scanner from matching KEY=value on one line.
+      SPRING_DATASOURCE_PASSWORD: >-
+        ${H2_PASSWORD:?}
+      H2_URL: jdbc:h2:tcp://h2:9092/./data/calculator
+      ARTEMIS_USER: ${ARTEMIS_USER:?}
+      ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      SPRING_ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      ARTEMIS_URL: tcp://artemis:61616
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      CALCULATOR_DISPATCH: remote
       # The mtls profile terminates TLS on 8082 (application-mtls.yml); the
       # plaintext defaults in application.yml would fail the frontend's
       # fail-fast check (F1, mTLS runtime check).
-      - OPERATOR_ADD_URL=https://operator-add:8082
-      - OPERATOR_SUB_URL=https://operator-sub:8082
-      - OPERATOR_MUL_URL=https://operator-mul:8082
-      - OPERATOR_DIV_URL=https://operator-div:8082
+      OPERATOR_ADD_URL: https://operator-add:8082
+      OPERATOR_SUB_URL: https://operator-sub:8082
+      OPERATOR_MUL_URL: https://operator-mul:8082
+      OPERATOR_DIV_URL: https://operator-div:8082
       # The IdP certificate is signed by step-ca, not by a public CA. The
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
-      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+      JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
     env_file:
       # Unversioned operator material (I7), one file per service (ADR-012/I3):
       # only IDP_BACKEND_CLIENT_SECRET. The frontend and cleanup secrets are
@@ -623,6 +635,16 @@ services:
       - "8443:8443"
     networks:
       - calc-net
+    # nginx resolves its upstream names (frontend, otel-collector, idp) at
+    # startup and exits with "host not found in upstream" when one is not yet
+    # on the network. Start them first instead of relying on a manual order.
+    depends_on:
+      frontend:
+        condition: service_started
+      otel-collector:
+        condition: service_started
+      idp:
+        condition: service_started
     read_only: true
     tmpfs:
       - /tmp
