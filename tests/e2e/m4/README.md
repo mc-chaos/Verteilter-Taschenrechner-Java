@@ -59,6 +59,7 @@ stack.
 | Webui Restart Preserves The Session | session lifecycle (nginx restart) |
 | Frontend Restart Ends The Session | session lifecycle (frontend process restart) |
 | Access Token Is Silently Renewed | AUTH-REFRESH-CC, VC-1 |
+| Calculate Button Sends Csrf And Shows The Result | TASK-34.7.13 AC2 (the `#calculate` button posts with the CSRF header, renders the result and the history row; a header-less POST is rejected) |
 
 `transport_e2e.robot` proves:
 

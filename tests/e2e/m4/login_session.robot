@@ -11,6 +11,8 @@ Documentation     Browser login, session and logout checks over the HTTPS
 ...               TASK-34.7.10.3 (docs/testing.md, invariant I8).
 Library           Browser
 Library           Process
+Library           String
+Library           Collections
 Resource          resources/m4_variables.resource
 Resource          resources/m4_assertions.resource
 Suite Setup       Open Browser Session
@@ -115,6 +117,41 @@ Frontend Restart Ends The Session
     Reload
     Wait For Elements State    id=sign-in    visible
     Assert Signed Out
+
+Calculate Button Sends Csrf And Shows The Result
+    [Documentation]    TASK-34.7.13 AC2: the UI calculate action is the
+    ...    #calculate submit of #calc-form, not a hand-written fetch. The test
+    ...    proves the button path end to end: the POST /api/calculate request
+    ...    carries the CSRF header and token served by /api/csrf, the result
+    ...    area renders the result and the history lists the row. The
+    ...    counter-check shows the same POST without the header is rejected,
+    ...    so the header assertion is not vacuous.
+    [Tags]    calculate
+    Sign In As Test User
+    Fill Text    id=a    6
+    Fill Text    id=b    7
+    Select Options By    id=operator    value    mul
+    ${promise}=    Promise To    Wait For Response    **/api/calculate
+    Click    id=calculate
+    ${response}=    Wait For    ${promise}
+    Should Be Equal As Integers    ${response.status}    202
+    ...    Expected 202 Accepted from the calculate POST, got ${response.status}
+    ${csrf}=    Evaluate JavaScript    ${None}
+    ...    async () => await (await fetch('/api/csrf')).json()
+    ${header}=    Convert To Lower Case    ${csrf}[headerName]
+    Dictionary Should Contain Key    ${response.request.headers}    ${header}
+    ...    The UI calculate request must carry the CSRF header ${csrf}[headerName]
+    ${sent}=    Get From Dictionary    ${response.request.headers}    ${header}
+    Should Not Be Empty    ${sent}
+    ...    The CSRF header ${csrf}[headerName] must not be empty
+    Wait Until Keyword Succeeds    20s    500ms    Result Area Shows    Result: 42
+    Wait Until Keyword Succeeds    10s    500ms    History Lists    42
+    # Counter-check: the same POST without the CSRF header is rejected, so
+    # the header assertion above would fail if the button stopped sending it.
+    ${without}=    Evaluate JavaScript    ${None}
+    ...    async (input) => (await fetch('/api/calculate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(input)})).status
+    ...    arg=${{ {'a': '6', 'b': '7', 'operator': 'mul'} }}
+    Verify Status    ${without}    403
 
 Access Token Is Silently Renewed
     [Documentation]    AUTH-REFRESH-CC/VC-1: with a deliberately short
@@ -224,3 +261,13 @@ Entry Point Answers
 Frontend Reports Ended Session
     ${status}=    Session Api Status
     Verify Session Ended    ${status}
+
+Result Area Shows
+    [Arguments]    ${expected}
+    ${text}=    Get Text    id=result-area
+    Should Contain    ${text}    ${expected}
+
+History Lists
+    [Arguments]    ${expected}
+    ${text}=    Get Text    id=history-table
+    Should Contain    ${text}    ${expected}
