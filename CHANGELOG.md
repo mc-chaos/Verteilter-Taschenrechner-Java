@@ -81,12 +81,40 @@ SemVer is binding for every project. Version tags use the format
   closed or routed into the tasks as conditions. Open with
   the human: TASK-55 (queue-limits test and the split of
   TASK-34.7.3.2).
+- Login and BFF session (TASK-34.7): the frontend (BFF) holds
+  the tokens server-side in the `HttpSession`; the browser
+  receives only an opaque session cookie and never a token.
+  Refresh is serialized per session and follows the session
+  clocks (proactive at 1800 s, on-demand below 300 s remaining,
+  3600 s idle, 28800 s absolute bounds); a refused refresh, a
+  role change or an issuer mismatch destroys the session.
+- Token propagation (TASK-34.7): each SOAP call exchanges the
+  user access token per call via RFC 8693 for a
+  backend-audience token (no caching, no fallback); only the
+  exchanged token is sent to the backend, never the original
+  user token. Service hops keep their own clients, audiences
+  and scopes (ADR-012).
+- E2E bridge `scripts/e2e-env.sh` (TASK-34.7): sourcing it (not
+  executing it) bridges `secrets/idp/operator.conf` into the
+  variables the M4 E2E suites read (`M4_ADMIN_PASSWORD`,
+  `M4_USER1_PASSWORD`, `M4_USER2_PASSWORD`,
+  `IDP_TEST_PASSWORD`); it never prints a value and sourcing it
+  twice yields the same result.
+- Separate cleanup client secret (TASK-34.7.14): the cleanup
+  job has its own client (`cleanup-job`); its secret lives only
+  in `secrets/idp/cleanup.conf`, loaded solely by the cleanup
+  service. `scripts/idp-init.sh` migrates a legacy secret kept
+  in `frontend.conf` without printing it, so no container can
+  read another service's client secret (ADR-012, I3/I7).
 - ADR-015 (2026-12-14, TASK-34.7.20): mutual TLS between the
-  internal workloads is decided. The frontend-to-backend (SOAP)
-  and backend-to-operator hops are implemented with per-workload
-  leaves from the development step-ca (`scripts/mtls-init.sh`);
-  the nginx-to-frontend hop is pending (nginx still proxies
-  `http://frontend:8080`, the frontend has no TLS listener).
+  internal workloads is decided and implemented for all hops:
+  frontend-to-backend (SOAP) and backend-to-operator with
+  per-workload leaves from the development step-ca
+  (`scripts/mtls-init.sh`), and nginx-to-frontend
+  (`services/webui/frontend-proxy.conf` proxies
+  `https://frontend:8080`; the frontend TLS listener requires
+  a client certificate in `application-mtls.yml`; the WebUI
+  leaf comes from the renewal daemon).
 
 ### Changed
 
