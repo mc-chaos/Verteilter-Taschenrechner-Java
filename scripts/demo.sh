@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://localhost:8080}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BASE_URL="${BASE_URL:-https://localhost:8443}"
+CA_CERT="${CA_CERT:-$ROOT_DIR/secrets/step-ca/certs/root_ca.crt}"
 API_PATH="/api/history"
 
 if ! command -v curl >/dev/null 2>&1; then
   echo "ERROR: curl is required" >&2
   exit 1
 fi
+if [ ! -r "$CA_CERT" ]; then
+  echo "ERROR: CA certificate not readable at $CA_CERT" >&2
+  echo "Run scripts/step-ca-init.sh and start the stack first." >&2
+  exit 1
+fi
+
+# The entry point is HTTPS with the step-ca trust anchor; never disable
+# certificate verification (invariant I8).
+curl_ca() {
+  curl --cacert "$CA_CERT" "$@"
+}
 json_supported=0
 if curl --help all 2>/dev/null | grep -q -- '--json'; then
   json_supported=1
@@ -23,7 +36,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! curl -sf "$BASE_URL/" >/dev/null 2>&1; then
+if ! curl_ca -sf "$BASE_URL/" >/dev/null 2>&1; then
   echo "ERROR: WebUI not reachable at $BASE_URL" >&2
   exit 1
 fi
@@ -43,7 +56,7 @@ post_and_poll() {
   local a=$1 b=$2 op=$3
   local body code cid i status result err
   body=$(mktemp)
-  code=$(curl -s -o "$body" -w '%{http_code}' -X POST "$BASE_URL/api/calculate" \
+  code=$(curl_ca -s -o "$body" -w '%{http_code}' -X POST "$BASE_URL/api/calculate" \
     --json "{\"a\":\"$a\",\"b\":\"$b\",\"operator\":\"$op\"}" 2>/dev/null) || code="000"
   if [ "$code" != "202" ]; then
     printf '  POST HTTP %s: %s\n' "$code" "$(cat "$body" 2>/dev/null)"
@@ -61,7 +74,7 @@ post_and_poll() {
   for i in $(seq 1 10); do
     sleep 0.5
     body=$(mktemp)
-    code=$(curl -s -o "$body" -w '%{http_code}' "$BASE_URL/api/results/$cid" 2>/dev/null) || code="000"
+    code=$(curl_ca -s -o "$body" -w '%{http_code}' "$BASE_URL/api/results/$cid" 2>/dev/null) || code="000"
     if [ "$code" = "202" ]; then
       rm -f "$body"
       continue
@@ -94,7 +107,7 @@ post_error() {
   local a=$1 b=$2 op=$3
   local body code errcode
   body=$(mktemp)
-  code=$(curl -s -o "$body" -w '%{http_code}' -X POST "$BASE_URL/api/calculate" \
+  code=$(curl_ca -s -o "$body" -w '%{http_code}' -X POST "$BASE_URL/api/calculate" \
     --json "{\"a\":\"$a\",\"b\":\"$b\",\"operator\":\"$op\"}" 2>/dev/null) || code="000"
   errcode=$(python3 -c 'import sys,json; print(json.load(sys.stdin).get("code",""))' < "$body" 2>/dev/null) || errcode=""
   if [ -z "$errcode" ] && [ "$code" != "202" ]; then
@@ -173,7 +186,7 @@ BIG101=$(python3 -c "print('9'*101)")
 run_error "operand over 100-digit limit" "$BIG101" 1 add OPERAND_TOO_LONG
 
 echo "=== stored calculations ==="
-HJSON=$(curl -s "$BASE_URL$API_PATH" 2>/dev/null) || HJSON=""
+HJSON=$(curl_ca -s "$BASE_URL$API_PATH" 2>/dev/null) || HJSON=""
 if [ -z "$HJSON" ]; then
   echo "  ERROR: empty response"
   check "list assertion" 1

@@ -29,6 +29,9 @@ CLAUDE.local.md
 # MegaLinter
 megalinter-reports/
 
+# Operator environment of the compose stack (see config/operator-env/README.md)
+.operator-env
+
 # Python / uv
 .venv/
 .ruff_cache/
@@ -82,3 +85,7 @@ tmp/
 reports/
 # Projektlokale oh-my-opencode-Konfiguration ist Teil des Projekts
 !.opencode/oh-my-opencode-slim.json
+
+# step-ca operator material (invariant I7): CA password, CA keys and the
+# provisioner key are never versioned. Created by scripts/step-ca-init.sh.
+secrets/

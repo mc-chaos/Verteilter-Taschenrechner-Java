@@ -1,0 +1,24 @@
+spring:
+  ssl:
+    bundle:
+      pem:
+        mtls:
+          keystore:
+            certificate: file:/run/secrets/mtls/tls.crt
+            private-key: file:/run/secrets/mtls/tls.key
+          truststore:
+            certificate: file:/run/secrets/mtls-ca.crt
+  http:
+    client:
+      ssl:
+        bundle: mtls
+server:
+  ssl:
+    bundle: mtls
+    client-auth: need
+calculator:
+  operators:
+    add: https://operator-add:8082
+    sub: https://operator-sub:8082
+    mul: https://operator-mul:8082
+    div: https://operator-div:8082

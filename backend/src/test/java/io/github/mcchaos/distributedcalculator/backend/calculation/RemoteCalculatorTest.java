@@ -2,6 +2,7 @@ package io.github.mcchaos.distributedcalculator.backend.calculation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.boot.ssl.SslBundle;
 
 class RemoteCalculatorTest {
 
@@ -163,6 +165,15 @@ class RemoteCalculatorTest {
         assertThatThrownBy(() -> calculator.evaluate("2", "3", "add"))
                 .isInstanceOf(CalculationException.class)
                 .hasMessage("SERVICE_UNAVAILABLE");
+    }
+
+    @Test
+    void bundleWithPlainHttpOperatorFailsAtStartup() {
+        assertThatThrownBy(() -> new RemoteCalculator(
+                Map.of("add", "http://localhost:8080"), TIMEOUT, null, mock(SslBundle.class)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("add")
+                .hasMessageContaining("non-HTTPS");
     }
 
     private HttpServer server(Handler handler) throws IOException {

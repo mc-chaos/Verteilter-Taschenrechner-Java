@@ -1,12 +1,25 @@
+# H2 calculation database with the precompiled frontend triggers.
+#
+# The runtime image is a JRE, so H2 cannot compile trigger source at
+# CREATE TRIGGER time (no javac). The trigger classes are built in a JDK
+# stage and put on the H2 classpath; config/db/init registers them with
+# CALL 'fully.qualified.ClassName'.
 FROM docker.io/library/maven:3.9-eclipse-temurin-25 AS fetch
 RUN mvn -q dependency:get -Dartifact=com.h2database:h2:2.5.252 -Dtransitive=false \
  && mkdir -p /opt/h2 \
  && cp /root/.m2/repository/com/h2database/h2/2.5.252/h2-2.5.252.jar /opt/h2/h2.jar
 
+FROM docker.io/library/maven:3.9-eclipse-temurin-25 AS triggers
+WORKDIR /build
+COPY pom.xml .
+COPY src ./src
+RUN mvn -q -B package
+
 FROM docker.io/library/eclipse-temurin:25.0.5.1_2-jre
 COPY --from=fetch /opt/h2/h2.jar /opt/h2/h2.jar
+COPY --from=triggers /build/target/h2-triggers.jar /opt/h2/h2-triggers.jar
 RUN mkdir -p /data && chown 1001:1001 /data
 USER 1001:1001
 VOLUME /data
 EXPOSE 9092
-ENTRYPOINT ["java", "-cp", "/opt/h2/h2.jar", "org.h2.tools.Server", "-tcp", "-tcpAllowOthers", "-ifNotExists", "-baseDir", "/data"]
+ENTRYPOINT ["java", "-cp", "/opt/h2/h2.jar:/opt/h2/h2-triggers.jar", "org.h2.tools.Server", "-tcp", "-tcpAllowOthers", "-ifNotExists", "-baseDir", "/data"]

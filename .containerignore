@@ -1,0 +1,8 @@
+# Never send operator secrets into an image build context.
+# The compose build contexts are the repository root (see podman-compose.yml);
+# secrets/ holds the step-ca CA material and the provisioner key (invariant I7).
+secrets/
+worktrees/
+.git/
+target/
+node_modules/

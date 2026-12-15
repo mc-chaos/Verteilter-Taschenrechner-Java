@@ -1,0 +1,258 @@
+package io.github.mcchaos.distributedcalculator.frontend.session;
+
+import io.github.mcchaos.distributedcalculator.frontend.config.RolesClaimConverter;
+import jakarta.servlet.http.HttpSession;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.security.core.GrantedAuthority;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Owns the BFF session record inside the server-side {@link HttpSession}.
+ *
+ * <p>Every access checks the three clocks of {@link SessionPolicy}. A refresh
+ * is attempted only while all bounds allow it; a refused refresh or a reached
+ * bound destroys the session so protected views require a new sign-in.</p>
+ */
+public class BffSessionService {
+
+    public static final String SESSION_ATTRIBUTE =
+            "io.github.mcchaos.distributedcalculator.frontend.bff-session";
+
+    /** Outcome of {@link #ensureFresh(HttpSession)}. */
+    public enum State {
+        ABSENT,
+        ACTIVE,
+        REFRESHED,
+        DESTROYED
+    }
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /**
+     * Locks that serialize the work on one session. The session id selects the
+     * lock; a fixed stripe count keeps the registry bounded instead of leaking
+     * one lock per session.
+     */
+    private static final int LOCK_STRIPES = 64;
+    private static final Object[] SESSION_LOCKS = createLocks();
+
+    private final SessionPolicy policy;
+    private final TokenRefreshClient refreshClient;
+    private final Clock clock;
+
+    public BffSessionService(SessionPolicy policy,
+                             TokenRefreshClient refreshClient,
+                             Clock clock) {
+        this.policy = policy;
+        this.refreshClient = refreshClient;
+        this.clock = clock;
+    }
+
+    public void store(HttpSession httpSession, BffSession bffSession) {
+        httpSession.setAttribute(SESSION_ATTRIBUTE, bffSession);
+    }
+
+    public BffSession load(HttpSession httpSession) {
+        if (httpSession == null) {
+            return null;
+        }
+        Object value = httpSession.getAttribute(SESSION_ATTRIBUTE);
+        return value instanceof BffSession bffSession ? bffSession : null;
+    }
+
+    public State ensureFresh(HttpSession httpSession) {
+        // Two requests of the same browser session must not invalidate twice
+        // or refresh twice: both would read the old record and act on it.
+        synchronized (lockFor(httpSession)) {
+            BffSession session = load(httpSession);
+            if (session == null) {
+                return State.ABSENT;
+            }
+            Instant now = clock.instant();
+
+            // Bounds and refresh decision are re-evaluated under the lock: the
+            // record may have been refreshed or destroyed while waiting.
+            if (!policy.canRefresh(session, now)) {
+                return destroy(httpSession);
+            }
+
+            SessionPolicy.RefreshReason reason = policy.refreshReason(session, now);
+            if (reason == SessionPolicy.RefreshReason.NONE) {
+                policy.recordActivity(session, now);
+                return State.ACTIVE;
+            }
+            if (session.refreshToken() == null || session.refreshToken().isBlank()) {
+                return destroy(httpSession);
+            }
+
+            try {
+                TokenResponse tokens = refreshClient.refresh(session.refreshToken());
+                if (rolesChanged(session, tokens.accessToken())) {
+                    // The authorities in the SecurityContext still come from
+                    // the login, so a role change cannot be applied in place:
+                    // the session is dropped and the next request needs a new
+                    // sign-in.
+                    return destroy(httpSession);
+                }
+                if (!idTokenIssuerMatches(session, tokens.idToken())) {
+                    // Same fail-closed rule as a refused refresh: a rotated id
+                    // token from another issuer is never adopted.
+                    return destroy(httpSession);
+                }
+                session.applyRefresh(
+                        tokens.accessToken(),
+                        tokens.accessTokenIssuedAt(),
+                        tokens.accessTokenExpiresAt(),
+                        tokens.refreshToken(),
+                        tokens.idToken());
+                policy.recordRefresh(session, now);
+                return State.REFRESHED;
+            } catch (RuntimeException error) {
+                return destroy(httpSession);
+            }
+        }
+    }
+
+    /** Ends the session, tolerating a concurrent or container-side invalidation. */
+    private static State destroy(HttpSession httpSession) {
+        try {
+            httpSession.invalidate();
+        } catch (IllegalStateException alreadyInvalidated) {
+            // A real container rejects a second invalidation with
+            // IllegalStateException; the outcome (session gone) is the same.
+        }
+        return State.DESTROYED;
+    }
+
+    private static Object lockFor(HttpSession httpSession) {
+        String id = httpSession.getId();
+        int hash = id != null ? id.hashCode() : System.identityHashCode(httpSession);
+        return SESSION_LOCKS[Math.floorMod(hash, SESSION_LOCKS.length)];
+    }
+
+    private static Object[] createLocks() {
+        Object[] locks = new Object[LOCK_STRIPES];
+        for (int i = 0; i < locks.length; i++) {
+            locks[i] = new Object();
+        }
+        return locks;
+    }
+
+    /**
+     * Whether a refreshed id token is acceptable: absent, or carrying the same
+     * issuer as the id token that established the session.
+     *
+     * <p>The login id token was validated against the configured issuer before
+     * the session was stored ({@code SecurityConfig.requireIdTokenIssuer}), so
+     * it is the trusted reference here. A refreshed id token is checked the
+     * same way as at login, and an unreadable or missing reference fails
+     * closed: the caller destroys the session.</p>
+     */
+    static boolean idTokenIssuerMatches(BffSession session, String refreshedIdToken) {
+        if (refreshedIdToken == null || refreshedIdToken.isBlank()) {
+            return true;
+        }
+        Optional<String> expected = issuerOf(session.idToken());
+        Optional<String> actual = issuerOf(refreshedIdToken);
+        return expected.isPresent() && actual.isPresent()
+                && normalizeIssuer(expected.get()).equals(normalizeIssuer(actual.get()));
+    }
+
+    /** Reads the {@code iss} claim of a JWT-shaped token. */
+    private static Optional<String> issuerOf(String token) {
+        if (token == null || token.isBlank()) {
+            return Optional.empty();
+        }
+        String[] parts = token.split("\\.");
+        if (parts.length < 2) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode payload = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[1]));
+            JsonNode issuer = payload.path("iss");
+            return issuer.isTextual() && !issuer.asText().isBlank()
+                    ? Optional.of(issuer.asText())
+                    : Optional.empty();
+        } catch (RuntimeException error) {
+            return Optional.empty();
+        }
+    }
+
+    /** Trims an issuer and drops trailing slashes, as the login check does. */
+    private static String normalizeIssuer(String issuer) {
+        String normalized = issuer.trim();
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
+    }
+
+    /**
+     * Whether a refreshed access token carries a different role set than the
+     * session.
+     *
+     * <p>An unreadable token (not a JWT) yields no role information and is
+     * treated as unchanged: the token comes straight from the IdP token
+     * endpoint over the server-side TLS connection, and only its claim is read
+     * here to notice a change, not to authorize. Same trust argument as
+     * {@code OtlpTokenInspector}.</p>
+     */
+    static boolean rolesChanged(BffSession session, String accessToken) {
+        Optional<Set<String>> refreshed = rolesFromAccessToken(accessToken);
+        return refreshed.isPresent() && !refreshed.get().equals(sessionRoles(session));
+    }
+
+    private static Set<String> sessionRoles(BffSession session) {
+        return session.roles().stream()
+                .filter(role -> role.startsWith("ROLE_"))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static Optional<Set<String>> rolesFromAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return Optional.empty();
+        }
+        String[] parts = accessToken.split("\\.");
+        if (parts.length < 2) {
+            return Optional.empty();
+        }
+        JsonNode payload;
+        try {
+            payload = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[1]));
+        } catch (RuntimeException error) {
+            return Optional.empty();
+        }
+        List<String> raw = new ArrayList<>();
+        JsonNode claim = payload.path(RolesClaimConverter.ROLES_CLAIM);
+        if (claim.isArray()) {
+            claim.forEach(entry -> raw.add(entry.asText()));
+        } else if (claim.isTextual()) {
+            raw.add(claim.asText());
+        }
+        return Optional.of(RolesClaimConverter.mapRoles(raw).stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toUnmodifiableSet()));
+    }
+
+    /**
+     * Reads the logout hint and ends the application session.
+     *
+     * @return the id token for {@code id_token_hint}, or {@code null}
+     */
+    public String endSession(HttpSession httpSession) {
+        BffSession session = load(httpSession);
+        String idToken = session == null ? null : session.idToken();
+        if (httpSession != null) {
+            httpSession.invalidate();
+        }
+        return idToken;
+    }
+}

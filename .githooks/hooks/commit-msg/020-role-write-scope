@@ -10,7 +10,7 @@
 # outside the write ownership of that role.
 #
 # In addition to the prefix check, role `prover` may not write manifest
-# files under `tests/`. Recognised basenames: pyproject.toml,
+# files under the test trees (`tests/`, `src/test/`). Recognised basenames: pyproject.toml,
 # uv.lock, Cargo.toml, Cargo.lock, package.json, package-lock.json,
 # pnpm-lock.yaml, tsconfig.json. The prover writes tests, not manifests;
 # manifests are smith's concern.
@@ -115,7 +115,7 @@ smith)
   role_paths="src/ crates/ backend/ frontend/ contract/ services/backend/ services/frontend/ services/webui/ Cargo.toml Cargo.lock package.json package-lock.json pnpm-lock.yaml tsconfig.json tests/Cargo.toml pom.xml mvnw mvnw.cmd .mvn/ VERSION"
   ;;
 prover)
-  role_paths="tests/"
+  role_paths="tests/ **/src/test/**"
   ;;
 warden)
   role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .markdownlint.yaml .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/ *.example LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md"
@@ -133,7 +133,7 @@ judge)
   ;;
 esac
 
-# Manifest basenames that role `prover` may not write under `tests/`.
+# Manifest basenames that role `prover` may not write under the test trees.
 is_manifest() {
   case "$(basename "$1")" in
   Cargo.toml | Cargo.lock | package.json | package-lock.json | pnpm-lock.yaml | tsconfig.json | pom.xml)
@@ -147,13 +147,15 @@ is_manifest() {
 
 violations=()
 manifest_violations=()
-# role_paths is a space-separated list of patterns. Disable pathname
-# expansion so each pattern is matched literally by `case` below instead
-# of being expanded against the working tree (e.g. `*/codemap.md`).
+# role_paths is a space-separated list of patterns. Split it into an array
+# so each pattern is matched literally by `case` below instead of being
+# expanded against the working tree (e.g. `*/codemap.md`). Pathname
+# expansion stays disabled until `set +f` further down.
+read -r -a role_path_list <<< "$role_paths"
 set -f
 for file in "${staged[@]}"; do
   allowed=0
-  for prefix in $role_paths; do
+  for prefix in "${role_path_list[@]}"; do
     case "$prefix" in
     */)
       case "$file" in
@@ -178,7 +180,7 @@ for file in "${staged[@]}"; do
   fi
   if [ "$role" = "prover" ]; then
     case "$file" in
-    tests/*)
+    tests/* | src/test/* | */src/test/*)
       if is_manifest "$file"; then
         manifest_violations+=("$file")
       fi

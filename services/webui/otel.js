@@ -12,6 +12,132 @@ function readTraceparent() {
 
 function nowNs() { return (BigInt(Date.now()) * 1000000n).toString(); }
 
+// --- In-memory OTLP token ---------------------------------------------------
+//
+// The OTLP token is short lived and is kept in a JavaScript variable only:
+// never in localStorage, never in sessionStorage, never in a readable cookie.
+// It is renewed silently at half-life through POST /api/otlp-token and once
+// more on an OTLP 401. When no token can be minted (401, 429, 5xx, network)
+// telemetry is dropped silently: the calculation continues and the user is
+// not told.
+
+const OTLP_TOKEN_ENDPOINT = "/api/otlp-token";
+const OTLP_TOKEN_DEFAULT_LIFETIME_MS = 300000; // 300 s design value
+const OTLP_RENEW_AT_FRACTION = 0.5;            // renew at half-life
+const OTLP_MIN_MINT_INTERVAL_MS = 30000;       // mint bound: 1 token per 30 s
+
+let otlpToken = null;
+let otlpTokenExpiresAt = 0;
+let otlpRenewTimer = null;
+let otlpMintPromise = null;
+let otlpLastMintAt = 0;
+let otlpCsrf = null;
+
+function clearOtlpToken() {
+  otlpToken = null;
+  otlpTokenExpiresAt = 0;
+  if (otlpRenewTimer !== null) {
+    clearTimeout(otlpRenewTimer);
+    otlpRenewTimer = null;
+  }
+}
+
+function scheduleOtlpRenewal(lifetimeMs) {
+  if (otlpRenewTimer !== null) clearTimeout(otlpRenewTimer);
+  const delay = Math.max(1000, Math.floor(lifetimeMs * OTLP_RENEW_AT_FRACTION));
+  otlpRenewTimer = setTimeout(() => {
+    otlpRenewTimer = null;
+    otlpToken = null;
+    mintOtlpToken().catch(() => {});
+  }, delay);
+}
+
+async function fetchOtlpCsrf() {
+  if (otlpCsrf) return otlpCsrf;
+  try {
+    const r = await fetch("/api/csrf");
+    if (!r.ok) return null;
+    otlpCsrf = await r.json();
+    return otlpCsrf;
+  } catch (e) {
+    return null;
+  }
+}
+
+function mintOtlpToken() {
+  if (otlpMintPromise) return otlpMintPromise;
+  if (otlpToken && Date.now() - otlpLastMintAt < OTLP_MIN_MINT_INTERVAL_MS) {
+    return Promise.resolve(otlpToken);
+  }
+  otlpMintPromise = (async () => {
+    try {
+      const csrf = await fetchOtlpCsrf();
+      if (!csrf) return null;
+      otlpLastMintAt = Date.now();
+      const res = await fetch(OTLP_TOKEN_ENDPOINT, {
+        method: "POST",
+        headers: { "Accept": "application/json", [csrf.headerName]: csrf.token },
+      });
+      if (res.status === 429 || !res.ok) {
+        // Mint bound exceeded, session gone or server error: no telemetry.
+        clearOtlpToken();
+        return null;
+      }
+      const data = await res.json();
+      const minted = data.token || data.access_token || data.otlpToken;
+      if (!minted) {
+        clearOtlpToken();
+        return null;
+      }
+      const lifetime = Number(data.expires_in) > 0
+        ? Number(data.expires_in) * 1000
+        : OTLP_TOKEN_DEFAULT_LIFETIME_MS;
+      otlpToken = minted;
+      otlpTokenExpiresAt = Date.now() + lifetime;
+      scheduleOtlpRenewal(lifetime);
+      return otlpToken;
+    } catch (e) {
+      clearOtlpToken();
+      return null;
+    } finally {
+      otlpMintPromise = null;
+    }
+  })();
+  return otlpMintPromise;
+}
+
+async function currentOtlpToken() {
+  if (otlpToken && Date.now() < otlpTokenExpiresAt) return otlpToken;
+  return mintOtlpToken();
+}
+
+async function postSpan(body, token) {
+  return fetch("/otlp/v1/traces", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { "Authorization": "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+async function sendSpan(body) {
+  let token = await currentOtlpToken();
+  if (!token) return; // silently no telemetry
+  try {
+    let res = await postSpan(body, token);
+    if (res.status === 401) {
+      // Token rejected: drop it, mint once more, retry once.
+      clearOtlpToken();
+      token = await mintOtlpToken();
+      if (!token) return;
+      res = await postSpan(body, token);
+    }
+    if (res.status === 401 || res.status === 429) clearOtlpToken();
+  } catch (e) { /* telemetry never affects the calculation */ }
+}
+
 async function sendCalculateSpan(correlationId) {
   const ctx = readTraceparent();
   if (!ctx) return;
@@ -40,16 +166,17 @@ async function sendCalculateSpan(correlationId) {
         }],
       }],
     };
-    try {
-      await fetch("/otlp/v1/traces", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-    } catch (e) { /* ignore */ }
+    await sendSpan(body);
   }, 10);
 }
 
 // The correlation id is only known after the POST response, so app.js calls
 // this once it has one; the span stays fire-and-forget.
 window.sendCalculateSpan = sendCalculateSpan;
+
+// Called by app.js on logout or when the session is gone; drops the token and
+// the pending renewal so no telemetry leaves the page afterwards.
+window["resetOtlpToken"] = function resetOtlpToken() {
+  clearOtlpToken();
+  otlpCsrf = null;
+};

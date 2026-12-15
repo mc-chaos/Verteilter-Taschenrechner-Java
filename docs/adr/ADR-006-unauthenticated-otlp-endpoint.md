@@ -11,7 +11,10 @@
 
 ## Status
 
-`accepted`
+`superseded`
+
+Superseded by ADR-014 from 2026-12-12: ADR-014 protects the
+OTLP endpoint and replaces this decision.
 
 ## Context
 
