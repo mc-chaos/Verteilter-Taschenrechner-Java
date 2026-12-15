@@ -231,6 +231,84 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void unauthorizedInvalidGrantBodyDestroysTheSession() {
+        // The token endpoint may answer 401 as well; the body carries the code.
+        BffSessionService service = service(START.plusSeconds(1800), token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.UNAUTHORIZED, "401 Unauthorized", HttpHeaders.EMPTY,
+                            "{\"error\":\"invalid_grant\"}".getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+    }
+
+    @Test
+    void oauth2InvalidGrantDestroysTheSession() {
+        BffSessionService service = service(START.plusSeconds(1800), token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new OAuth2AuthenticationException(new OAuth2Error("invalid_grant")));
+        });
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+    }
+
+    @Test
+    void badRequestWithAnEmptyBodyKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            new byte[0], StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void badRequestWithANonJsonBodyKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            "<html><body>Bad Request</body></html>"
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void temporarilyUnavailableWithInvalidGrantInTheDescriptionKeepsTheSession() {
+        // Only the error code decides. The substring in the description is
+        // prose and must not destroy the session.
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            ("{\"error\":\"temporarily_unavailable\","
+                                    + "\"error_description\":\"upstream said invalid_grant\"}")
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
     void idleBoundDestroysTheSessionWithoutRefresh() {
         AtomicReference<Boolean> refreshed = new AtomicReference<>(false);
         BffSessionService service = service(START.plusSeconds(3600), token -> {
