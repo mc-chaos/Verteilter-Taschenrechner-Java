@@ -6,10 +6,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -105,7 +107,7 @@ class BffSessionServiceConcurrencyTest {
                     } else {
                         secondRefresh.countDown();
                     }
-                    return new TokenResponse("access-" + call, "refresh-" + call, null,
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-" + call, null,
                             now, now.plusSeconds(3600));
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
@@ -131,6 +133,18 @@ class BffSessionServiceConcurrencyTest {
             pool.shutdown();
         }
         return futures;
+    }
+
+    /** A JWT-shaped access token whose payload carries the given {@code roles} claim. */
+    private static String accessTokenWithRoles(String... roles) {
+        String header = base64Url("{\"alg\":\"none\"}");
+        String payload = base64Url("{\"roles\":[\"" + String.join("\",\"", roles) + "\"]}");
+        return header + "." + payload + ".signature";
+    }
+
+    private static String base64Url(String value) {
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
     private static void awaitBoth(List<Future<BffSessionService.State>> futures) throws Exception {
