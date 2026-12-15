@@ -27,7 +27,10 @@
 #     'git ls-files --error-unmatch' from the repo root),
 #   - never pipe git commands into another command (no pipes),
 #   - .opencode/, .agents/, scripts/, worktrees/ and the workspace root are
-#     never touched.
+#     never touched,
+#   - gate evidence directories (judge/, validator/) are never proposed as
+#     deletion candidates and are never used as targets: their logs are the
+#     proof of a gate run and stay until the task is closed.
 
 set -euo pipefail
 
@@ -53,6 +56,12 @@ workspace="$(cd "$script_dir/.." && pwd -P)"
 # Protected directories directly under the workspace root. These, the
 # workspace root itself and the filesystem root are never touched.
 protected_names=(.opencode .agents scripts worktrees)
+
+# Gate evidence directories. Their logs (tmp/judge/, tmp/validator/) prove a
+# gate run and must survive until the task is closed, so entries with these
+# names are never candidates and such directories are never targets. The
+# check is by name below every target, not only below tmp/.
+gate_evidence_names=(judge validator)
 
 apply=0
 older_minutes=60
@@ -118,6 +127,15 @@ is_protected() {
   return 1
 }
 
+# 0 (true) if the last path component names a gate evidence directory.
+is_gate_evidence() {
+  local name="${1##*/}" n
+  for n in "${gate_evidence_names[@]}"; do
+    [ "$name" = "$n" ] && return 0
+  done
+  return 1
+}
+
 # 0 (true) if <rel> (relative to the repo root) is tracked by git.
 # ":(literal)" prevents wildcard characters in file names from being
 # interpreted as globs, so a tracked file is never missed.
@@ -172,6 +190,9 @@ for target in "${dirs[@]}"; do
   if is_protected "$target_abs"; then
     die "Protected directory is not touched: $target_abs"
   fi
+  if is_gate_evidence "$target_abs"; then
+    die "Gate evidence directory is not touched: $target_abs"
+  fi
 
   # Determine the repo root if the target lies in a Git repository.
   git_root=""
@@ -186,6 +207,13 @@ for target in "${dirs[@]}"; do
     # link target.
     if [ -L "$entry" ]; then
       echo "Skipped (symbolic link): $entry"
+      continue
+    fi
+
+    # Gate evidence is never a candidate, even when it is old: the logs are
+    # the proof of a gate run and are removed only with the task.
+    if is_gate_evidence "$entry"; then
+      echo "Skipped (gate evidence): $entry"
       continue
     fi
 
