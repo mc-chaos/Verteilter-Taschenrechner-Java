@@ -115,7 +115,6 @@ SemVer is binding for every project. Version tags use the format
   `https://frontend:8080`; the frontend TLS listener requires
   a client certificate in `application-mtls.yml`; the WebUI
   leaf comes from the renewal daemon).
-
 - M4 acceptance evidence (TASK-34.8):
   `docs/nachweise/TASK-34.8.md` checks every epic criterion
   (TASK-34) against the recorded evidence (224 Maven tests
@@ -133,6 +132,11 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Every question, decision or approval item for the human is
+  created as a backlog task assigned to `Mensch`.
+- The trigger for `create codemap` is documented as on demand.
+- the secret scan hook uses a gitleaks configuration that
+  allowlists the generated codemap state
 - TASK-60 decision (human, 2026-12-14) documented in
   `docs/fein-konzept-m4-anmeldung-und-token.md` (section 2.4):
   the proof of silent refresh stays at unit/BFF level
@@ -143,11 +147,6 @@ SemVer is binding for every project. Version tags use the format
   against the 1800 s proactive refresh threshold. No
   lifetime, threshold or project IdP configuration change
   is decided by this entry.
-- Every question, decision or approval item for the human is
-  created as a backlog task assigned to `Mensch`.
-- The trigger for `create codemap` is documented as on demand.
-- the secret scan hook uses a gitleaks configuration that
-  allowlists the generated codemap state
 
 ### Fixed
 

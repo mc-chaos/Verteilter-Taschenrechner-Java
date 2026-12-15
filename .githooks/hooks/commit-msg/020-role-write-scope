@@ -147,9 +147,12 @@ is_manifest() {
 
 violations=()
 manifest_violations=()
-# Split into an array so glob characters in a prefix are kept literally
-# instead of being expanded by pathname expansion.
+# role_paths is a space-separated list of patterns. Split it into an array
+# so each pattern is matched literally by `case` below instead of being
+# expanded against the working tree (e.g. `*/codemap.md`). Pathname
+# expansion stays disabled until `set +f` further down.
 read -r -a role_path_list <<< "$role_paths"
+set -f
 for file in "${staged[@]}"; do
   allowed=0
   for prefix in "${role_path_list[@]}"; do
