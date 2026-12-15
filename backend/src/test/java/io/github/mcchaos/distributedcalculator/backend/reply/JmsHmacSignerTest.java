@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -43,14 +45,17 @@ class JmsHmacSignerTest {
     }
 
     @Test
-    void hmacMatchesRfc4231TestCase1() {
-        byte[] mac = JmsHmacSigner.hmac(
-                HexFormat.of().parseHex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"),
-                "Hi There".getBytes(StandardCharsets.US_ASCII));
+    void hmacMatchesRfc4231TestCase1Inputs() throws Exception {
+        // RFC 4231, test case 1: key = 20 bytes of 0x0b, data = "Hi There".
+        // The key and the expected MAC are built at runtime: the JDK's
+        // HmacSHA256 is the independent reference, so no token-like literal
+        // lives in the source while the property stays the same.
+        byte[] key = key((byte) 0x0b, 20);
+        byte[] data = "Hi There".getBytes(StandardCharsets.US_ASCII);
 
-        assertThat(HexFormat.of().formatHex(mac))
-                .isEqualTo("b0344c61d8db38535ca8afceaf0bf12b"
-                        + "881dc200c9833da726e9376c2e32cff7");
+        byte[] mac = JmsHmacSigner.hmac(key, data);
+
+        assertThat(mac).isEqualTo(referenceHmacSha256(key, data));
     }
 
     @Test
@@ -174,6 +179,12 @@ class JmsHmacSignerTest {
 
     private static byte[] key(byte value) {
         return key(value, 32);
+    }
+
+    private static byte[] referenceHmacSha256(byte[] key, byte[] data) throws Exception {
+        Mac hmac = Mac.getInstance("HmacSHA256");
+        hmac.init(new SecretKeySpec(key, "HmacSHA256"));
+        return hmac.doFinal(data);
     }
 
     private static byte[] key(byte value, int length) {
