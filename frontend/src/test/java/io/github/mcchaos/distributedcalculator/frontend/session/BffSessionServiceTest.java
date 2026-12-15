@@ -153,6 +153,14 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void emptyPayloadSegmentIsTreatedAsAChange() {
+        // An empty payload carries no role information and must not throw:
+        // it fails closed like any other unreadable token.
+        assertThat(BffSessionService.rolesChanged(session(START), "header..signature")).isTrue();
+        assertThat(BffSessionService.rolesChanged(session(START), "a..c")).isTrue();
+    }
+
+    @Test
     void refusedRefreshDestroysTheSession() {
         BffSessionService service = service(START.plusSeconds(1800), token -> {
             throw new RefreshFailedException("invalid_grant", null);
