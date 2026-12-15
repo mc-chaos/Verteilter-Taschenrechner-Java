@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidationException;
@@ -94,6 +95,17 @@ class OperatorSecurityTest {
     void tokenOfAnotherAuthorizedPartyIsRejected() throws Exception {
         mockMvc.perform(post("/calculate")
                         .header("Authorization", "Bearer wrong-azp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CALCULATION))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void malformedBearerTokenIsRejected() throws Exception {
+        // A broken JWT (invalid signature / undecodable token) never reaches the calculator.
+        when(jwtDecoder.decode("malformed")).thenThrow(new BadJwtException("Malformed JWT"));
+        mockMvc.perform(post("/calculate")
+                        .header("Authorization", "Bearer malformed")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CALCULATION))
                 .andExpect(status().isUnauthorized());
