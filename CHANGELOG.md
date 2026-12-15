@@ -178,6 +178,14 @@ SemVer is binding for every project. Version tags use the format
   (`HttpTokenRefreshClient`, TASK-78): one token request is bounded
   to 5 seconds. A timeout is a transient error and keeps the
   session and its tokens, as in TASK-72.
+- BFF handling of an already invalidated `HttpSession`
+  (`BffSessionService.load` / `endSession` and `BffSessionFilter`,
+  TASK-77): `load` returns `null` when reading an invalidated
+  session raises `IllegalStateException`, and `endSession` no longer
+  fails or invalidates twice where a concurrent logout or the
+  container already ended the session. The filter detects such a
+  session via `BffSessionService.isInvalidated` and answers 401
+  without continuing the filter chain.
 - IdP trusted proxies now have a single source (TASK-73):
   `TRUSTED_PROXIES=10.89.0.0/16` in the `idp` service in
   `podman-compose.yml` is the only effective value; the contradictory

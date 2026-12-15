@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -402,6 +403,37 @@ class BffSessionServiceTest {
 
         assertThat(service.endSession(httpSession)).isEqualTo("id-1");
         verify(httpSession).invalidate();
+    }
+
+    @Test
+    void loadOfAnAlreadyInvalidatedSessionReturnsNull() {
+        // A concurrent logout or the container can invalidate the session
+        // between lookup and read. A real session object rejects the read with
+        // IllegalStateException; load must report it as gone instead.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        servletSession.invalidate();
+        BffSessionService service = new BffSessionService(
+                policy, token -> {
+                    throw new AssertionError("must not refresh");
+                }, Clock.fixed(START, ZoneOffset.UTC));
+
+        assertThat(service.load(servletSession)).isNull();
+    }
+
+    @Test
+    void endSessionOfAnAlreadyInvalidatedSessionDoesNotFail() {
+        // Logout must not answer 500 just because another request or the
+        // container ended the session first; there is no logout hint left.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        servletSession.invalidate();
+        BffSessionService service = new BffSessionService(
+                policy, token -> {
+                    throw new AssertionError("must not refresh");
+                }, Clock.fixed(START, ZoneOffset.UTC));
+
+        assertThat(service.endSession(servletSession)).isNull();
     }
 
     /**

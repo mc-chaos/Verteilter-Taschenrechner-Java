@@ -28,13 +28,23 @@ public class BffSessionFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         HttpSession httpSession = request.getSession(false);
-        if (httpSession != null && sessions.load(httpSession) != null
-                && sessions.ensureFresh(httpSession) == BffSessionService.State.DESTROYED) {
-            // The session was invalidated (expired, refused refresh): the
-            // request must not continue with the SecurityContext loaded from
-            // the now dead session.
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return;
+        if (httpSession != null) {
+            if (sessions.isInvalidated(httpSession)) {
+                // The container still handed out the session object although
+                // it was invalidated (concurrent logout, expiry): the request
+                // must not continue with a SecurityContext from a dead
+                // session.
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
+            if (sessions.load(httpSession) != null
+                    && sessions.ensureFresh(httpSession) == BffSessionService.State.DESTROYED) {
+                // The session was invalidated (expired, refused refresh): the
+                // request must not continue with the SecurityContext loaded
+                // from the now dead session.
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
         }
         filterChain.doFilter(request, response);
     }
