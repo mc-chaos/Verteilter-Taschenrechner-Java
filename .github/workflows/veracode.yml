@@ -34,14 +34,15 @@ jobs:
       # to get the Action run status
       actions: read
     runs-on: ubuntu-latest
+    env:
+      VERACODE_API_ID: ${{ secrets.VERACODE_API_ID }}
+      VERACODE_API_KEY: ${{ secrets.VERACODE_API_KEY }}
     steps:
 
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it and copies all
       # sources into ZIP file for submitting for analysis. Replace this section with your applications
       # build steps
       - uses: actions/checkout@v7
-        with:
-          repository: ''
 
       - run: zip -r veracode-scan-target.zip ./
 
@@ -53,14 +54,24 @@ jobs:
         with:
           java-version: 8
           distribution: 'temurin'
-      - run: java -jar pipeline-scan.jar --veracode_api_id "${{secrets.VERACODE_API_ID}}" --veracode_api_key "${{secrets.VERACODE_API_KEY}}" --fail_on_severity="Very High, High" --file veracode-scan-target.zip
+      - name: Run Veracode pipeline scan
+        if: ${{ env.VERACODE_API_ID != '' && env.VERACODE_API_KEY != '' }}
+        run: >-
+          java -jar pipeline-scan.jar
+          --veracode_api_id "$VERACODE_API_ID"
+          --veracode_api_key "$VERACODE_API_KEY"
+          --fail_on_severity="Very High, High"
+          --file veracode-scan-target.zip
         continue-on-error: true
       - name: Convert pipeline scan output to SARIF format
         id: convert
+        if: ${{ hashFiles('results.json') != '' }}
         uses: veracode/veracode-pipeline-scan-results-to-sarif@ff08ae5b45d5384cb4679932f184c013d34da9be
         with:
           pipeline-results-json: results.json
-      - uses: github/codeql-action/upload-sarif@v4
+      - name: Upload SARIF file
+        if: ${{ hashFiles('veracode-results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
         with:
           # Path to SARIF file relative to the root of the repository
           sarif_file: veracode-results.sarif
