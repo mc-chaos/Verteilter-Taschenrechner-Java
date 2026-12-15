@@ -66,7 +66,7 @@ jobs:
       - name: Convert pipeline scan output to SARIF format
         id: convert
         if: ${{ hashFiles('results.json') != '' }}
-        uses: veracode/veracode-pipeline-scan-results-to-sarif@ff08ae5b45d5384cb4679932f184c013d34da9be
+        uses: veracode/veracode-pipeline-scan-results-to-sarif@a968aed9d556a0af204bf6dc7f8f1884e19839bc
         with:
           pipeline-results-json: results.json
       - name: Upload SARIF file
