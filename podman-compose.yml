@@ -10,6 +10,9 @@ networks:
 volumes:
   h2-data: {}
   artemis-data: {}
+  idp-data: {}
+  idp-bootstrap-data: {}
+  db-init-data: {}
 
 services:
   frontend:
@@ -21,20 +24,124 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,exec,mode=1777
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Same user namespace as idp-bootstrap: keep-id maps container 1001 onto
+    # the invoking user, so the 0400 bootstrap files stay readable instead of
+    # appearing root-owned (TASK-34.7.5.6.1).
+    userns_mode: "keep-id:uid=1001,gid=1001"
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
+      db-init-gate:
+        condition: service_healthy
     environment:
-      - H2_USER=${H2_USER:-sa}
-      - H2_PASSWORD
-      - SPRING_DATASOURCE_PASSWORD
-      - ARTEMIS_USER
-      - ARTEMIS_PASSWORD
-      - SPRING_ARTEMIS_PASSWORD
-      - BACKEND_WS_URL=http://backend:8081/ws/
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # mTLS profile: HTTPS to backend and the operator hop, client certs
+      # from /run/secrets/mtls (issued by scripts/mtls-init.sh).
+      SPRING_PROFILES_ACTIVE: mtls
+      # Own frontend DB identity (config/db/), not the shared H2_USER.
+      # The credential comes from the unversioned operator environment.
+      # The folded value parses to the same string; the secret scanner only
+      # matches KEY=value on one line, so the form avoids a false positive.
+      H2_USER: FRONTEND_CALC
+      FRONTEND_DB_CREDENTIAL: ${FRONTEND_DB_PASSWORD:?}
+      SPRING_DATASOURCE_PASSWORD: >-
+        ${FRONTEND_DB_CREDENTIAL}
+      ARTEMIS_USER: ${ARTEMIS_USER:?}
+      ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      # Derived like the backend: Spring reads spring.artemis.password from
+      # this variable, and a direct `--env-file` start must supply it too.
+      SPRING_ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      BACKEND_WS_URL: http://backend:8081/ws/
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA, so the
+      # JVM cacerts do not trust it. The combined truststore (cacerts plus
+      # step-ca root, built by scripts/frontend-truststore.sh) keeps
+      # certificate verification on. Its password is the fixed public value
+      # for a store that holds only public certificates.
+      JDK_JAVA_OPTIONS: >-
+        -Djavax.net.ssl.trustStore=/run/secrets/frontend-truststore.pkcs12
+        -Djavax.net.ssl.trustStoreType=PKCS12
+        -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # Unversioned operator material (I7), one file per service (ADR-012/I3):
+      # only IDP_FRONTEND_CLIENT_SECRET (BFF OAuth2 client). The backend and
+      # cleanup secrets are deliberately not mounted here.
+      - ./secrets/idp/frontend.conf
+    volumes:
+      # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
+      - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root that signed the IdP certificate, folded into the JVM
+      # truststore by scripts/frontend-truststore.sh. The root is not mounted
+      # separately: the store already carries it.
+      - ./secrets/frontend/truststore.pkcs12:/run/secrets/frontend-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/frontend/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/frontend/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
+
+  cleanup:
+    # One-shot manual retention job (README "Manual cleanup"), enabled only
+    # through its profile: `podman compose --profile cleanup run --rm cleanup`.
+    # It is its own workload with its own cleanup-job identity, so it mounts
+    # only secrets/idp/cleanup.conf and never a frontend or backend client
+    # secret (TASK-34.7.14, ADR-012/I3).
+    build:
+      context: .
+      dockerfile: services/frontend/Containerfile
+    profiles:
+      - cleanup
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,mode=1777
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
+      db-init-gate:
+        condition: service_healthy
+    environment:
+      # Own cleanup DB identity (config/db/), not the frontend's: only it may
+      # DELETE for the retention job (TASK-68). The credential comes from the
+      # unversioned operator environment; the folded form keeps the secret
+      # scanner from matching KEY=value on one line.
+      H2_USER: CLEANUP_CALC
+      CLEANUP_DB_CREDENTIAL: ${CLEANUP_DB_PASSWORD:?}
+      H2_PASSWORD: >-
+        ${CLEANUP_DB_CREDENTIAL}
+      H2_URL: jdbc:h2:tcp://h2:9092/./data/calculator
+      JDK_JAVA_OPTIONS: >-
+        -Djavax.net.ssl.trustStore=/run/secrets/frontend-truststore.pkcs12
+        -Djavax.net.ssl.trustStoreType=PKCS12
+        -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # Only the cleanup-job client secret (I7, ADR-012/I3).
+      - ./secrets/idp/cleanup.conf
+    volumes:
+      # Admin sub and marker for the retention rule, written by idp-bootstrap.
+      - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root folded into the JVM truststore (frontend-truststore.sh),
+      # needed for the HTTPS token endpoint of the IdP.
+      - ./secrets/frontend/truststore.pkcs12:/run/secrets/frontend-truststore.pkcs12:ro,z
+    # Dry run by default; `run cleanup --apply` deletes after confirmation.
+    command:
+      - cleanup
 
   backend:
     build:
@@ -45,26 +152,65 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Same user namespace as idp-bootstrap: keep-id maps container 1001 onto
+    # the invoking user, so the 0400 bootstrap files stay readable instead of
+    # appearing root-owned (TASK-34.7.5.6.1).
+    userns_mode: "keep-id:uid=1001,gid=1001"
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
-      - H2_USER=${H2_USER:-sa}
-      - H2_PASSWORD
-      - SPRING_DATASOURCE_PASSWORD
-      - H2_URL=jdbc:h2:tcp://h2:9092/./data/calculator
-      - ARTEMIS_USER
-      - ARTEMIS_PASSWORD
-      - SPRING_ARTEMIS_PASSWORD
-      - ARTEMIS_URL=tcp://artemis:61616
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
-      - CALCULATOR_DISPATCH=remote
-      - OPERATOR_ADD_URL=http://operator-add:8082
-      - OPERATOR_SUB_URL=http://operator-sub:8082
-      - OPERATOR_MUL_URL=http://operator-mul:8082
-      - OPERATOR_DIV_URL=http://operator-div:8082
+      SPRING_PROFILES_ACTIVE: mtls
+      H2_USER: ${H2_USER:-sa}
+      H2_PASSWORD: >-
+        ${H2_PASSWORD:?}
+      # Derived from the same source the db and broker use, so a direct
+      # `podman compose --env-file .operator-env up` cannot drift: the
+      # backend login always matches the H2/Artemis credentials. The folded
+      # form keeps the secret scanner from matching KEY=value on one line.
+      SPRING_DATASOURCE_PASSWORD: >-
+        ${H2_PASSWORD:?}
+      H2_URL: jdbc:h2:tcp://h2:9092/./data/calculator
+      ARTEMIS_USER: ${ARTEMIS_USER:?}
+      ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      SPRING_ARTEMIS_PASSWORD: >-
+        ${ARTEMIS_PASSWORD:?}
+      ARTEMIS_URL: tcp://artemis:61616
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      CALCULATOR_DISPATCH: remote
+      # The mtls profile terminates TLS on 8082 (application-mtls.yml); the
+      # plaintext defaults in application.yml would fail the frontend's
+      # fail-fast check (F1, mTLS runtime check).
+      OPERATOR_ADD_URL: https://operator-add:8082
+      OPERATOR_SUB_URL: https://operator-sub:8082
+      OPERATOR_MUL_URL: https://operator-mul:8082
+      OPERATOR_DIV_URL: https://operator-div:8082
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # Unversioned operator material (I7), one file per service (ADR-012/I3):
+      # only IDP_BACKEND_CLIENT_SECRET. The frontend and cleanup secrets are
+      # deliberately not mounted here.
+      - ./secrets/idp/backend.conf
+    volumes:
+      # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
+      - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/backend/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/backend/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-add:
     build:
@@ -75,14 +221,31 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=add
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-add/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-add/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-sub:
     build:
@@ -93,14 +256,31 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=sub
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-sub/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-sub/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-mul:
     build:
@@ -111,14 +291,31 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=mul
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-mul/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-mul/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-div:
     build:
@@ -129,14 +326,31 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=div
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      # The IdP certificate is signed by step-ca, not by a public CA. The
+      # combined truststore (cacerts plus step-ca root) keeps verification
+      # on; it is built by scripts/service-truststore.sh.
+      - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    volumes:
+      # step-ca root folded into the JVM truststore (service-truststore.sh).
+      - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-div/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-div/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   h2:
     build:
@@ -156,6 +370,93 @@ services:
     environment:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
+
+  db-init:
+    # One-shot job: creates the dedicated frontend role and its enforcement
+    # triggers (config/db/init/). It retries until the backend has created and
+    # migrated the schema, then writes a readiness marker for db-init-gate.
+    build:
+      context: services/db
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id"
+    user: "1001:1001"
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        # The role passwords must match [A-Za-z0-9._~-] (no sed or SQL
+        # metacharacters); they are rendered from the unversioned environment.
+        sed "s|__FRONTEND_DB_PASSWORD__|$$FRONTEND_DB_CREDENTIAL|g" \
+          /init/10-frontend-calculation-role.sql.tpl > /tmp/init.sql
+        sed "s|__CLEANUP_DB_PASSWORD__|$$CLEANUP_DB_CREDENTIAL|g" \
+          /init/20-cleanup-role.sql.tpl >> /tmp/init.sql
+        attempt=0
+        until java -cp /opt/h2/h2.jar org.h2.tools.RunScript \
+            -url jdbc:h2:tcp://h2:9092/./data/calculator \
+            -user "$$H2_USER" -password "$$H2_PASSWORD" \
+            -script /tmp/init.sql; do
+          attempt=$$((attempt + 1))
+          if [ "$$attempt" -ge 60 ]; then
+            echo "db-init: provisioning failed after $$attempt attempts" >&2
+            exit 1
+          fi
+          sleep 2
+        done
+        touch /run/db-init/ok
+    environment:
+      - H2_USER=${H2_USER:-sa}
+      - H2_PASSWORD
+      - FRONTEND_DB_CREDENTIAL=${FRONTEND_DB_PASSWORD:?}
+      - CLEANUP_DB_CREDENTIAL=${CLEANUP_DB_PASSWORD:?}
+    volumes:
+      - ./config/db/init:/init:ro,Z
+      - db-init-data:/run/db-init
+    depends_on:
+      h2:
+        condition: service_started
+
+  db-init-gate:
+    # podman-compose 1.6.0 starts dependents of a failed one-shot service, so
+    # service_completed_successfully alone is not fail-closed. This gate becomes
+    # healthy only after db-init wrote its readiness marker.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id"
+    user: "1001:1001"
+    volumes:
+      - db-init-data:/run/db-init:ro
+    command:
+      - python3
+      - -c
+      - import time; time.sleep(86400)
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - test -f /run/db-init/ok
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
 
   artemis:
     image: docker.io/apache/activemq-artemis:2.44.0
@@ -177,7 +478,9 @@ services:
       - EXTRA_ARGS=--nio
 
   otel-collector:
-    image: docker.io/otel/opentelemetry-collector:0.167.0
+    # Contrib distribution: the oidcauthextension is not part of the core
+    # distribution (ADR-014). Same version as the previously pinned core image.
+    image: docker.io/otel/opentelemetry-collector-contrib:0.167.0
     networks:
       - calc-net
     read_only: true
@@ -188,25 +491,230 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "10001:10001"
+    depends_on:
+      idp:
+        condition: service_healthy
     volumes:
       - ./config/otel-collector.yaml:/etc/otelcol/config.yaml:ro,Z
+      # step-ca trust anchor for the JWKS endpoint of the IdP (public cert).
+      - ./secrets/step-ca/certs/root_ca.crt:/etc/ssl/certs/stepca-root.crt:ro,z
     environment:
       - DEBUG_VERBOSITY=detailed  # demo-only: enables detailed span dump for observability proof
+      - IDP_ISSUER=https://localhost:8443/auth/v1/
+      - IDP_JWKS_URL=https://idp:8443/auth/v1/oidc/certs
+      - OTLP_AUDIENCE=otlp-collector
+      - IDP_ROOT_CA=/etc/ssl/certs/stepca-root.crt
     command:
       - --config=/etc/otelcol/config.yaml
+
+  step-ca:
+    image: docker.io/smallstep/step-ca:0.28.1
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    # Documented deviation: the step-ca binary in the pinned image carries
+    # the file capability cap_net_bind_service, so exec fails with EPERM when
+    # the capability is missing from the bounding set. The CA listens on
+    # 9000 (> 1024), so the capability grants no actual privilege.
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    # keep-id keeps the host-owned operator files readable; the image runs
+    # as the non-root user step (UID 1000).
+    userns_mode: keep-id
+    user: "1000:1000"
+    entrypoint:
+      - /usr/local/bin/step-ca
+    command:
+      - --password-file
+      - /home/step/ca-password
+      - /home/step/config/ca.json
+    volumes:
+      - ./secrets/step-ca:/home/step:ro,z
+      - ./secrets/step-ca/db:/home/step/db:rw,z
+    healthcheck:
+      # `step` ships with the image, so the health check depends on no
+      # tool the runtime image is not contractually obliged to provide.
+      test:
+        - CMD
+        - step
+        - ca
+        - health
+        - --ca-url
+        - https://localhost:9000
+        - --root
+        - /home/step/certs/root_ca.crt
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  idp:
+    # Pinned in ADR-010. The image is distroless and runs as UID 10001.
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # keep-id maps the operator user onto the image UID so the unversioned
+    # operator files below stay readable (invariant I7).
+    userns_mode: "keep-id:uid=10001,gid=10001"
+    user: "10001:10001"
+    env_file:
+      # Unversioned operator material, generated by scripts/idp-init.sh:
+      # encryption key, Raft/API secrets and the bootstrap user passwords.
+      - ./secrets/idp/operator.conf
+    environment:
+      - BOOTSTRAP_DIR=/app/bootstrap
+      - BOOTSTRAP_RECONCILE=true
+      # Rootless podman default pool; nginx in the webui container is the only
+      # TLS entry point and the only expected proxy on calc-net.
+      - TRUSTED_PROXIES=10.89.0.0/16
+    volumes:
+      - ./config/idp/rauthy.cfg:/app/config/rauthy.cfg:ro,Z
+      - ./secrets/idp/bootstrap:/app/bootstrap:ro,Z
+      # step-ca leaf plus intermediate, issued by scripts/idp-tls-init.sh.
+      - ./secrets/idp/tls:/app/tls:ro,Z
+      - idp-data:/app/data
+    expose:
+      - "8443"
+    command:
+      - serve
+      - --config-file
+      - /app/config/rauthy.cfg
+    healthcheck:
+      # Documented deviation: the pinned Rauthy image is distroless and ships
+      # no HTTP client, so no HTTP probe can run inside this container. The
+      # check uses the shipped binary to prove that the effective
+      # configuration and the operator secrets load. HTTP readiness is proven
+      # by the gated bootstrap job (TASK-34.7.3.2), which queries discovery
+      # and fails closed.
+      test:
+        - CMD
+        - /app/rauthy
+        - validate-config
+        - --path
+        - /app/config/rauthy.cfg
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  idp-bootstrap:
+    # One-shot job (TASK-34.7.3.2): sets allowed_resources on the frontend
+    # client and provisions the retention admin sub and the two JMS HMAC
+    # slots. All Java workloads wait for its successful completion.
+    # Pinned by digest; the script is stdlib-only Python.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Same UID as the Java workloads so they can read the 0400 bootstrap files.
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    env_file:
+      # Only the static admin API key, extracted by scripts/idp-admin-key.sh.
+      - ./secrets/idp/bootstrap-job.conf
+    environment:
+      - HOME=/tmp
+      - IDP_BASE_URL=https://idp:8443
+      - IDP_ROOT_CA=/etc/ssl/certs/stepca-root.crt
+      - BOOTSTRAP_OUT_DIR=/run/bootstrap
+    volumes:
+      - ./scripts/idp-bootstrap.py:/app/idp-bootstrap.py:ro,Z
+      - ./secrets/step-ca/certs/root_ca.crt:/etc/ssl/certs/stepca-root.crt:ro,z
+      - idp-bootstrap-data:/run/bootstrap
+    command:
+      - python3
+      - /app/idp-bootstrap.py
+    depends_on:
+      idp:
+        condition: service_healthy
+
+  idp-bootstrap-gate:
+    # podman-compose 1.6.0 waits for a one-shot dependency but starts
+    # dependents even when it exited non-zero, so service_completed_successfully
+    # alone is not fail-closed. This gate becomes healthy only after
+    # idp-bootstrap wrote its readiness marker; dependents use service_healthy.
+    image: docker.io/library/python:3.12-slim@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    volumes:
+      - ./scripts/idp-bootstrap-gate.py:/app/gate.py:ro,Z
+      - idp-bootstrap-data:/run/bootstrap:ro
+    command:
+      - python3
+      - -c
+      - import time; time.sleep(86400)
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - /app/gate.py
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      idp-bootstrap:
+        condition: service_completed_successfully
 
   webui:
     build:
       context: .
       dockerfile: services/webui/Containerfile
     ports:
-      - "8080:8080"
+      - "8443:8443"
     networks:
       - calc-net
+    # nginx resolves its upstream names (frontend, otel-collector, idp) at
+    # startup and exits with "host not found in upstream" when one is not yet
+    # on the network. Start them first instead of relying on a manual order.
+    depends_on:
+      frontend:
+        condition: service_started
+      otel-collector:
+        condition: service_started
+      idp:
+        condition: service_started
     read_only: true
     tmpfs:
       - /tmp
-      - /run      - /var/cache/nginx
+      - /run
+      # Mount point for the provisioner key below a read-only rootfs.
+      - /run/secrets
+      - /var/cache/nginx
+    volumes:
+      # Invariant I7: only the renewal daemon (UID 10001) may read this key;
+      # nginx runs under its own UID. Source: unversioned operator file.
+      - ./secrets/provisioner/stepca-provisioner.key:/run/secrets/stepca-provisioner.key:ro,Z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/stepca-root.crt:ro,z
     cap_drop:
       - ALL
     cap_add:

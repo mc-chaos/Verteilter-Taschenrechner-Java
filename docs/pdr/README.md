@@ -91,7 +91,7 @@ Maintain the index manually:
 
 | PDR | Title | Status |
 |-----|-------|--------|
-| — | No entries yet | — |
+| [PDR-001](PDR-001-multi-user-roles-and-per-user-history.md) | Multi-user operation, roles, and per-user history | accepted |
 
 ## Process
 

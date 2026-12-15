@@ -9,12 +9,22 @@
 <body>
   <header>
     <h1 data-i18n="title">Distributed Calculator</h1>
-    <div class="lang-toggle">
-      <button id="lang-en" type="button" aria-pressed="true">EN</button>
-      <button id="lang-de" type="button" aria-pressed="false">DE</button>
+    <div class="header-controls">
+      <div class="lang-toggle">
+        <button id="lang-en" type="button" aria-pressed="true">EN</button>
+        <button id="lang-de" type="button" aria-pressed="false">DE</button>
+      </div>
+      <div id="auth-area">
+        <a id="sign-in" class="auth-link" href="/oauth2/authorization/rauthy" data-i18n="signIn">Sign in</a>
+        <span id="session-user" hidden></span>
+        <form id="logout-form" method="post" action="/logout" hidden>
+          <input id="csrf-param" type="hidden" name="_csrf" value="">
+          <button id="sign-out" type="submit" data-i18n="signOut">Sign out</button>
+        </form>
+      </div>
     </div>
   </header>
-  <main>
+  <main id="app-main" hidden>
     <section id="top" class="panel">
       <h2 data-i18n="calculate">Calculate</h2>
       <form id="calc-form">

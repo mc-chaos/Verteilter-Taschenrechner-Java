@@ -16,7 +16,13 @@ import io.opentelemetry.context.propagation.TextMapPropagator;
 import java.util.Iterator;
 import java.util.Map;
 import javax.xml.namespace.QName;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.ws.context.MessageContext;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
@@ -35,6 +41,8 @@ import org.w3c.dom.Element;
  */
 @Endpoint
 public class CalculationEndpoint {
+
+    private static final Logger LOG = LoggerFactory.getLogger(CalculationEndpoint.class);
 
     private static final String NAMESPACE = CalculationContract.NAMESPACE;
 
@@ -99,16 +107,37 @@ public class CalculationEndpoint {
     }
 
     private void handle(Element request, String correlationId) {
+        String a = childText(request, "a");
+        String b = childText(request, "b");
+        String operator = childText(request, "operator");
+        String owner = tokenSubject();
         try {
-            CalculationService.Evaluation evaluation = calculator.evaluate(
-                    childText(request, "a"),
-                    childText(request, "b"),
-                    childText(request, "operator"));
-            calculationRepository.save(evaluation);
+            CalculationService.Evaluation evaluation = calculator.evaluate(a, b, operator);
+            persist(() -> calculationRepository.saveDone(evaluation, owner, correlationId));
             replyPublisher.publishResult(correlationId, evaluation.result());
         } catch (CalculationException error) {
+            persist(() -> calculationRepository.saveError(
+                    nonNull(a), nonNull(b), nonNull(operator), owner, correlationId, error.code()));
             replyPublisher.publishError(correlationId, error.code());
         }
+    }
+
+    /**
+     * Writes the row before the reply is published. A unique conflict means
+     * the frontend timeout transaction already stored a row for this
+     * correlation ID; the existing row wins and only a generic log entry
+     * remains, with no user-visible detail.
+     */
+    private static void persist(Runnable write) {
+        try {
+            write.run();
+        } catch (DuplicateKeyException duplicate) {
+            LOG.info("calculation row already stored for this correlation ID; keeping the existing row");
+        }
+    }
+
+    private static String nonNull(String value) {
+        return value == null ? "" : value;
     }
 
     /**
@@ -149,6 +178,21 @@ public class CalculationEndpoint {
     private static String childText(Element parent, String localName) {
         var nodes = parent.getElementsByTagNameNS(NAMESPACE, localName);
         return nodes.getLength() == 0 ? null : nodes.item(0).getTextContent();
+    }
+
+    /**
+     * The owner of a write is the {@code sub} of the token validated by the
+     * security filter before dispatch, never a value from the SOAP request.
+     */
+    private static String tokenSubject() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
+            String subject = jwtAuthentication.getToken().getSubject();
+            if (subject != null && !subject.isBlank()) {
+                return subject;
+            }
+        }
+        throw new IllegalStateException("no validated token subject in the security context");
     }
 
     private static void tagCorrelationId(Span span, String correlationId) {

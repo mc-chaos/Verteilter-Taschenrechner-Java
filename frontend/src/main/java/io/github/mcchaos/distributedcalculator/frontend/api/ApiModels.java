@@ -22,7 +22,9 @@ public final class ApiModels {
     public record ResultResponse(String status, String result, String errorCode) {
     }
 
-    /** One row of the stored calculation list. */
-    public record HistoryEntry(long id, String a, String b, String operator, String result) {
+    /** One row of the stored calculation list (FR-44). */
+    public record HistoryEntry(long id, String a, String b, String operator,
+                               String result, String status, String correlationId,
+                               String owner) {
     }
 }

@@ -4,28 +4,159 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning follows [Semantic Versioning](https://semver.org/).
 SemVer is binding for every project. Version tags use the format
-`v` followed by the version, for example `v{{version}}`.
+`v` followed by the version, for example `v1.0.0`.
 
 ## [Unreleased]
 
 ### Added
 
-- Spring Boot Actuator health endpoints (`GET /actuator/health`, status UP)
-  for every service (backend, frontend, operator-service); only `health`
-  and `info` are exposed. The hand-written `/health` controllers remain.
-- `SECURITY.md` in the repository root with the vulnerability reporting and disclosure policy, maintained by the `governance` role.
+- M4 authentication and multi-user operation in the compose stack
+  (story 34.7): nginx is the sole HTTPS entry point on port 8443 with
+  short-lived step-ca leaf certificates (renewal reloads nginx); sign-in
+  happens on the Rauthy IdP login page behind nginx (Authorization Code
+  with PKCE, RP-initiated logout, only the required OIDC paths exposed);
+  three users (`admin`, `user1`, `user2`) in two roles (`admin`, `user`)
+  with per-user history — the `admin` view follows the rule in PDR-001,
+  opening of other users' entries follows FR-41/FR-42, and retention
+  (newest 10 for `user1`/`user2`, `admin` entries in full) is separate
+  from display; service-to-service calls authenticate with per-workload
+  audiences, and the browser sends OTLP telemetry with its own
+  short-lived audience token through nginx. Operator values stay in the
+  unversioned `.operator-env` / `secrets/` trees (names documented in
+  `config/operator-env/README.md`, no values in the repository).
+- Spring Boot Actuator health endpoints (`GET /actuator/health`, status
+  UP) for every service (backend, frontend, operator-service) on internal
+  management ports only; they are not routed by nginx or published by
+  compose, `info` is not exposed over the web, and the former hand-written
+  `/health` controllers are replaced by health indicators (FR-40
+  interpretation in `docs/SPECS.md`).
+- M4 specification delta (story 34.3) for authentication,
+  authorization, multi-user operation, TLS and OTLP protection
+  (FR-40 to FR-52, NFR-27 to NFR-29): per-user history from the
+  token `sub`, server-side `owner = sub` with a uniform 404 on
+  opening, the admin read rule per status (`done` and `error`
+  openable by `admin`, `timeout` refused) including the
+  2026-12-13 amendment in PDR-001, the `/actuator/health` and
+  `/actuator/info` treatment under FR-40 (decided in story 34.5,
+  implemented in story 34.7 and recorded as the FR-40 interpretation
+  in `docs/SPECS.md`), and the
+  stored content of an `error` entry (`result` stays `null`,
+  only the generic error code is kept).
+- Story 34.5 design: `docs/design-login-and-token-propagation.md`
+  fixes login, session, token propagation and role checks;
+  `docs/design-per-user-history-and-test-design.md` fixes
+  per-user history, the read rule, retention and the test
+  design. The human decisions of 2026-12-13 on F6 (the
+  frontend writes timeout rows for its own correlation IDs)
+  and S6 (the admin union has no outer limit, only the cap
+  of ten entries per owner) are incorporated, as are the
+  conditions from the Devil and Review gates. Remaining
+  open points are routed to stories 34.6 and 34.7.
+- Story 34.6 fine concept and task list:
+  `docs/fein-konzept-m4-anmeldung-und-token.md` fixes login,
+  session, token propagation, OTLP and operation;
+  `docs/fein-konzept-m4-historie-und-tests.md` fixes per-user
+  history, the read rule, retention and the test design. The
+  human decisions of 2026-12-13 are incorporated: an absolute
+  session cap of 8 hours (TASK-47), the retention exception
+  under Option A (TASK-48), and the user access token staying
+  at 3600 seconds with renewal at 1800 seconds of age and
+  300 seconds remaining and a stop condition at the absolute
+  IdP refresh limit (TASK-54). The bootstrap authenticates
+  with a static admin API key; the admin `sub` is configured
+  with marker and generation; retention never reads the IdP.
+  The provisioner key gets its own UID and mode 0400 and
+  cannot be read by nginx. The implementation-ready task
+  list for story 34.7 now has 36 tasks, including the new
+  34.7.5.6 (frontend SOAP token exchange), 34.7.5.7 (backend
+  operator-service token) and 34.7.3.3 (frontend database
+  role with a restricted procedure). Final gate state: Test
+  PASS in several rounds, the last check (round 6) PASS with
+  no open findings over the 36 tasks (0 cycles, all To Do,
+  29 leaf tasks with at most 4 acceptance criteria each,
+  VC-1 to VC-16 and VC-H1 to VC-H7 fully assigned); Judge
+  PASS for all four acceptance criteria of TASK-34.6; Devil
+  re-vote Go with S1 to S14 closed; Review re-vote PASS
+  without a blocker, F1 closed and the remaining findings
+  closed or routed into the tasks as conditions. Open with
+  the human: TASK-55 (queue-limits test and the split of
+  TASK-34.7.3.2).
+- Login and BFF session (TASK-34.7): the frontend (BFF) holds
+  the tokens server-side in the `HttpSession`; the browser
+  receives only an opaque session cookie and never a token.
+  Refresh is serialized per session and follows the session
+  clocks (proactive at 1800 s, on-demand below 300 s remaining,
+  3600 s idle, 28800 s absolute bounds); a refused refresh, a
+  role change or an issuer mismatch destroys the session.
+- Token propagation (TASK-34.7): each SOAP call exchanges the
+  user access token per call via RFC 8693 for a
+  backend-audience token (no caching, no fallback); only the
+  exchanged token is sent to the backend, never the original
+  user token. Service hops keep their own clients, audiences
+  and scopes (ADR-012).
+- E2E bridge `scripts/e2e-env.sh` (TASK-34.7): sourcing it (not
+  executing it) bridges `secrets/idp/operator.conf` into the
+  variables the M4 E2E suites read (`M4_ADMIN_PASSWORD`,
+  `M4_USER1_PASSWORD`, `M4_USER2_PASSWORD`,
+  `IDP_TEST_PASSWORD`); it never prints a value and sourcing it
+  twice yields the same result.
+- Separate cleanup client secret (TASK-34.7.14): the cleanup
+  job has its own client (`cleanup-job`); its secret lives only
+  in `secrets/idp/cleanup.conf`, loaded solely by the cleanup
+  service. `scripts/idp-init.sh` migrates a legacy secret kept
+  in `frontend.conf` without printing it, so no container can
+  read another service's client secret (ADR-012, I3/I7).
+- ADR-015 (2026-12-14, TASK-34.7.20): mutual TLS between the
+  internal workloads is decided and implemented for all hops:
+  frontend-to-backend (SOAP) and backend-to-operator with
+  per-workload leaves from the development step-ca
+  (`scripts/mtls-init.sh`), and nginx-to-frontend
+  (`services/webui/frontend-proxy.conf` proxies
+  `https://frontend:8080`; the frontend TLS listener requires
+  a client certificate in `application-mtls.yml`; the WebUI
+  leaf comes from the renewal daemon).
+
+- M4 acceptance evidence (TASK-34.8):
+  `docs/nachweise/TASK-34.8.md` checks every epic criterion
+  (TASK-34) against the recorded evidence (224 Maven tests
+  green, security suite 19/19, transport E2E 3/3, UI test 1/1,
+  mTLS runtime proof in `docs/nachweise/TASK-34.7.20.md`, up to
+  commit `491f21c`); epic criterion 6 (all eight stories
+  complete and proven) stays open. The captured milestone
+  metrics and the open metric fields stand in
+  `docs/nachweise/TASK-34.8-metriken.md`, the M4 retro in
+  `docs/nachweise/TASK-34.8-retro.md`. Unbacked points are
+  marked open, not presented as fulfilled.
+- `SECURITY.md` in the repository root with the vulnerability
+  reporting and disclosure policy, maintained by the `governance`
+  role.
 
 ### Changed
 
-- Every question, decision or approval item for the human is created as a backlog task assigned to `Mensch`.
+- TASK-60 decision (human, 2026-12-14) documented in
+  `docs/fein-konzept-m4-anmeldung-und-token.md` (section 2.4):
+  the proof of silent refresh stays at unit/BFF level
+  (34.7.6.1, VC-1); the browser end-to-end proof
+  AUTH-REFRESH-CC (34.7.10.2) is dropped and documented
+  as dropped. Framing: configured IdP access-token
+  lifetime 3600 s and refresh-token `nbf = iat + 2520 s`
+  against the 1800 s proactive refresh threshold. No
+  lifetime, threshold or project IdP configuration change
+  is decided by this entry.
+- Every question, decision or approval item for the human is
+  created as a backlog task assigned to `Mensch`.
 - The trigger for `create codemap` is documented as on demand.
-- the secret scan hook uses a gitleaks configuration that allowlists the generated codemap state
+- the secret scan hook uses a gitleaks configuration that
+  allowlists the generated codemap state
 
 ### Fixed
 
-- SPECS.md section 9 traceability: mapped five previously unlisted requirements
-  to criteria and listed the rest as not tied to a criterion.
-- the role-write-scope hook matches its role path patterns literally instead of pathname-expanding them, so nested codemap paths are accepted for Role: orchestrator
+- SPECS.md section 9 traceability: mapped five previously unlisted
+  requirements to criteria and listed the rest as not tied to a
+  criterion.
+- the role-write-scope hook matches its role path patterns
+  literally instead of pathname-expanding them, so nested codemap
+  paths are accepted for Role: orchestrator
 
 ## [1.0.0] - 2026-12-12
 
@@ -49,7 +180,8 @@ SemVer is binding for every project. Version tags use the format
 - Reply-consumer hardening (F5) and 43 JUnit tests (backend 18, frontend 25).
 - English unification of all project materials (docs, README, CHANGELOG,
   AGENTS.md, tests, scripts).
-- Gate chain with a documentation gate (chronicler updates README/CHANGELOG/docs).
+- Gate chain with a documentation gate (chronicler updates
+  README/CHANGELOG/docs).
 - Milestone order rule: a new milestone starts only after the previous one
   is fully finished.
 - Correlation id tagged on the frontend span (`correlationId` and
@@ -67,6 +199,64 @@ SemVer is binding for every project. Version tags use the format
   over HTTP/JSON (1 s timeout), selected by `CALCULATOR_DISPATCH=remote|local`.
 - 59 JUnit tests (backend + operator service), `scripts/demo.sh` and
   `tests/observability/trace_propagation.sh` green.
+- M4 rough concept for authentication and authorization
+  (`docs/concept-authentication.md`): decided scope (real multi-user,
+  per-user history, two roles and three users, IdP login page, TLS via
+  step-ca) and security invariants I1 to I8.
+- IdP spike against Rauthy with evidence (TASK-34.1.1.3,
+  TASK-34.1.1.4): `roles` claim in the access token,
+  `client_credentials` verifiable offline via JWKS, Authorization
+  Code with PKCE (S256) and RP-initiated logout proven.
+- PDR-001 (`docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md`,
+  accepted): the human's decisions of 2026-12-12 on multi-user
+  operation, admin visibility, per-user history depth (FR-29/FR-31
+  unchanged), silent telemetry dropping without a valid token, and
+  RP-initiated logout with silent token refresh. Also decided on
+  2026-12-12 (Devil-gate conditions C1 to C3): the admin view is the
+  union of the newest 10 entries per user (up to 30 rows; FR-15 and
+  FR-18 change in story 34.3); `admin` may open other users' normal
+  results but not their timeout entries; existing ownerless M1-M3
+  entries are assigned to the admin user.
+- Story 34.4 ADRs, all `accepted`:
+  - ADR-010: Rauthy 0.38.3 in compose is the IdP and its login
+    page is the sign-in page; the Keycloak comparison rests on
+    research only and Kanidm is rejected as outdated.
+  - ADR-011: step-ca runs as its own container with a JWK
+    provisioner without ACME and leaf certificates of about
+    24 hours; renewal reloads nginx, which terminates TLS
+    on port 8443.
+  - ADR-012: each workload gets its own client, audience
+    and smallest scope; the frontend exchanges the user
+    token preserving `sub` for one with the backend
+    audience, and service tokens without `sub` are rejected
+    on user read paths.
+  - ADR-013: the browser-side session anchor is an
+    HttpOnly, Secure and SameSite cookie, with no refresh
+    token in `localStorage`, the access token in memory
+    only and RP-initiated logout; the concrete session
+    store is decided in story 34.5.
+  - ADR-014: the collector `oidcauthextension` protects
+    the OTLP endpoint against the IdP JWKS with its own
+    audience, and telemetry without a valid token is
+    silently dropped; ADR-006 is superseded by ADR-014.
+  - Spike TASK-34.4.6: RS256 per client is verified by
+    Spring Security 7.2 without a custom decoder when
+    `iss`, `exp`, `aud` and `typ` are checked explicitly;
+    EdDSA requires a custom decoder.
+  - Spike TASK-34.4.7: the collector extension checks the
+    audience but no scope; a missing token yields HTTP
+    401 while the calculation is unaffected, and the
+    accepted-spans metric makes the gap visible in tests.
+  - Spike TASK-34.4.8: the RFC 8693 exchange preserves
+    `sub`, carries the backend audience and `typ: at+jwt`
+    and verifies offline via JWKS; exchanging a service
+    token keeps `sub` absent.
+  - Human decisions of 2026-12-12: the OTLP endpoint is
+    machine-to-machine communication without a client
+    scope, requiring a valid token for its own audience;
+    the concrete session store belongs to story 34.5;
+    rejection of a token without `sub` on a product read
+    path is anchored in story 34.7.
 
 ### Removed
 
@@ -75,8 +265,9 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
-- Hooks hardened: Bash-4.4 gate for `020-hygiene` and `commit-msg/020-role-write-scope`,
-  temporary files under `.tmp/`, backup of foreign hooks before replacement,
+- Hooks hardened: Bash-4.4 gate for `020-hygiene` and
+  `commit-msg/020-role-write-scope`, temporary files under
+  `.tmp/`, backup of foreign hooks before replacement,
   derivation of hook types from existing directories and verification of the
   installed entries.
 - Write paths of `smith` and `warden` extended and writing manifests under
@@ -95,8 +286,9 @@ SemVer is binding for every project. Version tags use the format
   `--strict` makes the validator exit with status 1 only when an agent has
   no model. Other warnings do not block; without `--strict` the status is 0.
 - The root `pyproject.toml` carries a valid placeholder name (`projektname`)
-  instead of `{{project_name}}`. The previous value was not a valid package
-  name under PEP 508, so `uv` aborted on every project-reading call — even
+  instead of the earlier placeholder name. The previous value was
+  not a valid package name under PEP 508, so `uv` aborted on every
+  project-reading call — even
   in subprojects such as `examples/atdd-pricing`, because it reads the root
   `pyproject.toml`.
 - Cleanup CLI: non-interactive `--apply` now fails fast (exit 2) instead of

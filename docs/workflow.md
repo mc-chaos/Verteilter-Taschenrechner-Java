@@ -246,7 +246,7 @@ requested via a task.
 | `orchestrator` | `AGENTS.md`, `codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json` | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `backend/`, `frontend/`, `contract/`, `services/backend/`, `services/frontend/`, `services/webui/`, `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json`, `tests/Cargo.toml`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `VERSION` | `smith` |
-| `prover` | `tests/` | `prover` |
+| `prover` | `tests/`, `**/src/test/**` | `prover` |
 | `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.markdownlint.yaml`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `skills-lock.json`, `.github/`, `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `*.example` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
 | `judge` | `review/judge/` | `judge` |
@@ -264,16 +264,18 @@ silently change it alone.
 This table is the binding role and path assignment. The hook
 `.githooks/hooks/commit-msg/020-role-write-scope` rejects a commit when
 staged paths lie outside the associated write authority. Additionally `prover`
-may not write manifest files under `tests/`. The hook checks the base names
-`Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`,
-`pnpm-lock.yaml`, `tsconfig.json` and `pom.xml`; if a commit by `prover`
-contains such a file under `tests/`, it is rejected.
+may not write manifest files under `tests/` or `**/src/test/**`. The hook
+checks the base names `Cargo.toml`, `Cargo.lock`, `package.json`,
+`package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json` and `pom.xml`; if a
+commit by `prover` contains such a file under `tests/` or `**/src/test/**`,
+it is rejected.
 
 - The orchestrator writes **only** `AGENTS.md`. No other file; see
   [AGENTS.md, section 0](../AGENTS.md#0-the-orchestrator-does-nothing-itself).
 - **Smith and Prover do not write into each other.** The Prover does not
-  touch `src/`, the Smith does not touch `tests/`. This is the technical
-  safeguard of TDD: whoever implements cannot weaken a test.
+  touch `src/` outside `**/src/test/**`, the Smith does not touch `tests/`.
+  This is the technical safeguard of TDD: whoever implements cannot weaken
+  a test.
 - `docs/` belongs to `governance`. Neither Smith nor Prover writes
   documentation; they report the need as a finding.
 - `settings.xml` is user-local Maven configuration, can contain credentials,

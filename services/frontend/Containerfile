@@ -7,6 +7,8 @@ COPY frontend/target/frontend-*.jar /app/app.jar
 ENV PATH=/opt/java/bin
 ENV JAVA_HOME=/opt/java
 ENV TZ=Europe/Berlin
+# Internal management surface: health only, on its own port, not published.
+ENV MANAGEMENT_SERVER_PORT=8081
 USER 1001:1001
 EXPOSE 8080
 ENTRYPOINT ["/opt/java/bin/java", "-jar", "/app/app.jar"]

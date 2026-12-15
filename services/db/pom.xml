@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.mcchaos.distributedcalculator</groupId>
+  <artifactId>h2-triggers</artifactId>
+  <version>1.0.0</version>
+  <packaging>jar</packaging>
+  <name>H2 trigger classes</name>
+  <description>
+    Precompiled H2 trigger classes for the frontend calculation role
+    (TASK-34.7.3.3). The H2 runtime image ships only a JRE, so the triggers
+    cannot be compiled from inline source at CREATE TRIGGER time.
+  </description>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>25</maven.compiler.release>
+    <h2.version>2.5.252</h2.version>
+  </properties>
+
+  <dependencies>
+    <!-- Provided by the H2 runtime; never packaged into the trigger jar. -->
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>${h2.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <finalName>h2-triggers</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.14.0</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>

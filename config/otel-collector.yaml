@@ -1,13 +1,37 @@
 # Network mode: default bridge (podman compose default).
 # host.containers.internal resolves to the host only on the bridge network.
 # otel-tui and otel-mcp are host tools by design, not compose services.
+
+# OTLP authentication (ADR-014, TASK-34.7.8): the oidcauthextension from the
+# Contrib distribution verifies every incoming OTLP request against the IdP
+# JWKS. The OTLP token is a machine-to-machine token with its own audience
+# `otlp-collector`; no scope is assigned or enforced. A request without a
+# valid token is rejected (HTTP 401) and silently dropped: the calculation
+# does not depend on telemetry delivery.
+#
+# issuer_url must equal the `iss` claim exactly (Rauthy emits the trailing
+# slash). jwks_url points at the in-network IdP address, so the collector does
+# not depend on the public nginx entry point. issuer_ca_path is the step-ca
+# root that issued the IdP TLS certificate.
+extensions:
+  oidc:
+    providers:
+      - issuer_url: ${env:IDP_ISSUER:-https://localhost:8443/auth/v1/}
+        audience: ${env:OTLP_AUDIENCE:-otlp-collector}
+        issuer_ca_path: ${env:IDP_ROOT_CA:-/etc/ssl/certs/stepca-root.crt}
+        jwks_url: ${env:IDP_JWKS_URL:-https://idp:8443/auth/v1/oidc/certs}
+
 receivers:
   otlp:
     protocols:
       http:
         endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: oidc
       grpc:
         endpoint: 0.0.0.0:4317
+        auth:
+          authenticator: oidc
 
 exporters:
   otlp:
@@ -20,6 +44,20 @@ exporters:
     verbosity: ${env:DEBUG_VERBOSITY:-basic}
 
 service:
+  extensions: [oidc]
+  # Internal metrics are the proof quantity of ADR-014: a test reads the
+  # delta of otelcol_receiver_accepted_spans (zero for an invalid token,
+  # plus one for a valid token). The endpoint is only reachable on
+  # calc-net; no host port is published.
+  telemetry:
+    metrics:
+      level: detailed
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: 0.0.0.0
+                port: 8888
   pipelines:
     traces:
       receivers: [otlp]
