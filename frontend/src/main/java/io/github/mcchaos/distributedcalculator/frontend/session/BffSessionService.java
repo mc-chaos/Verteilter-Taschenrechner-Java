@@ -230,6 +230,9 @@ public class BffSessionService {
         } catch (RuntimeException error) {
             return Optional.empty();
         }
+        if (payload == null) {
+            return Optional.empty();
+        }
         List<String> raw = new ArrayList<>();
         JsonNode claim = payload.path(RolesClaimConverter.ROLES_CLAIM);
         if (claim.isArray()) {
