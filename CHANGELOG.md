@@ -178,6 +178,13 @@ SemVer is binding for every project. Version tags use the format
   (`HttpTokenRefreshClient`, TASK-78): one token request is bounded
   to 5 seconds. A timeout is a transient error and keeps the
   session and its tokens, as in TASK-72.
+- IdP trusted proxies now have a single source (TASK-73):
+  `TRUSTED_PROXIES=10.89.0.0/16` in the `idp` service in
+  `podman-compose.yml` is the only effective value; the contradictory
+  `trusted_proxies` entry (`10.89.0.0/24`) in `config/idp/rauthy.cfg`
+  is replaced by a comment pointing to that source (Rauthy's
+  environment overrides the config file, and rootless podman assigns
+  each compose project a /24 out of the 10.89.0.0/16 pool).
 
 ## [1.0.0] - 2026-12-12
 
