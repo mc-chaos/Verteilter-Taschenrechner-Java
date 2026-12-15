@@ -178,7 +178,7 @@ class BffSessionServiceTest {
         });
 
         assertThat(refreshService.ensureFresh(httpSession))
-                .isNotEqualTo(BffSessionService.State.DESTROYED);
+                .isEqualTo(BffSessionService.State.ACTIVE);
         verify(httpSession, never()).invalidate();
         assertStaleTokensWereNotBookedAsFresh(stored);
     }
@@ -193,7 +193,7 @@ class BffSessionServiceTest {
         });
 
         assertThat(refreshService.ensureFresh(httpSession))
-                .isNotEqualTo(BffSessionService.State.DESTROYED);
+                .isEqualTo(BffSessionService.State.ACTIVE);
         verify(httpSession, never()).invalidate();
         assertStaleTokensWereNotBookedAsFresh(stored);
     }
@@ -207,7 +207,7 @@ class BffSessionServiceTest {
         });
 
         assertThat(refreshService.ensureFresh(httpSession))
-                .isNotEqualTo(BffSessionService.State.DESTROYED);
+                .isEqualTo(BffSessionService.State.ACTIVE);
         verify(httpSession, never()).invalidate();
         assertStaleTokensWereNotBookedAsFresh(stored);
     }
@@ -346,6 +346,8 @@ class BffSessionServiceTest {
         assertThat(stored.accessToken()).isEqualTo("access-1");
         assertThat(stored.refreshToken()).isEqualTo("refresh-1");
         assertThat(stored.accessTokenIssuedAt()).isEqualTo(START);
+        assertThat(stored.refreshTokenIssuedAt()).isEqualTo(START);
+        assertThat(stored.lastAccessAt()).isEqualTo(START);
     }
 
     /** A JWT-shaped access token whose payload carries the given {@code roles} claim. */
