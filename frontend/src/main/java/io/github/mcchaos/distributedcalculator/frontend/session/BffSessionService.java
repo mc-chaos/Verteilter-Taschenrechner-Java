@@ -36,6 +36,14 @@ public class BffSessionService {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /**
+     * Locks that serialize the work on one session. The session id selects the
+     * lock; a fixed stripe count keeps the registry bounded instead of leaking
+     * one lock per session.
+     */
+    private static final int LOCK_STRIPES = 64;
+    private static final Object[] SESSION_LOCKS = createLocks();
+
     private final SessionPolicy policy;
     private final TokenRefreshClient refreshClient;
     private final Clock clock;
@@ -61,54 +69,81 @@ public class BffSessionService {
     }
 
     public State ensureFresh(HttpSession httpSession) {
-        BffSession session = load(httpSession);
-        if (session == null) {
-            return State.ABSENT;
-        }
-        Instant now = clock.instant();
+        // Two requests of the same browser session must not invalidate twice
+        // or refresh twice: both would read the old record and act on it.
+        synchronized (lockFor(httpSession)) {
+            BffSession session = load(httpSession);
+            if (session == null) {
+                return State.ABSENT;
+            }
+            Instant now = clock.instant();
 
-        if (!policy.canRefresh(session, now)) {
-            httpSession.invalidate();
-            return State.DESTROYED;
-        }
+            // Bounds and refresh decision are re-evaluated under the lock: the
+            // record may have been refreshed or destroyed while waiting.
+            if (!policy.canRefresh(session, now)) {
+                return destroy(httpSession);
+            }
 
-        SessionPolicy.RefreshReason reason = policy.refreshReason(session, now);
-        if (reason == SessionPolicy.RefreshReason.NONE) {
-            policy.recordActivity(session, now);
-            return State.ACTIVE;
-        }
-        if (session.refreshToken() == null || session.refreshToken().isBlank()) {
-            httpSession.invalidate();
-            return State.DESTROYED;
-        }
+            SessionPolicy.RefreshReason reason = policy.refreshReason(session, now);
+            if (reason == SessionPolicy.RefreshReason.NONE) {
+                policy.recordActivity(session, now);
+                return State.ACTIVE;
+            }
+            if (session.refreshToken() == null || session.refreshToken().isBlank()) {
+                return destroy(httpSession);
+            }
 
+            try {
+                TokenResponse tokens = refreshClient.refresh(session.refreshToken());
+                if (rolesChanged(session, tokens.accessToken())) {
+                    // The authorities in the SecurityContext still come from
+                    // the login, so a role change cannot be applied in place:
+                    // the session is dropped and the next request needs a new
+                    // sign-in.
+                    return destroy(httpSession);
+                }
+                if (!idTokenIssuerMatches(session, tokens.idToken())) {
+                    // Same fail-closed rule as a refused refresh: a rotated id
+                    // token from another issuer is never adopted.
+                    return destroy(httpSession);
+                }
+                session.applyRefresh(
+                        tokens.accessToken(),
+                        tokens.accessTokenIssuedAt(),
+                        tokens.accessTokenExpiresAt(),
+                        tokens.refreshToken(),
+                        tokens.idToken());
+                policy.recordRefresh(session, now);
+                return State.REFRESHED;
+            } catch (RuntimeException error) {
+                return destroy(httpSession);
+            }
+        }
+    }
+
+    /** Ends the session, tolerating a concurrent or container-side invalidation. */
+    private static State destroy(HttpSession httpSession) {
         try {
-            TokenResponse tokens = refreshClient.refresh(session.refreshToken());
-            if (rolesChanged(session, tokens.accessToken())) {
-                // The authorities in the SecurityContext still come from the
-                // login, so a role change cannot be applied in place: the
-                // session is dropped and the next request needs a new sign-in.
-                httpSession.invalidate();
-                return State.DESTROYED;
-            }
-            if (!idTokenIssuerMatches(session, tokens.idToken())) {
-                // Same fail-closed rule as a refused refresh: a rotated id
-                // token from another issuer is never adopted.
-                httpSession.invalidate();
-                return State.DESTROYED;
-            }
-            session.applyRefresh(
-                    tokens.accessToken(),
-                    tokens.accessTokenIssuedAt(),
-                    tokens.accessTokenExpiresAt(),
-                    tokens.refreshToken(),
-                    tokens.idToken());
-            policy.recordRefresh(session, now);
-            return State.REFRESHED;
-        } catch (RuntimeException error) {
             httpSession.invalidate();
-            return State.DESTROYED;
+        } catch (IllegalStateException alreadyInvalidated) {
+            // A real container rejects a second invalidation with
+            // IllegalStateException; the outcome (session gone) is the same.
         }
+        return State.DESTROYED;
+    }
+
+    private static Object lockFor(HttpSession httpSession) {
+        String id = httpSession.getId();
+        int hash = id != null ? id.hashCode() : System.identityHashCode(httpSession);
+        return SESSION_LOCKS[Math.floorMod(hash, SESSION_LOCKS.length)];
+    }
+
+    private static Object[] createLocks() {
+        Object[] locks = new Object[LOCK_STRIPES];
+        for (int i = 0; i < locks.length; i++) {
+            locks[i] = new Object();
+        }
+        return locks;
     }
 
     /**
