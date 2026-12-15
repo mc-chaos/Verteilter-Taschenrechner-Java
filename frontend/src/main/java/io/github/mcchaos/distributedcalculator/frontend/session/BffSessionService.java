@@ -11,6 +11,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.web.client.HttpClientErrorException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -116,9 +118,43 @@ public class BffSessionService {
                 policy.recordRefresh(session, now);
                 return State.REFRESHED;
             } catch (RuntimeException error) {
-                return destroy(httpSession);
+                if (isInvalidGrant(error)) {
+                    // The IdP refused the grant: the refresh token is dead and
+                    // only a new sign-in helps.
+                    return destroy(httpSession);
+                }
+                // A transient IdP error (I/O, 5xx, another OAuth2 error code)
+                // must not end the session: the old tokens stay, nothing is
+                // booked as fresh, and the next request retries the refresh.
+                return State.ACTIVE;
             }
         }
+    }
+
+    /**
+     * Whether a failed refresh was refused with {@code invalid_grant}.
+     *
+     * <p>The refresh client wraps the HTTP error in a
+     * {@link RefreshFailedException}; the OAuth2 error code is read from the
+     * cause chain, either from an {@link OAuth2AuthenticationException} or
+     * from the 400 response body of the token endpoint.</p>
+     */
+    private static boolean isInvalidGrant(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current instanceof OAuth2AuthenticationException oauth2
+                    && "invalid_grant".equals(oauth2.getError().getErrorCode())) {
+                return true;
+            }
+            if (current instanceof HttpClientErrorException clientError
+                    && clientError.getStatusCode().value() == 400
+                    && clientError.getResponseBodyAsString().contains("invalid_grant")) {
+                return true;
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+        }
+        return false;
     }
 
     /** Ends the session, tolerating a concurrent or container-side invalidation. */
