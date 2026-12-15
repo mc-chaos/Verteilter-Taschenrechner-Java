@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,6 +16,13 @@ import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 class BffSessionServiceTest {
 
@@ -22,6 +30,7 @@ class BffSessionServiceTest {
 
     private final SessionPolicy policy = new SessionPolicy();
     private final HttpSession httpSession = mock(HttpSession.class);
+    private BffSessionService refreshService;
 
     private BffSession session(Instant idpStart) {
         return session(idpStart, "id-1");
@@ -161,9 +170,60 @@ class BffSessionServiceTest {
     }
 
     @Test
-    void refusedRefreshDestroysTheSession() {
+    void transientIoErrorOnRefreshKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new ResourceAccessException("I/O error on POST request",
+                            new IOException("Connection reset by peer")));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isNotEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void transientIdpServerErrorOnRefreshKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpServerErrorException.create(
+                            HttpStatus.SERVICE_UNAVAILABLE, "503 Service Unavailable",
+                            HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isNotEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void oauth2ErrorOtherThanInvalidGrantKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new OAuth2AuthenticationException(
+                            new OAuth2Error("temporarily_unavailable")));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isNotEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void invalidGrantOnRefreshDestroysTheSession() {
+        // The IdP refuses the grant: the refresh token is dead and only a new
+        // sign-in helps. Modelled as the real client reports it - a
+        // RefreshFailedException around the 400 response of the token endpoint.
         BffSessionService service = service(START.plusSeconds(1800), token -> {
-            throw new RefreshFailedException("invalid_grant", null);
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            "{\"error\":\"invalid_grant\",\"error_description\":\"Token is not active\"}"
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
         });
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
@@ -264,6 +324,28 @@ class BffSessionServiceTest {
 
         assertThat(service.endSession(httpSession)).isEqualTo("id-1");
         verify(httpSession).invalidate();
+    }
+
+    /**
+     * Prepares a session whose access token is due for a proactive refresh and
+     * returns the stored record. The service that acts on it is kept in
+     * {@link #refreshService}.
+     */
+    private BffSession sessionKeptAcrossRefresh(TokenRefreshClient client) {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        refreshService = new BffSessionService(policy, client, Clock.fixed(now, ZoneOffset.UTC));
+        return stored[0];
+    }
+
+    /** A failed refresh must leave the old tokens in place, not book them as fresh. */
+    private static void assertStaleTokensWereNotBookedAsFresh(BffSession stored) {
+        assertThat(stored.accessToken()).isEqualTo("access-1");
+        assertThat(stored.refreshToken()).isEqualTo("refresh-1");
+        assertThat(stored.accessTokenIssuedAt()).isEqualTo(START);
     }
 
     /** A JWT-shaped access token whose payload carries the given {@code roles} claim. */
