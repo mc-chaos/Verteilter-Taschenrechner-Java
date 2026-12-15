@@ -137,7 +137,9 @@ public class BffSessionService {
      * <p>The refresh client wraps the HTTP error in a
      * {@link RefreshFailedException}; the OAuth2 error code is read from the
      * cause chain, either from an {@link OAuth2AuthenticationException} or
-     * from the 400 response body of the token endpoint.</p>
+     * from the {@code error} field of a 400/401 response body of the token
+     * endpoint. Anything that cannot be read as such a code is not an
+     * {@code invalid_grant}.</p>
      */
     private static boolean isInvalidGrant(Throwable error) {
         for (Throwable current = error; current != null; current = current.getCause()) {
@@ -146,8 +148,11 @@ public class BffSessionService {
                 return true;
             }
             if (current instanceof HttpClientErrorException clientError
-                    && clientError.getStatusCode().value() == 400
-                    && clientError.getResponseBodyAsString().contains("invalid_grant")) {
+                    && (clientError.getStatusCode().value() == 400
+                            || clientError.getStatusCode().value() == 401)
+                    && oauth2ErrorCode(clientError.getResponseBodyAsString())
+                            .filter("invalid_grant"::equals)
+                            .isPresent()) {
                 return true;
             }
             if (current.getCause() == current) {
@@ -155,6 +160,22 @@ public class BffSessionService {
             }
         }
         return false;
+    }
+
+    /** Reads the OAuth2 {@code error} code from a token endpoint error body. */
+    private static Optional<String> oauth2ErrorCode(String body) {
+        if (body == null || body.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode payload = MAPPER.readTree(body);
+            JsonNode error = payload == null ? null : payload.path("error");
+            return error != null && error.isTextual() && !error.asText().isBlank()
+                    ? Optional.of(error.asText())
+                    : Optional.empty();
+        } catch (RuntimeException parseError) {
+            return Optional.empty();
+        }
     }
 
     /** Ends the session, tolerating a concurrent or container-side invalidation. */
