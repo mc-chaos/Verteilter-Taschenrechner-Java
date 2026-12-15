@@ -388,19 +388,6 @@ after the table.
 | 24 | FR-18, FR-19, FR-35 |
 | 25 | NFR-23 |
 
-### Requirements not tied to an acceptance criterion
-
-- FR-10: generic SOAP fault contents; criterion 18 covers SOAP/WSDL, not fault content.
-- FR-27: page CSP — hardening, no criterion in concept.md section 2 covers it.
-- FR-33: H2 schema initialisation on startup; criterion 11 names H2, not schema initialisation.
-- FR-37: dispatch seam; no criterion covers it (criterion 13 only names the M3 routing milestone in passing).
-- FR-38: REST error schema `{code, message}`; no criterion covers the error response schema.
-- FR-39: complete error path (error replies, generic 503); no criterion covers error behaviour.
-- NFR-15: CSP security hardening; no criterion in concept.md section 2 covers it.
-- NFR-16: own, non-default H2/Artemis credentials; criterion 11 names the products, not credentials.
-- NFR-24: credentials from env vars or untracked config; no criterion covers credential sourcing.
-- NFR-26: bounded reply-queue backlog (1000 messages / 10 MB); no criterion sets a queue bound.
-
 ### M4 delta traceability (TASK-34.3)
 
 - FR-15, FR-18, FR-19, FR-35, sections 4 and 5 (per-user
@@ -422,6 +409,29 @@ after the table.
 - NFR-27: TASK-34.4 (ADR-011), invariants I6 and I8.
 - NFR-28: TASK-34.4 (ADR-010), invariant I6.
 - NFR-29: invariant I7, TASK-34.4 (ADR-010, ADR-011).
+
+### Requirements not tied to an acceptance criterion
+
+- FR-10: generic SOAP fault contents; criterion 18 covers
+  SOAP/WSDL, not fault content.
+- FR-27: page CSP — hardening, no criterion in concept.md
+  section 2 covers it.
+- FR-33: H2 schema initialisation on startup; criterion 11
+  names H2, not schema initialisation.
+- FR-37: dispatch seam; no criterion covers it (criterion 13
+  only names the M3 routing milestone in passing).
+- FR-38: REST error schema `{code, message}`; no criterion
+  covers the error response schema.
+- FR-39: complete error path (error replies, generic 503);
+  no criterion covers error behaviour.
+- NFR-15: CSP security hardening; no criterion in concept.md
+  section 2 covers it.
+- NFR-16: own, non-default H2/Artemis credentials; criterion
+  11 names the products, not credentials.
+- NFR-24: credentials from env vars or untracked config;
+  no criterion covers credential sourcing.
+- NFR-26: bounded reply-queue backlog (1000 messages / 10 MB);
+  no criterion sets a queue bound.
 
 ## 10. Open points
 

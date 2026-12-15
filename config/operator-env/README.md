@@ -11,6 +11,7 @@ No values are documented here.
 | Variable | Used for |
 | --- | --- |
 | `FRONTEND_DB_PASSWORD` | Password of the frontend's own H2 identity (`FRONTEND_CALC`, see `config/db/README.md`). |
+| `CLEANUP_DB_PASSWORD` | Password of the cleanup job's own H2 identity (`CLEANUP_CALC`, see `config/db/README.md`). |
 | `H2_PASSWORD` | H2 database password. |
 | `ARTEMIS_USER` | Artemis broker user. |
 | `ARTEMIS_PASSWORD` | Artemis broker password. |
@@ -21,6 +22,8 @@ No values are documented here.
   when the H2 instance uses another user.
 - `FRONTEND_DB_CREDENTIAL` is derived internally from
   `FRONTEND_DB_PASSWORD`; it is not set by the operator.
+- `CLEANUP_DB_CREDENTIAL` is derived internally from `CLEANUP_DB_PASSWORD`;
+  it is not set by the operator.
 - `SPRING_DATASOURCE_PASSWORD` and `SPRING_ARTEMIS_PASSWORD` are exported by
   `scripts/compose-up.sh` from the values above.
 

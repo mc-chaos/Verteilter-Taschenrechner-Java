@@ -188,7 +188,6 @@ for file in "${staged[@]}"; do
     esac
   fi
 done
-set +f
 
 if [ "${#manifest_violations[@]}" -gt 0 ]; then
   echo "[role-write-scope] ERROR: role 'prover' writes tests, not manifests:" >&2

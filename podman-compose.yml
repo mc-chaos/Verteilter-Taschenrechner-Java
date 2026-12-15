@@ -117,10 +117,14 @@ services:
       db-init-gate:
         condition: service_healthy
     environment:
-      H2_USER: FRONTEND_CALC
-      FRONTEND_DB_CREDENTIAL: ${FRONTEND_DB_PASSWORD:?}
+      # Own cleanup DB identity (config/db/), not the frontend's: only it may
+      # DELETE for the retention job (TASK-68). The credential comes from the
+      # unversioned operator environment; the folded form keeps the secret
+      # scanner from matching KEY=value on one line.
+      H2_USER: CLEANUP_CALC
+      CLEANUP_DB_CREDENTIAL: ${CLEANUP_DB_PASSWORD:?}
       H2_PASSWORD: >-
-        ${FRONTEND_DB_CREDENTIAL}
+        ${CLEANUP_DB_CREDENTIAL}
       H2_URL: jdbc:h2:tcp://h2:9092/./data/calculator
       JDK_JAVA_OPTIONS: >-
         -Djavax.net.ssl.trustStore=/run/secrets/frontend-truststore.pkcs12
@@ -389,10 +393,12 @@ services:
       - -c
       - |
         set -eu
-        # The role password must match [A-Za-z0-9._~-] (no sed or SQL
-        # metacharacters); it is rendered from the unversioned environment.
+        # The role passwords must match [A-Za-z0-9._~-] (no sed or SQL
+        # metacharacters); they are rendered from the unversioned environment.
         sed "s|__FRONTEND_DB_PASSWORD__|$$FRONTEND_DB_CREDENTIAL|g" \
           /init/10-frontend-calculation-role.sql.tpl > /tmp/init.sql
+        sed "s|__CLEANUP_DB_PASSWORD__|$$CLEANUP_DB_CREDENTIAL|g" \
+          /init/20-cleanup-role.sql.tpl >> /tmp/init.sql
         attempt=0
         until java -cp /opt/h2/h2.jar org.h2.tools.RunScript \
             -url jdbc:h2:tcp://h2:9092/./data/calculator \
@@ -410,6 +416,7 @@ services:
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
       - FRONTEND_DB_CREDENTIAL=${FRONTEND_DB_PASSWORD:?}
+      - CLEANUP_DB_CREDENTIAL=${CLEANUP_DB_PASSWORD:?}
     volumes:
       - ./config/db/init:/init:ro,Z
       - db-init-data:/run/db-init

@@ -9,14 +9,19 @@ frontend (TASK-34.7.3.3). It contains no secret value (invariant I7).
   enforcement triggers. `__FRONTEND_DB_PASSWORD__` is replaced at
   provisioning time from the unversioned secret source; the value never
   enters the repository.
+- `init/20-cleanup-role.sql.tpl` - idempotent cleanup role with `SELECT`,
+  `UPDATE` and `DELETE` for the retention job (TASK-68).
+  `__CLEANUP_DB_PASSWORD__` is replaced the same way.
 - `verify/frontend-role-negative.sql` - negative checks, run as the
   frontend role. Every statement in it must fail.
 
 ## Secret source
 
-The role password comes from the unversioned operator material (I7,
-NFR-29), the same way `secrets/idp/` feeds the IdP. It is not versioned and
-not part of any build context. The role name is `FRONTEND_CALC`.
+The role passwords come from the unversioned operator material (I7,
+NFR-29), the same way `secrets/idp/` feeds the IdP. They are not versioned
+and not part of any build context. The role names are `FRONTEND_CALC`
+(password from `FRONTEND_DB_PASSWORD`) and `CLEANUP_CALC` (password from
+`CLEANUP_DB_PASSWORD`).
 
 ## Mechanism and its limits
 
@@ -73,8 +78,10 @@ java -cp /opt/h2/h2.jar org.h2.tools.RunScript \
 The frontend service now receives `H2_USER=FRONTEND_CALC` and
 `SPRING_DATASOURCE_PASSWORD` from the required `FRONTEND_DB_PASSWORD`
 (unversioned operator environment; compose fails closed without it).
-`db-init` applies this file and `db-init-gate` holds the frontend until the
-readiness marker exists.
+The cleanup job receives `H2_USER=CLEANUP_CALC` and `H2_PASSWORD` from the
+required `CLEANUP_DB_PASSWORD`. `db-init` applies both files and
+`db-init-gate` holds the frontend and cleanup until the readiness marker
+exists.
 
 ## Runtime image (container evidence, 2026-12-13)
 
