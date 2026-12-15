@@ -72,9 +72,8 @@ services:
         -Djavax.net.ssl.trustStorePassword=public
     env_file:
       # Unversioned operator material (I7), one file per service (ADR-012/I3):
-      # IDP_FRONTEND_CLIENT_SECRET (BFF OAuth2 client) and
-      # IDP_CLEANUP_CLIENT_SECRET (cleanup job identity). The backend secret is
-      # deliberately not mounted here.
+      # only IDP_FRONTEND_CLIENT_SECRET (BFF OAuth2 client). The backend and
+      # cleanup secrets are deliberately not mounted here.
       - ./secrets/idp/frontend.conf
     volumes:
       # Bootstrap-provisioned values, read-only (TASK-34.7.3.2).
@@ -87,6 +86,58 @@ services:
       - ./secrets/mtls/frontend/tls.crt:/run/secrets/mtls/tls.crt:ro,z
       - ./secrets/mtls/frontend/tls.key:/run/secrets/mtls/tls.key:ro,z
       - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
+
+  cleanup:
+    # One-shot manual retention job (README "Manual cleanup"), enabled only
+    # through its profile: `podman compose --profile cleanup run --rm cleanup`.
+    # It is its own workload with its own cleanup-job identity, so it mounts
+    # only secrets/idp/cleanup.conf and never a frontend or backend client
+    # secret (TASK-34.7.14, ADR-012/I3).
+    build:
+      context: .
+      dockerfile: services/frontend/Containerfile
+    profiles:
+      - cleanup
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,mode=1777
+      # Mount point for the truststore below a read-only rootfs.
+      - /run/secrets
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    userns_mode: "keep-id:uid=1001,gid=1001"
+    user: "1001:1001"
+    depends_on:
+      idp-bootstrap-gate:
+        condition: service_healthy
+      db-init-gate:
+        condition: service_healthy
+    environment:
+      H2_USER: FRONTEND_CALC
+      FRONTEND_DB_CREDENTIAL: ${FRONTEND_DB_PASSWORD:?}
+      H2_PASSWORD: >-
+        ${FRONTEND_DB_CREDENTIAL}
+      H2_URL: jdbc:h2:tcp://h2:9092/./data/calculator
+      JDK_JAVA_OPTIONS: >-
+        -Djavax.net.ssl.trustStore=/run/secrets/frontend-truststore.pkcs12
+        -Djavax.net.ssl.trustStoreType=PKCS12
+        -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # Only the cleanup-job client secret (I7, ADR-012/I3).
+      - ./secrets/idp/cleanup.conf
+    volumes:
+      # Admin sub and marker for the retention rule, written by idp-bootstrap.
+      - idp-bootstrap-data:/run/bootstrap:ro
+      # step-ca root folded into the JVM truststore (frontend-truststore.sh),
+      # needed for the HTTPS token endpoint of the IdP.
+      - ./secrets/frontend/truststore.pkcs12:/run/secrets/frontend-truststore.pkcs12:ro,z
+    # Dry run by default; `run cleanup --apply` deletes after confirmation.
+    command:
+      - cleanup
 
   backend:
     build:

@@ -23,13 +23,19 @@ values (invariant I7).
 - `secrets/idp/bootstrap/*.json` - the rendered bootstrap files, mounted
   read-only at `/app/bootstrap`.
 - `secrets/idp/frontend.conf` - `IDP_FRONTEND_CLIENT_SECRET` (BFF OAuth2
-  client) and `IDP_CLEANUP_CLIENT_SECRET` (cleanup job identity), loaded only
-  by the frontend service through `env_file`.
+  client), loaded only by the frontend service through `env_file`.
 - `secrets/idp/backend.conf` - `IDP_BACKEND_CLIENT_SECRET`, loaded only by
   the backend service through `env_file`.
+- `secrets/idp/cleanup.conf` - `IDP_CLEANUP_CLIENT_SECRET` (cleanup job
+  identity), loaded only by the `cleanup` service through `env_file`. The
+  one-shot job runs in its own profile:
+  `podman compose --profile cleanup run --rm cleanup --apply`.
 
 The client secrets are split per service so that no container can read
 another service's secret and mint a token for it (ADR-012, invariant I3).
+An older setup that kept the cleanup secret in `frontend.conf` is migrated
+by `scripts/idp-init.sh`, which moves the line into `cleanup.conf` without
+printing the value.
 The operator writes them from the Rauthy client secrets (Admin API or UI);
 they are never versioned (I7). The legacy combined file
 `secrets/idp/clients.conf` is no longer mounted by compose and is
@@ -156,7 +162,8 @@ podman volume rm task-34-authentication_idp-data
 #    operator.conf, so move them away first
 mkdir -p .tmp/idp-pre-reset && mv secrets/idp/operator.conf \
   secrets/idp/bootstrap-job.conf secrets/idp/frontend.conf \
-  secrets/idp/backend.conf secrets/idp/bootstrap .tmp/idp-pre-reset/
+  secrets/idp/backend.conf secrets/idp/cleanup.conf \
+  secrets/idp/bootstrap .tmp/idp-pre-reset/
 # 4. generate fresh operator material and bootstrap templates
 scripts/idp-init.sh
 # 5. start the IdP, extract the admin API key, run the bootstrap

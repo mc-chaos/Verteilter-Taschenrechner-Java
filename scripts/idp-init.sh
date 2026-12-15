@@ -5,7 +5,8 @@
 # writes them below secrets/idp/, which is gitignored and excluded from every
 # build context by .containerignore. It is idempotent: existing values in
 # secrets/idp/operator.conf are kept and only the rendered bootstrap files
-# are rewritten.
+# are rewritten. A cleanup client secret that an older setup left in
+# frontend.conf is moved once into its own cleanup.conf (TASK-34.7.14).
 #
 # Usage: scripts/idp-init.sh
 set -euo pipefail
@@ -69,9 +70,30 @@ for template in "$template_dir"/*.json.tpl; do
   render "$template" "$bootstrap_dir/$name"
 done
 
+# The cleanup job is its own workload with its own client identity
+# (TASK-34.7.14). Setups from before the split kept its secret in
+# frontend.conf; move it once into cleanup.conf. The value is never printed.
+cleanup_conf=$out_dir/cleanup.conf
+frontend_conf=$out_dir/frontend.conf
+if [ -f "$frontend_conf" ] \
+    && grep -q '^IDP_CLEANUP_CLIENT_SECRET=' "$frontend_conf"; then
+  if [ ! -f "$cleanup_conf" ]; then
+    tmp_conf=$cleanup_conf.tmp
+    (umask 077; grep '^IDP_CLEANUP_CLIENT_SECRET=' "$frontend_conf" > "$tmp_conf")
+    if [ -s "$tmp_conf" ]; then
+      mv "$tmp_conf" "$cleanup_conf"
+    fi
+    rm -f "$tmp_conf"
+  fi
+  sed -i '/^IDP_CLEANUP_CLIENT_SECRET=/d' "$frontend_conf"
+fi
+
 chmod 600 "$operator_conf"
 if [ -f "$out_dir/bootstrap-job.conf" ]; then
   chmod 600 "$out_dir/bootstrap-job.conf"
+fi
+if [ -f "$cleanup_conf" ]; then
+  chmod 600 "$cleanup_conf"
 fi
 chmod -R go-rwx "$bootstrap_dir"
 printf 'IdP operator material ready under %s\n' "$out_dir"
