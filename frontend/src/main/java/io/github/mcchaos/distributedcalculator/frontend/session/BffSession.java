@@ -22,13 +22,18 @@ public final class BffSession implements Serializable {
     private final Instant bffSessionStartedAt;
     private final Instant idpSessionStartedAt;
 
-    private String accessToken;
-    private String refreshToken;
-    private String idToken;
-    private Instant accessTokenIssuedAt;
-    private Instant accessTokenExpiresAt;
-    private Instant refreshTokenIssuedAt;
-    private Instant lastAccessAt;
+    /**
+     * The mutable token and clock fields are written under the BFF session
+     * lock but read from other threads without it (token providers, logout,
+     * OTLP minting), so each is {@code volatile} for visibility.
+     */
+    private volatile String accessToken;
+    private volatile String refreshToken;
+    private volatile String idToken;
+    private volatile Instant accessTokenIssuedAt;
+    private volatile Instant accessTokenExpiresAt;
+    private volatile Instant refreshTokenIssuedAt;
+    private volatile Instant lastAccessAt;
 
     public BffSession(String subject,
                       List<String> roles,

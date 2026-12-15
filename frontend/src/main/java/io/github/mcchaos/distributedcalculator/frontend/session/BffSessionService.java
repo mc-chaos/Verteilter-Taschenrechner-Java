@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -85,9 +86,10 @@ public class BffSessionService {
         // second request of the same browser session.
         Object lock = lockFor(httpSession);
         Object sessionKey = sessionKey(httpSession);
+        BffSession session;
         String refreshCredential;
         synchronized (lock) {
-            BffSession session = load(httpSession);
+            session = loadOrGone(httpSession);
             if (session == null) {
                 return State.ABSENT;
             }
@@ -119,13 +121,36 @@ public class BffSessionService {
         }
 
         try {
-            TokenResponse tokens = refreshClient.refresh(refreshCredential);
+            TokenResponse tokens;
+            try {
+                tokens = refreshClient.refresh(refreshCredential);
+            } catch (RuntimeException error) {
+                synchronized (lock) {
+                    if (isInvalidGrant(error)) {
+                        // The IdP refused the grant: the refresh token is dead
+                        // and only a new sign-in helps.
+                        return destroy(httpSession);
+                    }
+                    // A transient IdP error (I/O, 5xx, another OAuth2 error
+                    // code) must not end the session: the old tokens stay,
+                    // nothing is booked as fresh, and the next request retries.
+                    return State.ACTIVE;
+                }
+            }
+
             synchronized (lock) {
                 // Re-read after the IdP call: the session may have been
-                // destroyed meanwhile, and only this request may apply tokens.
-                BffSession current = load(httpSession);
+                // destroyed or replaced meanwhile, and only this request holds
+                // the in-flight marker.
+                BffSession current = loadOrGone(httpSession);
                 if (current == null) {
                     return State.ABSENT;
+                }
+                if (!isSameSession(session, current, refreshCredential)) {
+                    // Another login replaced the session record while the IdP
+                    // call ran: the tokens belong to the old session and are
+                    // discarded. The new session stays untouched.
+                    return State.ACTIVE;
                 }
                 Instant appliedAt = clock.instant();
                 if (!policy.canRefresh(current, appliedAt)) {
@@ -152,20 +177,31 @@ public class BffSessionService {
                 policy.recordRefresh(current, appliedAt);
                 return State.REFRESHED;
             }
-        } catch (RuntimeException error) {
-            synchronized (lock) {
-                if (isInvalidGrant(error)) {
-                    // The IdP refused the grant: the refresh token is dead and
-                    // only a new sign-in helps.
-                    return destroy(httpSession);
-                }
-                // A transient IdP error (I/O, 5xx, another OAuth2 error code)
-                // must not end the session: the old tokens stay, nothing is
-                // booked as fresh, and the next request retries the refresh.
-                return State.ACTIVE;
-            }
         } finally {
             refreshesInFlight.remove(sessionKey);
+        }
+    }
+
+    /**
+     * Whether the record re-read after the IdP call still belongs to the
+     * refresh that was started: same subject and same refresh credential. A
+     * concurrent login replaces the session attribute with a new record.
+     */
+    private static boolean isSameSession(BffSession started, BffSession current,
+                                         String refreshCredential) {
+        return Objects.equals(started.subject(), current.subject())
+                && Objects.equals(current.refreshToken(), refreshCredential);
+    }
+
+    /**
+     * Loads the session record; a session invalidated by a concurrent request
+     * counts as gone instead of failing the request.
+     */
+    private BffSession loadOrGone(HttpSession httpSession) {
+        try {
+            return load(httpSession);
+        } catch (IllegalStateException invalidated) {
+            return null;
         }
     }
 
