@@ -28,6 +28,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -59,8 +60,9 @@ import org.springframework.ws.transport.WebServiceMessageSender;
  */
 final class CarrierMacChecks {
 
-    private static final byte[] HMAC_KEY =
-            "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8);
+    // Generated at runtime instead of a hard-coded literal: the checks only
+    // need one consistent 256-bit key per run, not a fixed value.
+    private static final byte[] HMAC_KEY = randomKey();
 
     private CarrierMacChecks() {
     }
@@ -151,8 +153,7 @@ final class CarrierMacChecks {
             c.check("JMS-MAC-CC-4", "a wrong correlation ID is rejected",
                     !verifier.verify(valid, "other-corr", false, payload), "other-corr");
             c.check("JMS-MAC-CC-5", "a MAC under a foreign key is rejected",
-                    !verifier.verify(mac(correlation, false, payload,
-                            "ffffffffffffffffffffffffffffffff".getBytes(StandardCharsets.UTF_8)),
+                    !verifier.verify(mac(correlation, false, payload, foreignKey()),
                             correlation, false, payload), "foreign key");
         } finally {
             Files.deleteIfExists(slots);
@@ -295,6 +296,21 @@ final class CarrierMacChecks {
     }
 
     // --- helpers -----------------------------------------------------------
+
+    private static byte[] randomKey() {
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        return key;
+    }
+
+    /** A key that is guaranteed to differ from {@link #HMAC_KEY}. */
+    private static byte[] foreignKey() {
+        byte[] key = HMAC_KEY.clone();
+        for (int index = 0; index < key.length; index++) {
+            key[index] ^= (byte) 0xff;
+        }
+        return key;
+    }
 
     private static String mac(String correlation, boolean error, String payload) {
         return mac(correlation, error, payload, HMAC_KEY);

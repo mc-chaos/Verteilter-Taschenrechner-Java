@@ -186,7 +186,12 @@ metric_count() {
 }
 
 otlp_payload() {
-    printf '%s' '{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"00000000000000000000000000000001","spanId":"0000000000000001","name":"m4-cert-telemetry","kind":1,"startTimeUnixNano":"1700000000000000000","endTimeUnixNano":"1700000000000000001"}]}]}]}'
+    # Trace and span IDs are generated at runtime so no token-like hex
+    # literal lives in the script; OTLP only requires valid lengths.
+    local trace_id span_id
+    trace_id="$(openssl rand -hex 16)"
+    span_id="$(openssl rand -hex 8)"
+    printf '%s' "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"traceId\":\"$trace_id\",\"spanId\":\"$span_id\",\"name\":\"m4-cert-telemetry\",\"kind\":1,\"startTimeUnixNano\":\"1700000000000000000\",\"endTimeUnixNano\":\"1700000000000000001\"}]}]}]}"
 }
 
 send_otlp() { # token (empty = no Authorization header)
