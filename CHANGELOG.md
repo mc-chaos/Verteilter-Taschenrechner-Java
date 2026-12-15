@@ -162,6 +162,12 @@ SemVer is binding for every project. Version tags use the format
   destroys the session (401, new sign-in required) instead of being
   treated as unchanged with stale roles kept; readable tokens are
   still compared by their role set.
+- BFF token refresh on transient IdP errors
+  (`BffSessionService.ensureFresh`, TASK-72): a failed refresh now
+  destroys the BFF session only on `invalid_grant`; transient IdP
+  errors (I/O, 5xx or another OAuth2 error code) leave the session
+  and its tokens unchanged (state `ACTIVE`) instead of forcing a
+  new sign-in.
 
 ## [1.0.0] - 2026-12-12
 
