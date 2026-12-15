@@ -76,8 +76,31 @@ public class BffSessionService {
         if (httpSession == null) {
             return null;
         }
-        Object value = httpSession.getAttribute(SESSION_ATTRIBUTE);
-        return value instanceof BffSession bffSession ? bffSession : null;
+        try {
+            Object value = httpSession.getAttribute(SESSION_ATTRIBUTE);
+            return value instanceof BffSession bffSession ? bffSession : null;
+        } catch (IllegalStateException invalidated) {
+            // A concurrent logout or the container ended the session between
+            // lookup and read: it is gone, not an error.
+            return null;
+        }
+    }
+
+    /**
+     * Whether the container has already invalidated the session, so that any
+     * read fails. {@link #load(HttpSession)} reports such a session as absent;
+     * the filter uses this to reject the request instead of serving it.
+     */
+    boolean isInvalidated(HttpSession httpSession) {
+        if (httpSession == null) {
+            return false;
+        }
+        try {
+            httpSession.getAttribute(SESSION_ATTRIBUTE);
+            return false;
+        } catch (IllegalStateException invalidated) {
+            return true;
+        }
     }
 
     public State ensureFresh(HttpSession httpSession) {
@@ -89,7 +112,7 @@ public class BffSessionService {
         BffSession session;
         String refreshCredential;
         synchronized (lock) {
-            session = loadOrGone(httpSession);
+            session = load(httpSession);
             if (session == null) {
                 return State.ABSENT;
             }
@@ -142,7 +165,7 @@ public class BffSessionService {
                 // Re-read after the IdP call: the session may have been
                 // destroyed or replaced meanwhile, and only this request holds
                 // the in-flight marker.
-                BffSession current = loadOrGone(httpSession);
+                BffSession current = load(httpSession);
                 if (current == null) {
                     return State.ABSENT;
                 }
@@ -191,18 +214,6 @@ public class BffSessionService {
                                          String refreshCredential) {
         return Objects.equals(started.subject(), current.subject())
                 && Objects.equals(current.refreshToken(), refreshCredential);
-    }
-
-    /**
-     * Loads the session record; a session invalidated by a concurrent request
-     * counts as gone instead of failing the request.
-     */
-    private BffSession loadOrGone(HttpSession httpSession) {
-        try {
-            return load(httpSession);
-        } catch (IllegalStateException invalidated) {
-            return null;
-        }
     }
 
     /** Identifies one browser session for the in-flight marker. */
@@ -392,7 +403,12 @@ public class BffSessionService {
         BffSession session = load(httpSession);
         String idToken = session == null ? null : session.idToken();
         if (httpSession != null) {
-            httpSession.invalidate();
+            try {
+                httpSession.invalidate();
+            } catch (IllegalStateException alreadyInvalidated) {
+                // A concurrent logout or the container ended the session
+                // first: there is nothing left to end.
+            }
         }
         return idToken;
     }
