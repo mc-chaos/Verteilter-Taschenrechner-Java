@@ -118,3 +118,33 @@ Metrik-Felder nachgemessen sind.
 - Metriken: [TASK-34.8-metriken.md](TASK-34.8-metriken.md)
 - Retro: [TASK-34.8-retro.md](TASK-34.8-retro.md)
 - Überblick: [../index.md](../index.md)
+
+## 7. Nachtrag zur Judge-Auflage J1
+
+Dieser Nachtrag ergänzt die Abschnitte 2 und 4 um den
+übermittelten Stand nach der Judge-Auflage J1 zu TASK-34.8.
+Die früheren Aussagen zu Epic-Kriterium 6 in Abschnitt 2 und
+zu Nr. 1 und Nr. 3 in Abschnitt 4 bleiben als Stand zum
+Zeitpunkt der ursprünglichen Fassung stehen; sie werden durch
+die folgenden Feststellungen überholt, nicht ersetzt.
+
+- Stories 34.1 bis 34.7 sind Done. Story 34.7 ist mit allen
+  Gates grün abgeschlossen. Damit ist der in Abschnitt 2
+  offene Punkt zu den erneuten Gates für Story 34.7 nach dem
+  mTLS-Stack-Lauf gegenstandslos.
+- AC3 der Story TASK-34.8 zu den Meilenstein-Metriken ist als
+  nicht erhoben akzeptiert. Grundlage ist die
+  Mensch-Entscheidung zu TASK-79, die Done ist. Fehlende
+  Pflichtfelder werden daher nicht mehr als offene
+  Nachmessung geführt.
+- TASK-34.8.1: AC 2, AC 4 und AC 5 sind belegt (Commit
+  `0370dd8`). AC 1 und AC 3 von TASK-34.8.1 sind in
+  Bearbeitung.
+- Reihenfolge laut Judge: zuerst die Auflagen, dann AC1 der
+  Story TASK-34.8, danach Epic-Kriterium 6 separat belegen
+  und erst dann das Epic TASK-34 schließen.
+
+Epic-Kriterium 6 ist durch den Abschluss der Stories 34.1
+bis 34.7 allein noch nicht als erfüllt zu werten. Es ist
+nach der vorstehenden Reihenfolge gesondert zu belegen,
+wenn auch Story 34.8 abgeschlossen ist.
