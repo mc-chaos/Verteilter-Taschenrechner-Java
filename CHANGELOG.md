@@ -168,6 +168,16 @@ SemVer is binding for every project. Version tags use the format
   errors (I/O, 5xx or another OAuth2 error code) leave the session
   and its tokens unchanged (state `ACTIVE`) instead of forcing a
   new sign-in.
+- BFF session lock across the IdP refresh call
+  (`BffSessionService.ensureFresh`, TASK-78): the session lock is no
+  longer held while the IdP is called. An in-flight marker allows
+  only one refresh per session; its result is applied under the
+  lock after the IdP returns, and a second request of the same
+  session is served with the current tokens instead of waiting.
+- Hard deadline for the IdP token request
+  (`HttpTokenRefreshClient`, TASK-78): one token request is bounded
+  to 5 seconds. A timeout is a transient error and keeps the
+  session and its tokens, as in TASK-72.
 
 ## [1.0.0] - 2026-12-12
 
