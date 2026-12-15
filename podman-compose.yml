@@ -577,8 +577,12 @@ services:
     environment:
       - BOOTSTRAP_DIR=/app/bootstrap
       - BOOTSTRAP_RECONCILE=true
-      # Rootless podman default pool; nginx in the webui container is the only
-      # TLS entry point and the only expected proxy on calc-net.
+      # Single source for trusted proxies: nginx in the webui container is the
+      # only TLS entry point and the only expected proxy on calc-net, and it
+      # sets X-Forwarded-For. calc-net has no pinned subnet, so rootless podman
+      # assigns each compose project a /24 out of its 10.89.0.0/16 pool; the
+      # /16 is the smallest stable superset across hosts and projects. The
+      # environment overrides rauthy.cfg, which therefore carries no value.
       - TRUSTED_PROXIES=10.89.0.0/16
     volumes:
       - ./config/idp/rauthy.cfg:/app/config/rauthy.cfg:ro,Z
