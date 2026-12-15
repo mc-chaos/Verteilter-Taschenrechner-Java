@@ -184,6 +184,20 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "java-architect": {
+      "commit": "06f89ecb6b66044e720cc2d8c082546ee1c1e038",
+      "computedHash": "561bfc7d980a7a74ec3bb2a09080f670c9bc7991965f2ee0d4dc8d5e5fc939ab",
+      "skillPath": "plugin/skills/java-architect/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "java-code-review": {
+      "commit": "049043449da59b04dc8fa9967466b171be5e49a7",
+      "computedHash": "0e43e12b31d618c20d7197f9dab08e314d2ae25697cef92d6f0d0db6f9a71682",
+      "skillPath": "skills/java-code-review/SKILL.md",
+      "source": "decebals/claude-code-java",
+      "sourceType": "github"
+    },
     "java-coding-standards": {
       "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
       "computedHash": "11df0ff4be3c05e6edf33ab47709c525fb884090b424f5c76da4610f15b0f83a",
@@ -198,10 +212,31 @@
       "source": "github/awesome-copilot",
       "sourceType": "github"
     },
+    "java-fundamentals": {
+      "commit": "51aa571c25436e667618e27b8ac8c1d500d62aa2",
+      "computedHash": "3c5d017d268ca77c4cbdd4d6a2658393dbc5beba8c5a04249b688397ba0aeb99",
+      "skillPath": "skills/java-fundamentals/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-java",
+      "sourceType": "github"
+    },
     "java-junit": {
       "commit": "661f6a79af554bc8dde726805b757a35b3a6224a",
       "computedHash": "53d2be39e3fe25b0d3b5f2aa5fee78689b8e1c63d31bb96150190d31429b60fd",
       "skillPath": "skills/java-junit/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "java-maven": {
+      "commit": "51aa571c25436e667618e27b8ac8c1d500d62aa2",
+      "computedHash": "b35c39d7cc7c06de1abb50c6864162d7d1b5a61985e45bf911de700e7c91e260",
+      "skillPath": "skills/java-maven/SKILL.md",
+      "source": "pluginagentmarketplace/custom-plugin-java",
+      "sourceType": "github"
+    },
+    "java-refactoring-extract-method": {
+      "commit": "ecb02268b515947916b88e818aa253de7cab48e0",
+      "computedHash": "4d55d3214ea2dc2d2ce1bf89d061bae66ae93eb4358213ffaecb7b725c479b7b",
+      "skillPath": "skills/java-refactoring-extract-method/SKILL.md",
       "source": "github/awesome-copilot",
       "sourceType": "github"
     },
@@ -219,6 +254,13 @@
       "skillPath": "plugins/javascript-typescript/skills/javascript-testing-patterns/SKILL.md",
       "skillPathScope": "upstream",
       "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "jpa-patterns": {
+      "commit": "118e57e14bdcf925b4c79c2ca3351a5ff3c26c0d",
+      "computedHash": "7ff0868ca0bb3ffedce8e7f99e24ac7aab285297e2a11cf9000f3b4f679f0494",
+      "skillPath": "skills/jpa-patterns/SKILL.md",
+      "source": "angelmic/everything-claude-code-ios",
       "sourceType": "github"
     },
     "judge": {
