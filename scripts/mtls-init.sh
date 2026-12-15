@@ -54,12 +54,20 @@ for workload in "${workloads[@]}"; do
 
   if [ -f "$certfile" ] && [ -f "$privfile" ] && [ -f "$root_ca" ] &&
     openssl x509 -checkend 3600 -noout -in "$certfile" >/dev/null 2>&1 &&
-    openssl verify -CAfile "$root_ca" "$certfile" >/dev/null 2>&1; then
+    # tls.crt holds leaf plus intermediate, so the chain must be passed as
+    # untrusted input; without it every run reissued (F3 idempotence).
+    openssl verify -CAfile "$root_ca" -untrusted "$certfile" "$certfile" >/dev/null 2>&1; then
     echo "Keeping the existing $workload certificate"
     continue
   fi
 
   echo "Issuing the $workload certificate from $ca_url"
+  # Without a TTY step cannot answer the overwrite prompt for existing files
+  # ("error allocating terminal"), so force the overwrite only then (F3).
+  force_args=()
+  if [ -e "$certfile" ] || [ -e "$privfile" ]; then
+    force_args+=(--force)
+  fi
   podman run --rm --network "$network" --user 0:0 \
     -v "$step_ca_dir:/home/step:ro,z" \
     -v "$out_dir:/out:rw,z" \
@@ -69,7 +77,8 @@ for workload in "${workloads[@]}"; do
     --root /home/step/certs/root_ca.crt \
     --provisioner admin@dev \
     --password-file /home/step/ca-password \
-    --san "$workload"
+    --san "$workload" \
+    "${force_args[@]}"
 
   chmod 0644 "$certfile"
   case "$workload" in

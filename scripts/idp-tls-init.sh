@@ -32,6 +32,12 @@ if [ -f "$certfile" ] && [ -f "$privfile" ] && openssl x509 -checkend 3600 -noou
 fi
 
 echo "Issuing the IdP certificate from $ca_url"
+# Without a TTY step cannot answer the overwrite prompt for existing files
+# ("error allocating terminal"), so force the overwrite only then (F3).
+force_args=()
+if [ -e "$certfile" ] || [ -e "$privfile" ]; then
+  force_args+=(--force)
+fi
 podman run --rm --network "$network" --user 0:0 \
   -v "$step_ca_dir:/home/step:ro,z" \
   -v "$out_dir:/out:rw,z" \
@@ -42,7 +48,8 @@ podman run --rm --network "$network" --user 0:0 \
   --provisioner admin@dev \
   --password-file /home/step/ca-password \
   --san idp \
-  --san localhost
+  --san localhost \
+  "${force_args[@]}"
 
 chmod 0600 "$privfile"
 echo "IdP certificate ready: $certfile (private key mode 0600)"

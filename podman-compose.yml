@@ -41,6 +41,9 @@ services:
       db-init-gate:
         condition: service_healthy
     environment:
+      # mTLS profile: HTTPS to backend and the operator hop, client certs
+      # from /run/secrets/mtls (issued by scripts/mtls-init.sh).
+      SPRING_PROFILES_ACTIVE: mtls
       # Own frontend DB identity (config/db/), not the shared H2_USER.
       # The credential comes from the unversioned operator environment.
       # The folded value parses to the same string; the secret scanner only
@@ -76,6 +79,10 @@ services:
       # truststore by scripts/frontend-truststore.sh. The root is not mounted
       # separately: the store already carries it.
       - ./secrets/frontend/truststore.pkcs12:/run/secrets/frontend-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/frontend/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/frontend/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   backend:
     build:
@@ -101,6 +108,7 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - H2_USER=${H2_USER:-sa}
       - H2_PASSWORD
       - SPRING_DATASOURCE_PASSWORD
@@ -111,10 +119,13 @@ services:
       - ARTEMIS_URL=tcp://artemis:61616
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       - CALCULATOR_DISPATCH=remote
-      - OPERATOR_ADD_URL=http://operator-add:8082
-      - OPERATOR_SUB_URL=http://operator-sub:8082
-      - OPERATOR_MUL_URL=http://operator-mul:8082
-      - OPERATOR_DIV_URL=http://operator-div:8082
+      # The mtls profile terminates TLS on 8082 (application-mtls.yml); the
+      # plaintext defaults in application.yml would fail the frontend's
+      # fail-fast check (F1, mTLS runtime check).
+      - OPERATOR_ADD_URL=https://operator-add:8082
+      - OPERATOR_SUB_URL=https://operator-sub:8082
+      - OPERATOR_MUL_URL=https://operator-mul:8082
+      - OPERATOR_DIV_URL=https://operator-div:8082
       # The IdP certificate is signed by step-ca, not by a public CA. The
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
@@ -129,6 +140,10 @@ services:
       - idp-bootstrap-data:/run/bootstrap:ro
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/backend/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/backend/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-add:
     build:
@@ -150,6 +165,7 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=add
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       # The IdP certificate is signed by step-ca, not by a public CA. The
@@ -159,6 +175,10 @@ services:
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-add/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-add/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-sub:
     build:
@@ -180,6 +200,7 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=sub
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       # The IdP certificate is signed by step-ca, not by a public CA. The
@@ -189,6 +210,10 @@ services:
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-sub/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-sub/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-mul:
     build:
@@ -210,6 +235,7 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=mul
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       # The IdP certificate is signed by step-ca, not by a public CA. The
@@ -219,6 +245,10 @@ services:
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-mul/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-mul/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   operator-div:
     build:
@@ -240,6 +270,7 @@ services:
       idp-bootstrap-gate:
         condition: service_healthy
     environment:
+      - SPRING_PROFILES_ACTIVE=mtls
       - CALCULATOR_OPERATOR=div
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
       # The IdP certificate is signed by step-ca, not by a public CA. The
@@ -249,6 +280,10 @@ services:
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
+      # mTLS leaf and step-ca trust anchor (scripts/mtls-init.sh).
+      - ./secrets/mtls/operator-div/tls.crt:/run/secrets/mtls/tls.crt:ro,z
+      - ./secrets/mtls/operator-div/tls.key:/run/secrets/mtls/tls.key:ro,z
+      - ./secrets/step-ca/certs/root_ca.crt:/run/secrets/mtls-ca.crt:ro,z
 
   h2:
     build:
