@@ -7,8 +7,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -46,6 +48,14 @@ public class BffSessionService {
     private static final int LOCK_STRIPES = 64;
     private static final Object[] SESSION_LOCKS = createLocks();
 
+    /**
+     * Sessions with a token refresh in flight. The marker is set under the
+     * session lock and removed when the IdP call returns; a second request of
+     * the same session is served with the current tokens instead of waiting
+     * for the IdP.
+     */
+    private final Set<Object> refreshesInFlight = ConcurrentHashMap.newKeySet();
+
     private final SessionPolicy policy;
     private final TokenRefreshClient refreshClient;
     private final Clock clock;
@@ -71,10 +81,15 @@ public class BffSessionService {
     }
 
     public State ensureFresh(HttpSession httpSession) {
-        // Two requests of the same browser session must not invalidate twice
-        // or refresh twice: both would read the old record and act on it.
-        synchronized (lockFor(httpSession)) {
-            BffSession session = load(httpSession);
+        // The lock serializes the reads and writes of the session record, but
+        // it is never held across the IdP call: a hanging IdP must not block a
+        // second request of the same browser session.
+        Object lock = lockFor(httpSession);
+        Object sessionKey = sessionKey(httpSession);
+        BffSession session;
+        String refreshCredential;
+        synchronized (lock) {
+            session = loadOrGone(httpSession);
             if (session == null) {
                 return State.ABSENT;
             }
@@ -94,42 +109,108 @@ public class BffSessionService {
             if (session.refreshToken() == null || session.refreshToken().isBlank()) {
                 return destroy(httpSession);
             }
+            if (!refreshesInFlight.add(sessionKey)) {
+                // Another request of this session is already refreshing at the
+                // IdP. Waiting for it would hold this request for the whole IdP
+                // round trip, so it is served with the current tokens; the
+                // refresh in flight applies its result under the lock.
+                policy.recordActivity(session, now);
+                return State.ACTIVE;
+            }
+            refreshCredential = session.refreshToken();
+        }
 
+        try {
+            TokenResponse tokens;
             try {
-                TokenResponse tokens = refreshClient.refresh(session.refreshToken());
-                if (rolesChanged(session, tokens.accessToken())) {
+                tokens = refreshClient.refresh(refreshCredential);
+            } catch (RuntimeException error) {
+                synchronized (lock) {
+                    if (isInvalidGrant(error)) {
+                        // The IdP refused the grant: the refresh token is dead
+                        // and only a new sign-in helps.
+                        return destroy(httpSession);
+                    }
+                    // A transient IdP error (I/O, 5xx, another OAuth2 error
+                    // code) must not end the session: the old tokens stay,
+                    // nothing is booked as fresh, and the next request retries.
+                    return State.ACTIVE;
+                }
+            }
+
+            synchronized (lock) {
+                // Re-read after the IdP call: the session may have been
+                // destroyed or replaced meanwhile, and only this request holds
+                // the in-flight marker.
+                BffSession current = loadOrGone(httpSession);
+                if (current == null) {
+                    return State.ABSENT;
+                }
+                if (!isSameSession(session, current, refreshCredential)) {
+                    // Another login replaced the session record while the IdP
+                    // call ran: the tokens belong to the old session and are
+                    // discarded. The new session stays untouched.
+                    return State.ACTIVE;
+                }
+                Instant appliedAt = clock.instant();
+                if (!policy.canRefresh(current, appliedAt)) {
+                    return destroy(httpSession);
+                }
+                if (rolesChanged(current, tokens.accessToken())) {
                     // The authorities in the SecurityContext still come from
                     // the login, so a role change cannot be applied in place:
                     // the session is dropped and the next request needs a new
                     // sign-in.
                     return destroy(httpSession);
                 }
-                if (!idTokenIssuerMatches(session, tokens.idToken())) {
+                if (!idTokenIssuerMatches(current, tokens.idToken())) {
                     // Same fail-closed rule as a refused refresh: a rotated id
                     // token from another issuer is never adopted.
                     return destroy(httpSession);
                 }
-                session.applyRefresh(
+                current.applyRefresh(
                         tokens.accessToken(),
                         tokens.accessTokenIssuedAt(),
                         tokens.accessTokenExpiresAt(),
                         tokens.refreshToken(),
                         tokens.idToken());
-                policy.recordRefresh(session, now);
+                policy.recordRefresh(current, appliedAt);
                 return State.REFRESHED;
-            } catch (RuntimeException error) {
-                if (isInvalidGrant(error)) {
-                    // The IdP refused the grant: the refresh token is dead and
-                    // only a new sign-in helps.
-                    return destroy(httpSession);
-                }
-                // A transient IdP error (I/O, 5xx, another OAuth2 error code)
-                // must not end the session: the old tokens stay, nothing is
-                // booked as fresh, and the next request retries the refresh.
-                return State.ACTIVE;
             }
+        } finally {
+            refreshesInFlight.remove(sessionKey);
         }
     }
+
+    /**
+     * Whether the record re-read after the IdP call still belongs to the
+     * refresh that was started: same subject and same refresh credential. A
+     * concurrent login replaces the session attribute with a new record.
+     */
+    private static boolean isSameSession(BffSession started, BffSession current,
+                                         String refreshCredential) {
+        return Objects.equals(started.subject(), current.subject())
+                && Objects.equals(current.refreshToken(), refreshCredential);
+    }
+
+    /**
+     * Loads the session record; a session invalidated by a concurrent request
+     * counts as gone instead of failing the request.
+     */
+    private BffSession loadOrGone(HttpSession httpSession) {
+        try {
+            return load(httpSession);
+        } catch (IllegalStateException invalidated) {
+            return null;
+        }
+    }
+
+    /** Identifies one browser session for the in-flight marker. */
+    private static Object sessionKey(HttpSession httpSession) {
+        String id = httpSession.getId();
+        return id != null ? id : httpSession;
+    }
+
 
     /**
      * Whether a failed refresh was refused with {@code invalid_grant}.
