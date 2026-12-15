@@ -116,6 +116,18 @@ SemVer is binding for every project. Version tags use the format
   a client certificate in `application-mtls.yml`; the WebUI
   leaf comes from the renewal daemon).
 
+- M4 acceptance evidence (TASK-34.8):
+  `docs/nachweise/TASK-34.8.md` checks every epic criterion
+  (TASK-34) against the recorded evidence (224 Maven tests
+  green, security suite 19/19, transport E2E 3/3, UI test 1/1,
+  mTLS runtime proof in `docs/nachweise/TASK-34.7.20.md`, up to
+  commit `491f21c`); epic criterion 6 (all eight stories
+  complete and proven) stays open. The captured milestone
+  metrics and the open metric fields stand in
+  `docs/nachweise/TASK-34.8-metriken.md`, the M4 retro in
+  `docs/nachweise/TASK-34.8-retro.md`. Unbacked points are
+  marked open, not presented as fulfilled.
+
 ### Changed
 
 - TASK-60 decision (human, 2026-12-14) documented in

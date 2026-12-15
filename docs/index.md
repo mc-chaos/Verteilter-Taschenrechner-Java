@@ -27,6 +27,9 @@ index and to `docs/PROJECT.md`.
 | Design: per-user history and tests | [design-per-user-history-and-test-design.md](design-per-user-history-and-test-design.md) | Per-user history, read rule, retention and test design (M4, TASK-34.5.2) |
 | Fine concept: login, token propagation, OTLP and operation | [fein-konzept-m4-anmeldung-und-token.md](fein-konzept-m4-anmeldung-und-token.md) | Login, session, token propagation, OTLP and operation (M4, TASK-34.6) |
 | Fine concept: per-user history and tests | [fein-konzept-m4-historie-und-tests.md](fein-konzept-m4-historie-und-tests.md) | Per-user history, read rule, retention and test design (M4, TASK-34.6) |
+| Acceptance log M4 | [nachweise/TASK-34.8.md](nachweise/TASK-34.8.md) | M4 acceptance protocol with evidence per criterion (TASK-34.8) |
+| Milestone metrics M4 | [nachweise/TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md) | Captured M4 metrics and open metric fields (TASK-34.8) |
+| Retro M4 | [nachweise/TASK-34.8-retro.md](nachweise/TASK-34.8-retro.md) | Retro for M4 from the recorded evidence (TASK-34.8) |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
@@ -70,6 +73,9 @@ README.md  ->  docs/index.md  ->  docs/design-login-and-token-propagation.md
 README.md  ->  docs/index.md  ->  docs/design-per-user-history-and-test-design.md
 README.md  ->  docs/index.md  ->  docs/fein-konzept-m4-anmeldung-und-token.md
 README.md  ->  docs/index.md  ->  docs/fein-konzept-m4-historie-und-tests.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-metriken.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-retro.md
 README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md
