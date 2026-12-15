@@ -1,0 +1,25 @@
+spring:
+  ssl:
+    bundle:
+      pem:
+        mtls:
+          keystore:
+            certificate: file:/run/secrets/mtls/tls.crt
+            private-key: file:/run/secrets/mtls/tls.key
+          truststore:
+            certificate: file:/run/secrets/mtls-ca.crt
+  http:
+    client:
+      ssl:
+        bundle: mtls
+server:
+  ssl:
+    bundle: mtls
+    client-auth: need
+calculator:
+  backend:
+    # The SOAP client reads calculator.backend.uri (SoapClientConfig,
+    # SoapCalculationClient). A profile-specific value has higher precedence
+    # than the ${BACKEND_WS_URL:...} placeholder in application.yml, so the
+    # compose environment does not override it.
+    uri: https://backend:8081/ws
