@@ -156,6 +156,12 @@ SemVer is binding for every project. Version tags use the format
 - the role-write-scope hook matches its role path patterns
   literally instead of pathname-expanding them, so nested codemap
   paths are accepted for Role: orchestrator
+- BFF role-change check on refresh (`BffSessionService.rolesChanged`,
+  TASK-69): an unreadable refreshed access token (opaque, JWE or
+  otherwise not a readable JWT) now counts as a role change and
+  destroys the session (401, new sign-in required) instead of being
+  treated as unchanged with stale roles kept; readable tokens are
+  still compared by their role set.
 
 ## [1.0.0] - 2026-12-12
 

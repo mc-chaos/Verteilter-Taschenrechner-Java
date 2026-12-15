@@ -199,15 +199,15 @@ public class BffSessionService {
      * Whether a refreshed access token carries a different role set than the
      * session.
      *
-     * <p>An unreadable token (not a JWT) yields no role information and is
-     * treated as unchanged: the token comes straight from the IdP token
-     * endpoint over the server-side TLS connection, and only its claim is read
-     * here to notice a change, not to authorize. Same trust argument as
-     * {@code OtlpTokenInspector}.</p>
+     * <p>An unreadable token (opaque, JWE or otherwise not a readable JWT)
+     * carries no role information. Treating it as unchanged would keep stale
+     * roles in the session, so it counts as a change (fail-closed): the
+     * caller destroys the session and the next request needs a new sign-in.
+     * A readable token is compared by its role set.</p>
      */
     static boolean rolesChanged(BffSession session, String accessToken) {
         Optional<Set<String>> refreshed = rolesFromAccessToken(accessToken);
-        return refreshed.isPresent() && !refreshed.get().equals(sessionRoles(session));
+        return refreshed.isEmpty() || !refreshed.get().equals(sessionRoles(session));
     }
 
     private static Set<String> sessionRoles(BffSession session) {
@@ -228,6 +228,9 @@ public class BffSessionService {
         try {
             payload = MAPPER.readTree(Base64.getUrlDecoder().decode(parts[1]));
         } catch (RuntimeException error) {
+            return Optional.empty();
+        }
+        if (payload == null) {
             return Optional.empty();
         }
         List<String> raw = new ArrayList<>();

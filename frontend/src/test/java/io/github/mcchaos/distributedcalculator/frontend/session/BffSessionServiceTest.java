@@ -77,13 +77,13 @@ class BffSessionServiceTest {
                 policy,
                 token -> {
                     assertThat(token).isEqualTo("refresh-1");
-                    return new TokenResponse("access-2", "refresh-2", null,
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
                             now, now.plusSeconds(3600));
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
-        assertThat(stored[0].accessToken()).isEqualTo("access-2");
+        assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
         assertThat(stored[0].refreshToken()).isEqualTo("refresh-2");
         assertThat(stored[0].refreshTokenIssuedAt()).isEqualTo(now);
         assertThat(stored[0].lastAccessAt()).isEqualTo(now);
@@ -126,6 +126,38 @@ class BffSessionServiceTest {
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
         verify(httpSession, never()).invalidate();
         assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
+    }
+
+    @Test
+    void unchangedReadableAccessTokenIsNotAChange() {
+        assertThat(BffSessionService.rolesChanged(session(START), accessTokenWithRoles("user")))
+                .isFalse();
+    }
+
+    @Test
+    void opaqueAccessTokenIsTreatedAsAChange() {
+        // An unreadable token carries no role information. Treating it as
+        // unchanged would keep stale roles in the session, so it must fail
+        // closed and count as a role change.
+        assertThat(BffSessionService.rolesChanged(session(START), "opaque-access-token"))
+                .isTrue();
+    }
+
+    @Test
+    void jweAccessTokenIsTreatedAsAChange() {
+        // A JWE has five parts; its second part is not a readable JWT payload.
+        String jwe = "eyJhbGciOiJSU0EtT0FFUCJ9."
+                + base64Url("not-a-json-payload") + ".iv.ciphertext.tag";
+
+        assertThat(BffSessionService.rolesChanged(session(START), jwe)).isTrue();
+    }
+
+    @Test
+    void emptyPayloadSegmentIsTreatedAsAChange() {
+        // An empty payload carries no role information and must not throw:
+        // it fails closed like any other unreadable token.
+        assertThat(BffSessionService.rolesChanged(session(START), "header..signature")).isTrue();
+        assertThat(BffSessionService.rolesChanged(session(START), "a..c")).isTrue();
     }
 
     @Test
@@ -192,7 +224,7 @@ class BffSessionServiceTest {
         Instant now = START.plusSeconds(1800);
         BffSessionService service = new BffSessionService(
                 policy,
-                token -> new TokenResponse("access-2", "refresh-2",
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2",
                         idTokenWithIssuer("https://evil.example/auth/v1/"),
                         now, now.plusSeconds(3600)),
                 Clock.fixed(now, ZoneOffset.UTC));
@@ -212,14 +244,14 @@ class BffSessionServiceTest {
         Instant now = START.plusSeconds(1800);
         BffSessionService service = new BffSessionService(
                 policy,
-                token -> new TokenResponse("access-2", "refresh-2",
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2",
                         idTokenWithIssuer("https://idp.example/auth/v1/"),
                         now, now.plusSeconds(3600)),
                 Clock.fixed(now, ZoneOffset.UTC));
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
         verify(httpSession, never()).invalidate();
-        assertThat(stored[0].accessToken()).isEqualTo("access-2");
+        assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
     }
 
     @Test
