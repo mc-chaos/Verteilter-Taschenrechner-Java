@@ -1,6 +1,7 @@
 package io.github.mcchaos.distributedcalculator.frontend.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -30,6 +31,10 @@ class BffSessionServiceConcurrencyTest {
 
     private static final Instant START = Instant.parse("2026-12-14T08:00:00Z");
     private static final long RENDEZVOUS_MILLIS = 500;
+    /** How long the fake IdP call hangs at most, so a broken test cannot hang forever. */
+    private static final long IDP_HOLD_SECONDS = 30;
+    /** A second access must answer well before the hanging IdP call returns. */
+    private static final long SECOND_ACCESS_BOUND_MILLIS = 2000;
 
     private final SessionPolicy policy = new SessionPolicy();
     private final HttpSession httpSession = mock(HttpSession.class);
@@ -115,6 +120,69 @@ class BffSessionServiceConcurrencyTest {
         awaitBoth(runBoth(service));
 
         assertThat(refreshes).hasValue(1);
+    }
+
+    @Test
+    void aRefreshHangingAtTheIdpDoesNotBlockASecondAccessToTheSameSession() throws Exception {
+        // The session lock must not be held across the IdP call: while one
+        // refresh hangs at the IdP, a second request of the same browser
+        // session must still get an answer instead of waiting for the IdP.
+        BffSession[] stored = {session()};
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+
+        CountDownLatch idpCallStarted = new CountDownLatch(1);
+        CountDownLatch idpCallMayFinish = new CountDownLatch(1);
+        Instant now = START.plusSeconds(1800);
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    idpCallStarted.countDown();
+                    try {
+                        idpCallMayFinish.await(IDP_HOLD_SECONDS, TimeUnit.SECONDS);
+                    } catch (InterruptedException error) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        ExecutorService pool = daemonPool();
+        try {
+            Future<BffSessionService.State> refreshing =
+                    pool.submit(() -> service.ensureFresh(httpSession));
+            assertThat(idpCallStarted.await(5, TimeUnit.SECONDS))
+                    .as("the first request must reach the hanging IdP refresh")
+                    .isTrue();
+
+            Future<BffSessionService.State> secondAccess =
+                    pool.submit(() -> service.ensureFresh(httpSession));
+
+            // The second access must answer while the refresh still hangs.
+            assertThatCode(() -> secondAccess.get(SECOND_ACCESS_BOUND_MILLIS, TimeUnit.MILLISECONDS))
+                    .as("a second access must not be blocked for the whole IdP call")
+                    .doesNotThrowAnyException();
+            // It must serve the request, not end the session because the IdP
+            // is slow: a transient error keeps the session.
+            assertThat(secondAccess.get()).isIn(
+                    BffSessionService.State.ACTIVE, BffSessionService.State.REFRESHED);
+
+            idpCallMayFinish.countDown();
+            assertThat(refreshing.get(10, TimeUnit.SECONDS)).isIn(
+                    BffSessionService.State.REFRESHED, BffSessionService.State.ACTIVE);
+        } finally {
+            idpCallMayFinish.countDown();
+            pool.shutdownNow();
+        }
+    }
+
+    private static ExecutorService daemonPool() {
+        return Executors.newFixedThreadPool(2, runnable -> {
+            Thread thread = new Thread(runnable, "session-access");
+            thread.setDaemon(true);
+            return thread;
+        });
     }
 
     private List<Future<BffSessionService.State>> runBoth(BffSessionService service) throws Exception {
