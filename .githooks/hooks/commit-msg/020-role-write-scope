@@ -118,7 +118,7 @@ prover)
   role_paths="tests/"
   ;;
 warden)
-  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .markdownlint.yaml .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/ *.example"
+  role_paths="podman-compose.yml config/ services/db/ services/otel/ scripts/ .githooks/ .tools/ opencode.jsonc .megalinter.yaml .yamllint .markdownlint.yaml .gitignore .editorconfig .dockerignore .containerignore .opencode/ skills-lock.json .github/ *.example LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md"
   ;;
 backlog)
   role_paths="backlog/"

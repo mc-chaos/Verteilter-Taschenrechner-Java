@@ -184,7 +184,10 @@ git push origin v{{version}}
 ```
 
 - `CHANGELOG.md` stays manual (Keep a Changelog); `cz bump` does not write it.
-- The tag comparison is an exact comparison with `v` plus version source. `pre-push/020` reads the first existing source in the order named above and skips the check with a hint when the source or the required tool is missing or the version is not readable.
+- The tag comparison is an exact comparison with `v` plus version source.
+  `pre-push/020` reads the first existing source in the order named above and
+  skips the check with a hint when the source or the required tool is missing
+  or the version is not readable.
 - A baseline tag uses `v` plus the full version value, including an existing
   pre-release suffix.
 - **Range check:** `pre-push/040` checks the commit range of the actually
@@ -244,7 +247,7 @@ requested via a task.
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `backend/`, `frontend/`, `contract/`, `services/backend/`, `services/frontend/`, `services/webui/`, `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json`, `tests/Cargo.toml`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `VERSION` | `smith` |
 | `prover` | `tests/` | `prover` |
-| `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.markdownlint.yaml`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `skills-lock.json`, `.github/`, `*.example` | `warden` |
+| `warden` | `podman-compose.yml`, `config/`, `services/db/`, `services/otel/`, `scripts/`, `.githooks/`, `.tools/`, `opencode.jsonc`, `.megalinter.yaml`, `.yamllint`, `.markdownlint.yaml`, `.gitignore`, `.editorconfig`, `.dockerignore`, `.containerignore`, `.opencode/`, `skills-lock.json`, `.github/`, `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `*.example` | `warden` |
 | `backlog` | `backlog/` | `fast-generic` |
 | `judge` | `review/judge/` | `judge` |
 
