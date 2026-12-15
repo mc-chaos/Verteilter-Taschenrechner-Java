@@ -61,40 +61,100 @@ be removed (permission).
 - `bash tests/observability/trace_propagation.sh`
 - `podman compose -f podman-compose.yml ps`
 
-## M4-Checkpoint (TASK-34.8.1) — 2026-12-15
+## M4-Abschlussstand (TASK-34.8.1) — 2026-12-15
 
-Stand: 2026-12-15. Dieser Abschnitt aktualisiert den M4-Stand;
-die älteren Abschnitte oben bleiben erhalten.
+Stand: 2026-12-15. Dieser Abschnitt aktualisiert den M4-Stand auf
+den Abschlussstand und ersetzt den früheren M4-Zwischenstand.
+Die älteren Abschnitte oben bleiben unverändert erhalten, damit
+kein Inhalt der anderen Session verloren geht.
 
 ### Zustand
 
 - M4-Authentifizierung über Rauthy, step-ca und nginx ist
-  implementiert.
-- Devil- und Review-Gate haben B1 und M1-M11 gefunden. Alle
-  Befunde sind behoben und als TASK-34.7.13 bis TASK-34.7.31 auf
-  Done gesetzt.
-- Test-Gate ist grün: 211 Maven-Tests, Robot-Dryrun 23/23,
-  Security-Suite 19/19, shellcheck/markdownlint 0.
+  implementiert und in allen Komponenten durchgesetzt.
+- Story TASK-34.7 ist Done, Akzeptanzkriterien 1 bis 7 sind
+  abgehakt. Alle Gates sind grün: Test PASS, Judge PASS,
+  Devil GO, Review PASS, Dokumentation abgeschlossen.
+  Befund F1 ist mit `fbf4420` behoben, die Restpunkte F2 bis
+  F9 sind als eigene Tasks erfasst.
+- Die Befunde aus Devil- und Review-Gate sind als
+  TASK-34.7.13 bis TASK-34.7.31 bearbeitet und auf Done gesetzt
+  (Beleg: Judge-PASS vom 2026-12-15 in TASK-34.7).
+- Commit-Stand der M4-Arbeit: bis `491f21c`.
+  Dokumentations-Paket: `a201209`.
+
+### Nachweise
+
+Belegbasis sind der Judge-PASS zu TASK-34.7 und die Dateien
+unter `docs/nachweise/`; die Zahlen wurden in dieser
+Dokumentations-Lane nicht nachgemessen. Der frühere
+Zwischenstand nannte 211 Maven-Tests; die Zahl 224 ist der
+aktuellere Stand und ersetzt sie.
+
+- Maven: 224 Tests grün.
+- Security-Suite: 19/19 bestanden.
+- Transport-E2E: 3/3 bestanden.
+- UI-Test: 1/1 bestanden.
+- mTLS-Laufzeit: 5/5 PASS, Nachweis in
+  [TASK-34.7.20.md](nachweise/TASK-34.7.20.md).
+- Abnahme, Metriken und Retro zu M4:
+  [TASK-34.8.md](nachweise/TASK-34.8.md),
+  [TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md) und
+  [TASK-34.8-retro.md](nachweise/TASK-34.8-retro.md).
+
+### Akzeptanzkriterien zu TASK-34.8
+
+- [ ] #1 Jedes M4-Kriterium mit verlinktem Beleg geprüft.
+- [x] #2 E2E-Lauf belegt Browser-Anmeldung und API-Zugriff
+  mit Token.
+- [ ] #3 Meilenstein-Metriken erfasst.
+- [x] #4 Retro zu M4 aufgezeichnet.
 
 ### mTLS (TASK-34.7.20)
 
 Entscheidung des Menschen. Committet sind Zertifikats-Skript,
 SSL-Bundle-Verdrahtung, nginx-Client-Proxy und Spring-Profile
 (Commits `9742180`, `7158b63`, `5d19d5f`, `31d1985`,
-`4665e44`). `.operator-env` ist vollständig; der abschließende
-Stack-Lauf mit mTLS und Security-Suite läuft jetzt.
+`4665e44`). Die lokale Operator-Konfiguration ist
+bereitgestellt; der Stack-Lauf ist abgeschlossen: Operator
+ohne Client-Zertifikat wird abgelehnt, Discovery und
+Anmeldeseite liefern 200, Session-Abruf und OTLP-Token
+liefern 401. Die Nachweisdatei nennt als Basis `9287272`;
+die späteren Commits ändern die geprüften mTLS-Hops nicht.
+
+### Restbefunde TASK-68 bis TASK-78
+
+Alle elf Tasks stehen auf `To Do`:
+
+- TASK-68: Cleanup-Job kann mit seiner Datenbankrolle nicht
+  löschen.
+- TASK-69: Rollenwechsel-Erkennung behandelt unlesbare Token
+  als unverändert.
+- TASK-70: M4-Testlücken aus dem Devil-Gate schließen.
+- TASK-71: SOAP-XML-Auswertung härten.
+- TASK-72: Vorübergehender IdP-Fehler zerstört die BFF-Sitzung.
+- TASK-73: Vertrauenswürdige Proxy-Konfiguration widerspricht
+  sich selbst.
+- TASK-74: Ergebnis-Abruf beachtet Antwort 401 nicht.
+- TASK-75: Klickschutz für die WebUI ergänzen.
+- TASK-76: Fehlende Korrelations-Kopfzeile führt zu
+  unbehandeltem SOAP-Fehler.
+- TASK-77: `load` und `endSession` gegen eine ungültig
+  gemachte Sitzung absichern.
+- TASK-78: Sitzungs-Sperre nicht über den IdP-Aufruf halten.
 
 ### Offene Punkte
 
-- Stack-Lauf mit mTLS und Security-Suite abschließen.
-- Danach Judge, Devil, Review und Doku für Story 34.7 erneut
-  laufen lassen.
-- Story 34.8 (Akzeptanz, E2E, Metriken, Retro) und TASK-34.8.1
-  bearbeiten.
-- Epic 34 schließen.
-- GitHub: PR #42 (Secret Scanning) und #43 (Workflow-Paket)
-  sind offen. Der CodeQL-Workflow wird zugunsten des Default
-  Setup entfernt; Dependabot-PRs danach neu bewerten.
+- TASK-34.8 AC 1: Jedes M4-Kriterium mit verlinktem Beleg
+  geprüft — offen, solange Epic-Kriterium 6 offen ist.
+- TASK-34.8 AC 3: Meilenstein-Metriken erfassen — offen;
+  verfügbare Zahlen liegen in der Metrik-Datei, Pflichtfelder
+  fehlen noch.
+- Epic-Abschluss: Epic TASK-34 ist noch offen.
+- TASK-34.8.1: `docs/uebergabe-m4.md` liegt im M4-Branch vor.
+  Die Übertragung in diese Datei ist im Worktree vorbereitet;
+  Merge in `main`, Entfernen oder Markieren der M4-Datei und
+  der Nachweis-Kommentar im Backlog folgen danach.
 
 ### Bekannte Fallstricke
 
@@ -114,3 +174,5 @@ Im Worktree ausführen:
 - `./mvnw -o test`
 - `bash tests/security/run.sh`
 - `tmp/m4browser/venv/bin/robot --dryrun tests/e2e/m4`
+- `markdownlint docs/uebergabe.md`
+- `git status --porcelain`
