@@ -841,18 +841,33 @@
           "*": "deny",
           "AGENTS.md": "allow",
           "**/AGENTS.md": "allow",
-          ".bus/**": "allow"
+          ".bus/**": "allow",
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "write": {
           "*": "deny",
           "AGENTS.md": "allow",
           "**/AGENTS.md": "allow",
-          ".bus/**": "allow"
+          ".bus/**": "allow",
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "apply_patch": {
           "*": "deny",
           "AGENTS.md": "allow",
-          ".bus/**": "allow"
+          ".bus/**": "allow",
+          "worktrees/**/AGENTS.md": "allow",
+          "codemap.md": "allow",
+          "*/codemap.md": "allow",
+          "**/codemap.md": "allow",
+          ".slim/codemap.json": "allow"
         },
         "bash": {
           "*": "deny",
@@ -867,7 +882,8 @@
           "*git ls-files*": "allow",
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow"
+          "*backlog milestone list*": "allow",
+          "*codemap.mjs*": "allow"
         },
         "shell": {
           "*": "deny",
@@ -882,7 +898,8 @@
           "*git ls-files*": "allow",
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow"
+          "*backlog milestone list*": "allow",
+          "*codemap.mjs*": "allow"
         }
       },
       "skills_add": []
@@ -1145,7 +1162,8 @@
           "worktrees/**/Makefile": "allow",
           "worktrees/**/*.example": "allow",
           "worktrees/**/.tools/**": "allow",
-          "worktrees/**/opencode.jsonc": "allow"
+          "worktrees/**/opencode.jsonc": "allow",
+          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
         },
         "write": {
           "*": "deny",
@@ -1181,7 +1199,8 @@
           "worktrees/**/Makefile": "allow",
           "worktrees/**/*.example": "allow",
           "worktrees/**/.tools/**": "allow",
-          "worktrees/**/opencode.jsonc": "allow"
+          "worktrees/**/opencode.jsonc": "allow",
+          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
         },
         "apply_patch": "deny",
         "bash": {

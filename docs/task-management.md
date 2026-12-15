@@ -261,3 +261,12 @@ move into the backlog archive.
   project start the task obligation applies without exception.
 - Task gate evidence:
   [project-start.md](project-start.md#6-task-completion-and-evidence).
+
+### Questions, decisions and approvals for the human
+
+- Every question, decision or approval item for the human becomes a backlog
+  task, or a subtask of the task it belongs to.
+- The assignee is consistently `Mensch`, so one dashboard filter shows all
+  open items waiting for the human.
+- A chat message may accompany the item but does not replace the task.
+- The task is closed with the answer recorded in the task, or by the human.

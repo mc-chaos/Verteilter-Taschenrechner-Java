@@ -73,11 +73,13 @@
         },
         "bash": {
           "*": "deny",
-          "*git *": "allow"
+          "*git *": "allow",
+          "*codemap.mjs*": "allow"
         },
         "shell": {
           "*": "deny",
-          "*git *": "allow"
+          "*git *": "allow",
+          "*codemap.mjs*": "allow"
         }
       }
     }

@@ -127,6 +127,9 @@ SemVer is binding for every project. Version tags use the format
   `docs/nachweise/TASK-34.8-metriken.md`, the M4 retro in
   `docs/nachweise/TASK-34.8-retro.md`. Unbacked points are
   marked open, not presented as fulfilled.
+- `SECURITY.md` in the repository root with the vulnerability
+  reporting and disclosure policy, maintained by the `governance`
+  role.
 
 ### Changed
 
@@ -140,6 +143,20 @@ SemVer is binding for every project. Version tags use the format
   against the 1800 s proactive refresh threshold. No
   lifetime, threshold or project IdP configuration change
   is decided by this entry.
+- Every question, decision or approval item for the human is
+  created as a backlog task assigned to `Mensch`.
+- The trigger for `create codemap` is documented as on demand.
+- the secret scan hook uses a gitleaks configuration that
+  allowlists the generated codemap state
+
+### Fixed
+
+- SPECS.md section 9 traceability: mapped five previously unlisted
+  requirements to criteria and listed the rest as not tied to a
+  criterion.
+- the role-write-scope hook matches its role path patterns
+  literally instead of pathname-expanding them, so nested codemap
+  paths are accepted for Role: orchestrator
 
 ## [1.0.0] - 2026-12-12
 

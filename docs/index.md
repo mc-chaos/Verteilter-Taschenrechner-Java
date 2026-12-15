@@ -20,6 +20,7 @@ index and to `docs/PROJECT.md`.
 | Product decisions | [pdr/README.md](pdr/README.md) | PDR directory, template and process |
 | Recommended skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
 | Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
+| Codemap | [codemap.md](codemap.md) | Generated repository maps produced by `create codemap` |
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
 | Authentication concept | [concept-authentication.md](concept-authentication.md) | Rough concept for authentication and authorization (M4) |
@@ -30,6 +31,7 @@ index and to `docs/PROJECT.md`.
 | Acceptance log M4 | [nachweise/TASK-34.8.md](nachweise/TASK-34.8.md) | M4 acceptance protocol with evidence per criterion (TASK-34.8) |
 | Milestone metrics M4 | [nachweise/TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md) | Captured M4 metrics and open metric fields (TASK-34.8) |
 | Retro M4 | [nachweise/TASK-34.8-retro.md](nachweise/TASK-34.8-retro.md) | Retro for M4 from the recorded evidence (TASK-34.8) |
+| Security policy | [../SECURITY.md](../SECURITY.md) | Reporting vulnerabilities and disclosure policy |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
@@ -66,6 +68,7 @@ README.md  ->  docs/index.md  ->  docs/pdr/README.md
 README.md  ->  docs/index.md  ->  docs/SPECS.md
 README.md  ->  docs/index.md  ->  docs/suggested_skills.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
+README.md  ->  docs/index.md  ->  docs/codemap.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
 README.md  ->  docs/index.md  ->  docs/concept-authentication.md
@@ -76,6 +79,7 @@ README.md  ->  docs/index.md  ->  docs/fein-konzept-m4-historie-und-tests.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-metriken.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-retro.md
+README.md  ->  docs/index.md  ->  SECURITY.md
 README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md
