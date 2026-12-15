@@ -216,7 +216,7 @@ class BffSessionServiceTest {
         Instant now = START.plusSeconds(1800);
         BffSessionService service = new BffSessionService(
                 policy,
-                token -> new TokenResponse("access-2", "refresh-2",
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2",
                         idTokenWithIssuer("https://evil.example/auth/v1/"),
                         now, now.plusSeconds(3600)),
                 Clock.fixed(now, ZoneOffset.UTC));
