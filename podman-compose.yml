@@ -151,7 +151,12 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # /tmp is world-writable with the sticky bit (1777), exactly like a
+      # normal /tmp: the JVM runs as UID 1001 and writes temporary files
+      # there, and a restart without that mode crashed the container
+      # (TASK-99). The mode is explicit so the mount does not depend on the
+      # engine default. Only /tmp gets 1777; /run/secrets stays private.
+      - /tmp:rw,exec,mode=1777
       # Mount point for the truststore below a read-only rootfs.
       - /run/secrets
     cap_drop:
@@ -220,7 +225,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       # Mount point for the truststore below a read-only rootfs.
       - /run/secrets
     cap_drop:
@@ -255,7 +261,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       # Mount point for the truststore below a read-only rootfs.
       - /run/secrets
     cap_drop:
@@ -290,7 +297,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       # Mount point for the truststore below a read-only rootfs.
       - /run/secrets
     cap_drop:
@@ -325,7 +333,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       # Mount point for the truststore below a read-only rootfs.
       - /run/secrets
     cap_drop:
@@ -359,7 +368,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     volumes:
       - h2-data:/data
     cap_drop:
@@ -381,7 +391,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -433,7 +444,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -464,7 +476,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     volumes:
       - artemis-data:/var/lib/artemis-instance
     cap_drop:
@@ -485,7 +498,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -513,7 +527,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     # Documented deviation: the step-ca binary in the pinned image carries
@@ -561,7 +576,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -624,7 +640,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       - /run
     cap_drop:
       - ALL
@@ -662,7 +679,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
     cap_drop:
       - ALL
     security_opt:
@@ -709,7 +727,8 @@ services:
         condition: service_started
     read_only: true
     tmpfs:
-      - /tmp
+      # 1777 (world-writable + sticky) like a normal /tmp; see backend (TASK-99).
+      - /tmp:rw,exec,mode=1777
       - /run
       # Mount point for the provisioner key below a read-only rootfs.
       - /run/secrets
