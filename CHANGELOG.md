@@ -193,6 +193,14 @@ SemVer is binding for every project. Version tags use the format
   is replaced by a comment pointing to that source (Rauthy's
   environment overrides the config file, and rootless podman assigns
   each compose project a /24 out of the 10.89.0.0/16 pool).
+- Missing correlation header in the backend SOAP endpoint
+  (`CalculationEndpoint`, TASK-76): a request without a correlation
+  header, or with an empty one, is now rejected with a defined
+  SOAP client fault (`MissingCorrelationIdException`,
+  `FaultCode.CLIENT`, reason "The correlation header is missing
+  or empty") instead of an unhandled SOAP fault. Nothing is
+  stored and no reply is published; the repository and reply
+  publisher paths are unchanged.
 
 ## [1.0.0] - 2026-12-12
 
