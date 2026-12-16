@@ -231,6 +231,17 @@ SemVer is binding for every project. Version tags use the format
 - shellcheck findings in `scripts/demo.sh` (TASK-66): unused
   variables are removed, so the script passes the ShellCheck check
   of the new `shellcheck.yml` workflow.
+- Container tmpfs mounts in `podman-compose.yml` (TASK-99):
+  every `/tmp` mount is now explicitly
+  `/tmp:rw,nosuid,nodev,mode=1777` instead of relying on the
+  engine default for a plain `/tmp` mount; without that mode a
+  container restart crashed because the non-root workload could
+  not write its temporary files. Code execution from `/tmp`
+  stays at the engine default (allowed) on purpose: the Java
+  services may extract native libraries to `/tmp` and load
+  them from there, and a `noexec` lock could not be verified
+  without a full-stack test. The `/run/secrets` mounts where
+  present use `/run/secrets:rw,nosuid,nodev,noexec,mode=755`.
 
 ### Security
 
