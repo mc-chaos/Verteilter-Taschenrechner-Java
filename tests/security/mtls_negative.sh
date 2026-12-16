@@ -74,6 +74,10 @@ ROGUE_KEY_IN_CONTAINER="/tmp/task70-$RUN_ID-rogue.key"
 OPERATOR_BEARER_IN_CONTAINER="/tmp/task70-$RUN_ID-operator-bearer"
 TAMPERED_BEARER_IN_CONTAINER="/tmp/task70-$RUN_ID-operator-bearer-tampered"
 
+# cleanup is not called directly but from the EXIT trap below (and INT/TERM
+# exit through it), which ShellCheck cannot see - hence SC2329 is disabled
+# with reason instead of removing a function the trap still needs.
+# shellcheck disable=SC2329
 cleanup() {
     if [ -n "${CONTAINER_CMD:-}" ] && [ -n "${WEBUI_CONTAINER:-}" ]; then
         "$CONTAINER_CMD" exec "$WEBUI_CONTAINER" sh -c \
