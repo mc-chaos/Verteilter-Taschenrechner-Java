@@ -193,10 +193,12 @@ SemVer is binding for every project. Version tags use the format
   (`BffSessionService.load` / `endSession` and `BffSessionFilter`,
   TASK-77): `load` returns `null` when reading an invalidated
   session raises `IllegalStateException`, and `endSession` no longer
-  fails or invalidates twice where a concurrent logout or the
-  container already ended the session. The filter detects such a
-  session via `BffSessionService.isInvalidated` and answers 401
-  without continuing the filter chain.
+  fails where a concurrent logout or the container already ended
+  the session: the `IllegalStateException` from calling
+  `invalidate()` on the already invalidated session is caught.
+  The filter detects such a session via
+  `BffSessionService.isInvalidated` and answers 401 without
+  continuing the filter chain.
 - IdP trusted proxies now have a single source (TASK-73):
   `TRUSTED_PROXIES=10.89.0.0/16` in the `idp` service in
   `podman-compose.yml` is the only effective value; the contradictory
@@ -262,6 +264,13 @@ SemVer is binding for every project. Version tags use the format
   of the raw `IllegalStateException`. The endpoint's HTTP
   behaviour is unchanged: `CalculationController` maps both
   exceptions (as `RuntimeException`) to 503.
+- BFF filter distinguishes an invalidated session from an absent one
+  (`BffSessionFilter`, TASK-89): when `load` finds no BFF session,
+  the filter probes `isInvalidated` and answers 401 without
+  continuing the filter chain if the session was invalidated
+  between the lookup and the read; a merely absent session still
+  continues. Previously the request could continue with a
+  SecurityContext from the dead session or fail with 500.
 
 ### Security
 
