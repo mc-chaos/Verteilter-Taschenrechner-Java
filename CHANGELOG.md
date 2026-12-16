@@ -129,6 +129,10 @@ SemVer is binding for every project. Version tags use the format
 - `SECURITY.md` in the repository root with the vulnerability
   reporting and disclosure policy, maintained by the `governance`
   role.
+- The approved GitHub workflow set (TASK-66) under
+  `.github/workflows/`: dependency-review, shellcheck, markdownlint,
+  actionlint, hadolint, scorecard, commitlint, release, coverage and
+  lychee; see `docs/quality.md` section 9.
 
 ### Changed
 
@@ -221,6 +225,12 @@ SemVer is binding for every project. Version tags use the format
   ends the history refresh; both show the signed-out state and lead
   back to sign-in instead of continuing to poll until the timeout
   or silently ignoring the expired session.
+- markdownlint findings in the documentation (TASK-66): the lint
+  findings reported by the new `markdownlint.yml` workflow are fixed
+  in the Markdown files under `docs/`.
+- shellcheck findings in `scripts/demo.sh` (TASK-66): unused
+  variables are removed, so the script passes the ShellCheck check
+  of the new `shellcheck.yml` workflow.
 
 ### Security
 

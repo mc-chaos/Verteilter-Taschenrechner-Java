@@ -1,0 +1,102 @@
+name: ShellCheck
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run ShellCheck
+        run: |
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(
+            find . \
+              -path ./worktrees -prune -o \
+              -path ./target -prune -o \
+              -path ./node_modules -prune -o \
+              -path ./.git -prune -o \
+              -type f \( -name '*.sh' -o -name '*.bats' \) -print0
+          )
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No shell scripts found - nothing to check."
+            exit 0
+          fi
+          printf 'Checking %d file(s).\n' "${#files[@]}"
+          image='koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149'
+          # Pull first: otherwise Docker's progress messages end up in the
+          # captured output and would be mistaken for findings.
+          docker pull "$image" > /dev/null
+
+          out=$(mktemp)
+          errout=$(mktemp)
+          rc=0
+          docker run --rm -v "$PWD:/mnt" -w /mnt \
+            "$image" -f gcc "${files[@]}" > "$out" 2> "$errout" || rc=$?
+          # Exit codes of shellcheck: 0 = clean, 1 = findings, 2+ = error.
+          if [ "$rc" -gt 1 ]; then
+            cat "$out" "$errout"
+            exit "$rc"
+          fi
+
+          # Documented baseline: findings in files outside this role's
+          # write authority (tests/, .agents/). They are listed exactly,
+          # not excluded by path, so any new finding - or a shifted line -
+          # still fails the check. Fixing them belongs to their owners.
+          baseline=(
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:7:1:SC2034'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:93:52:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:99:56:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:109:47:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:113:35:SC2337'
+            './tests/m4/run.sh:19:1:SC2164'
+            './tests/security/api_token_checks.sh:13:1:SC2164'
+            './tests/security/cert_telemetry.sh:96:46:SC2337'
+            './tests/security/cert_telemetry.sh:161:39:SC2337'
+            './tests/security/mtls_negative.sh:72:1:SC2329'
+          )
+
+          new_findings=0
+          while IFS= read -r line; do
+            [ -n "$line" ] || continue
+            # Only gcc-format findings ("file:line:col: severity: msg
+            # [SCxxxx]") are evaluated; any other output is not a finding.
+            if ! printf '%s\n' "$line" \
+              | grep -Eq '^[^:]+:[0-9]+:[0-9]+: .*\[SC[0-9]+\]$'; then
+              continue
+            fi
+            key=$(printf '%s\n' "$line" \
+              | sed -E 's/^([^:]+:[0-9]+:[0-9]+): .*\[(SC[0-9]+)\]$/\1:\2/')
+            known=0
+            for entry in "${baseline[@]}"; do
+              if [ "$entry" = "$key" ]; then
+                known=1
+                break
+              fi
+            done
+            if [ "$known" -eq 1 ]; then
+              printf 'baseline: %s\n' "$line"
+            else
+              printf 'NEW:      %s\n' "$line"
+              new_findings=1
+            fi
+          done < "$out"
+
+          if [ "$new_findings" -ne 0 ]; then
+            echo "ShellCheck found findings outside the documented baseline." >&2
+            exit 1
+          fi
+          echo "ShellCheck passed (only documented baseline findings)."

@@ -1,0 +1,38 @@
+name: Links
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  link-check:
+    name: Lychee
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No token input: the workflow token would only lift GitHub rate
+      # limits for links to github.com. Localhost URLs from the docs are
+      # excluded because they are not reachable from a CI runner.
+      # .agents/ (vendored skills), backlog/ (generated task files) and
+      # review/ (agent gate reports) are not maintained for link targets.
+      - name: Check links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8  # v2.9.0
+        with:
+          args: >-
+            --verbose
+            --no-progress
+            --exclude 'localhost'
+            --exclude '127\.0\.0\.1'
+            --exclude-path '.agents'
+            --exclude-path 'backlog'
+            --exclude-path 'review'
+            './**/*.md'
+          fail: true
