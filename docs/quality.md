@@ -142,7 +142,36 @@ environment, not in the project.
 - One topic per file; speaking file names.
 - Comments explain the why, not the what.
 
-## 9. Further documents
+## 9. GitHub workflows
+
+The approved workflow set lives under `.github/workflows/` (TASK-66):
+
+| Workflow | Purpose | Trigger |
+| --- | --- | --- |
+| `dependency-review.yml` | Reviews dependency changes of a pull request | `pull_request` |
+| `shellcheck.yml` | Lints `*.sh` and `*.bats` files | push to `main`, `pull_request` |
+| `markdownlint.yml` | Lints Markdown with `.markdownlint.yaml` | push to `main`, `pull_request` |
+| `actionlint.yml` | Lints the GitHub Actions workflows | push to `main`, `pull_request` |
+| `hadolint.yml` | Lints Containerfiles and Dockerfiles | push to `main`, `pull_request` |
+| `scorecard.yml` | OpenSSF Scorecard supply-chain analysis, SARIF upload | push to `main`, weekly, `branch_protection_rule` |
+| `commitlint.yml` | Lints commit messages (Conventional Commits) | `pull_request` |
+| `release.yml` | Checks the tag against `VERSION`, creates a GitHub release | push of tags `v*` |
+| `coverage.yml` | Builds with Maven and uploads JaCoCo/Surefire reports if present | push to `main`, `pull_request` |
+| `lychee.yml` | Checks Markdown links, excluding localhost links | push to `main`, `pull_request` |
+
+`markdownlint.yml` excludes `backlog/**`, `megalinter-reports/**`, the
+generated `codemap.md` files, `.agents/**` (foreign skill documentation)
+and `review/**` (gate reports of other roles) via negative globs, because
+the `ignores` key of `.markdownlint.yaml` is not applied when the file is
+passed via `--config`.
+
+`shellcheck.yml` keeps a documented baseline: six exact findings
+(file:line:col:code) outside the workflow owner's write authority
+(`tests/`, `.agents/`) are listed in the workflow script. They are not
+excluded by path, so a new finding or a shifted line still fails the
+check; fixing the baselined findings belongs to their owners.
+
+## 10. Further documents
 
 - [Test concept](testing.md)
 - [Observability concept](observability.md)
