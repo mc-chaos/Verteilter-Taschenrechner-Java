@@ -159,8 +159,10 @@ services:
       # normal /tmp: the JVM runs as UID 1001 and writes temporary files
       # there, and a restart without that mode crashed the container
       # (TASK-99). The mode is explicit so the mount does not depend on the
-      # engine default. noexec/nosuid/nodev follow the CIS checklist: no
-      # service has been shown to execute from /tmp, so exec stays off.
+      # engine default. Code execution from /tmp stays at the engine default
+      # on purpose: the Java services may extract and load native libraries
+      # from /tmp, and a noexec lock could not be verified without a
+      # full-stack test.
       - /tmp:rw,nosuid,nodev,mode=1777
       # Mount point for the truststore below a read-only rootfs. The tmpfs
       # itself holds no secret: 755 (not 700) lets the workload UID traverse
@@ -232,7 +234,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       # Mount point for the truststore below a read-only rootfs. The tmpfs
       # itself holds no secret: 755 (not 700) lets the workload UID traverse
@@ -270,7 +273,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       # Mount point for the truststore below a read-only rootfs. The tmpfs
       # itself holds no secret: 755 (not 700) lets the workload UID traverse
@@ -308,7 +312,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       # Mount point for the truststore below a read-only rootfs. The tmpfs
       # itself holds no secret: 755 (not 700) lets the workload UID traverse
@@ -346,7 +351,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       # Mount point for the truststore below a read-only rootfs. The tmpfs
       # itself holds no secret: 755 (not 700) lets the workload UID traverse
@@ -383,7 +389,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     volumes:
       - h2-data:/data
@@ -406,7 +413,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -459,7 +467,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -491,7 +500,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     volumes:
       - artemis-data:/var/lib/artemis-instance
@@ -513,7 +523,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -542,7 +553,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -591,7 +603,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -655,7 +668,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       - /run
     cap_drop:
@@ -694,7 +708,8 @@ services:
       - calc-net
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
     cap_drop:
       - ALL
@@ -742,7 +757,8 @@ services:
         condition: service_started
     read_only: true
     tmpfs:
-      # 1777 like a normal /tmp, noexec per CIS; see backend (TASK-99).
+      # rw,nosuid,nodev,mode=1777; code execution from /tmp intentionally
+      # left at the engine default (native library extraction); see backend.
       - /tmp:rw,nosuid,nodev,mode=1777
       - /run
       # Mount point for the provisioner key below a read-only rootfs. The
