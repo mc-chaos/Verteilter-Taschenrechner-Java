@@ -150,8 +150,17 @@ public class BffSessionService {
             } catch (RuntimeException error) {
                 synchronized (lock) {
                     if (isInvalidGrant(error)) {
-                        // The IdP refused the grant: the refresh token is dead
-                        // and only a new sign-in helps.
+                        // The IdP refused the grant of the session that
+                        // started the refresh. Re-read the record: a parallel
+                        // login may have replaced it meanwhile, and the fresh
+                        // session of the other user must not be invalidated.
+                        BffSession current = load(httpSession);
+                        if (current != null
+                                && !isSameSession(session, current, refreshCredential)) {
+                            return State.ACTIVE;
+                        }
+                        // Still the same (or already gone) session: the
+                        // refresh token is dead and only a new sign-in helps.
                         return destroy(httpSession);
                     }
                     // A transient IdP error (I/O, 5xx, another OAuth2 error

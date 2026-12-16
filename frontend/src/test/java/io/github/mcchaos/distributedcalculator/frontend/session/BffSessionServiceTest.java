@@ -357,6 +357,41 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void invalidGrantOfAReplacedSessionKeepsTheNewLogin() {
+        // A refresh of user A hangs at the IdP while user B signs in in the
+        // same browser and replaces the session record. When the IdP then
+        // refuses A's grant, only the session that started the refresh may
+        // be destroyed: the fresh login of B must survive.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    // The parallel login installs the new session while the
+                    // IdP call of the old one is still running.
+                    servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
+                    throw new RefreshFailedException("Refresh token grant refused",
+                            HttpClientErrorException.create(
+                                    HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                                    "{\"error\":\"invalid_grant\"}"
+                                            .getBytes(StandardCharsets.UTF_8),
+                                    StandardCharsets.UTF_8));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(servletSession.isInvalid())
+                .as("the new login must not be invalidated by the failed refresh of the old one")
+                .isFalse();
+        assertThat(service.load(servletSession)).isSameAs(replacement);
+    }
+
+    @Test
     void badRequestWithAnEmptyBodyKeepsTheSession() {
         BffSession stored = sessionKeptAcrossRefresh(token -> {
             throw new RefreshFailedException("Refresh token grant refused",
