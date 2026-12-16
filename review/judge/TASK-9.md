@@ -11,8 +11,8 @@
 Geprüfter Stand: Worktree `worktrees/m0-task-9-spike`, Branch
 `M0/task-9-spike` (uncommitted: `docs/adr/`, `docs/architecture.md`,
 `pom.xml`, `services/`, `src/`, `scripts/build-jlink-runtime.sh`).
-Vorgängervotum dieses Gates: `fail-mit-Auflagen` (Backlog-Kommentar
-#1) mit der einzigen Auflage A1 — die für den Pass-Lauf erforderliche
+Vorgängervotum dieses Gates: `fail-mit-Auflagen` (Backlog-Kommentar #1)
+mit der einzigen Auflage A1 — die für den Pass-Lauf erforderliche
 `--tmpfs /tmp`-Voraussetzung zu dokumentieren. Keine weiteren offenen
 Auflagen; keine neuen `TODO`-Kommentare (`grep -rn TODO pom.xml src
 services scripts docs/architecture.md
