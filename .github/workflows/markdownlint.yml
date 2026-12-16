@@ -1,0 +1,39 @@
+name: Markdownlint
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  markdownlint:
+    name: Markdownlint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Lint Markdown
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7  # v25.1.0
+        with:
+          config: .markdownlint.yaml
+          # The `ignores` key of .markdownlint.yaml is a markdownlint-cli2
+          # option and is not applied when the file is passed via --config;
+          # the same paths are excluded here as negative globs.
+          # codemap.md files are generated artifacts with machine-written
+          # long lines and are not edited by hand, so they are excluded.
+          # .agents/ holds foreign skill documentation that does not belong
+          # to this project (see FILTER_REGEX_EXCLUDE in .megalinter.yaml).
+          # review/ holds gate reports of other roles; their Markdown
+          # findings are tracked in a follow-up task.
+          globs: |
+            **/*.md
+            !backlog/**
+            !megalinter-reports/**
+            !codemap.md
+            !**/codemap.md
+            !.agents/**
+            !review/**

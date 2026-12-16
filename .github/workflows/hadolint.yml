@@ -1,0 +1,39 @@
+name: Hadolint
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hadolint:
+    name: Hadolint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Lint container files
+        run: |
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(
+            find . \
+              -path ./worktrees -prune -o \
+              -path ./target -prune -o \
+              -path ./node_modules -prune -o \
+              -path ./.git -prune -o \
+              -type f \( -iname '*Containerfile*' -o -iname 'Dockerfile*' \) -print0
+          )
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Containerfile/Dockerfile found - nothing to check."
+            exit 0
+          fi
+          printf 'Checking %d file(s).\n' "${#files[@]}"
+          docker run --rm -v "$PWD:/mnt" -w /mnt \
+            hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d \
+            "${files[@]}"

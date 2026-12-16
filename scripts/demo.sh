@@ -46,7 +46,6 @@ mkdir -p /tmp/opencode
 fail=0
 LAST_STATUS=""
 LAST_RESULT=""
-LAST_ERROR=""
 LAST_HTTP=""
 LAST_CODE=""
 RUN_RESULTS=""
@@ -54,7 +53,7 @@ SUCCESSFUL=0
 
 post_and_poll() {
   local a=$1 b=$2 op=$3
-  local body code cid i status result err
+  local body code cid status result err
   body=$(mktemp)
   code=$(curl_ca -s -o "$body" -w '%{http_code}' -X POST "$BASE_URL/api/calculate" \
     --json "{\"a\":\"$a\",\"b\":\"$b\",\"operator\":\"$op\"}" 2>/dev/null) || code="000"
@@ -71,7 +70,7 @@ post_and_poll() {
   fi
   rm -f "$body"
   printf '  correlationId=%s\n' "$cid"
-  for i in $(seq 1 10); do
+  for _ in $(seq 1 10); do
     sleep 0.5
     body=$(mktemp)
     code=$(curl_ca -s -o "$body" -w '%{http_code}' "$BASE_URL/api/results/$cid" 2>/dev/null) || code="000"
@@ -95,7 +94,6 @@ post_and_poll() {
     rm -f "$body"
     LAST_STATUS=$status
     LAST_RESULT=$result
-    LAST_ERROR=$err
     printf '  polled: status=%s result=%s errorCode=%s\n' "$status" "$result" "$err"
     return 0
   done
@@ -222,4 +220,3 @@ else
   echo "DEMO: failures present"
   exit 1
 fi
-EOF
