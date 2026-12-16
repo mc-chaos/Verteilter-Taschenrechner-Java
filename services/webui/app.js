@@ -187,6 +187,12 @@ async function calculate(a, b, operator) {
   while (!done && Date.now() - start < 5000) {
     await new Promise(r => setTimeout(r, 500));
     const r = await fetch("/api/results/" + encodeURIComponent(correlationId));
+    if (r.status === 401) {
+      // The session expired: stop polling and lead back to sign-in instead
+      // of reporting a timeout or an error.
+      showSignedOut();
+      return;
+    }
     if (r.status === 404) { done = true; resultArea.textContent = t("error"); break; }
     const data = await r.json();
     if (r.status === 200) {
@@ -202,6 +208,11 @@ async function calculate(a, b, operator) {
 
 async function loadHist() {
   const r = await fetch("/api/history");
+  if (r.status === 401) {
+    // The session expired while refreshing the history: lead back to sign-in.
+    showSignedOut();
+    return;
+  }
   if (!r.ok) return;
   const rows = await r.json();
   const tbody = document.querySelector("#history-table tbody");

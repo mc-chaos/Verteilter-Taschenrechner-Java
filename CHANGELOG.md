@@ -193,6 +193,12 @@ SemVer is binding for every project. Version tags use the format
   is replaced by a comment pointing to that source (Rauthy's
   environment overrides the config file, and rootless podman assigns
   each compose project a /24 out of the 10.89.0.0/16 pool).
+- WebUI result polling and history refresh on an expired session
+  (`services/webui/app.js`, TASK-74): a 401 from `/api/results/{id}`
+  now stops the polling loop at once and a 401 from `/api/history`
+  ends the history refresh; both show the signed-out state and lead
+  back to sign-in instead of continuing to poll until the timeout
+  or silently ignoring the expired session.
 
 ## [1.0.0] - 2026-12-12
 
