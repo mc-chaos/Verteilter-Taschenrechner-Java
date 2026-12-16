@@ -148,6 +148,13 @@ SemVer is binding for every project. Version tags use the format
   lifetime, threshold or project IdP configuration change
   is decided by this entry.
 
+### Removed
+
+- The advanced CodeQL workflow (`.github/workflows/codeql.yml`, TASK-67):
+  it ran next to GitHub's default setup, so GitHub rejected the workflow
+  SARIF uploads and every Analyze check failed on every pull request. The
+  default setup stays active.
+
 ### Fixed
 
 - SPECS.md section 9 traceability: mapped five previously unlisted
