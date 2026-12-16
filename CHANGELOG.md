@@ -255,6 +255,13 @@ SemVer is binding for every project. Version tags use the format
   stored session is re-read and destroyed only if it is still the one
   that started the refresh; if a parallel sign-in replaced it meanwhile,
   the fresh session stays untouched and the result is `ACTIVE`.
+- SOAP token provider treats an invalidated session as absent
+  (`SecurityContextUserTokenProvider`, TASK-88): reading the BFF
+  session from an invalidated `HttpSession` now counts as an absent
+  session and throws the defined `TokenExchangeException` instead
+  of the raw `IllegalStateException`. The endpoint's HTTP
+  behaviour is unchanged: `CalculationController` maps both
+  exceptions (as `RuntimeException`) to 503.
 
 ### Security
 
