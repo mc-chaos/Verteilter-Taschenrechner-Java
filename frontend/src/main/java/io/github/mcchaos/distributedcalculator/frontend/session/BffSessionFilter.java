@@ -29,22 +29,24 @@ public class BffSessionFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         HttpSession httpSession = request.getSession(false);
         if (httpSession != null) {
-            if (sessions.isInvalidated(httpSession)) {
-                // The container still handed out the session object although
-                // it was invalidated (concurrent logout, expiry): the request
-                // must not continue with a SecurityContext from a dead
-                // session.
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                return;
-            }
-            if (sessions.load(httpSession) != null) {
+            if (sessions.load(httpSession) == null) {
+                if (sessions.isInvalidated(httpSession)) {
+                    // The container still handed out the session object
+                    // although it was invalidated (concurrent logout, expiry)
+                    // between the lookup and the read: the request must not
+                    // continue with a SecurityContext from a dead session.
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    return;
+                }
+            } else {
                 BffSessionService.State state = sessions.ensureFresh(httpSession);
                 if (state == BffSessionService.State.DESTROYED
                         || state == BffSessionService.State.ABSENT) {
                     // The session was invalidated (expired, refused refresh) or
-                    // vanished during the refresh (the IdP call re-read it and
-                    // found it gone): the request must not continue with the
-                    // SecurityContext loaded from the now dead session.
+                    // vanished during the refresh (the IdP call re-read it
+                    // under the session lock and found it gone): the request
+                    // must not continue with the SecurityContext loaded from
+                    // the now dead session.
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
