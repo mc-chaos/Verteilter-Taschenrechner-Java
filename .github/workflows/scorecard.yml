@@ -31,6 +31,10 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
+          # Least privilege: publishing to the OpenSSF API would need
+          # id-token: write. The SARIF result is uploaded to code scanning
+          # instead, so the OIDC token is not requested.
+          publish_results: false
 
       - name: Upload SARIF as artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
