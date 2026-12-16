@@ -22,11 +22,15 @@ jobs:
           while IFS= read -r -d '' file; do
             files+=("$file")
           done < <(
+            # .agents/ holds vendored skill files that do not belong to
+            # this project (see FILTER_REGEX_EXCLUDE in .megalinter.yaml);
+            # the project's own container files all live below services/.
             find . \
               -path ./worktrees -prune -o \
               -path ./target -prune -o \
               -path ./node_modules -prune -o \
               -path ./.git -prune -o \
+              -path ./.agents -prune -o \
               -type f \( -iname '*Containerfile*' -o -iname 'Dockerfile*' \) -print0
           )
           if [ "${#files[@]}" -eq 0 ]; then

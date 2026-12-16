@@ -22,9 +22,9 @@ curl_ca() {
   curl --cacert "$CA_CERT" "$@"
 }
 json_supported=0
-if curl --help all 2>/dev/null | grep -q -- '--json'; then
+if grep -q -- '--json' < <(curl --help all 2>/dev/null); then
   json_supported=1
-elif curl --help 2>/dev/null | grep -q -- '--json'; then
+elif grep -q -- '--json' < <(curl --help 2>/dev/null); then
   json_supported=1
 fi
 if [ "$json_supported" -ne 1 ]; then

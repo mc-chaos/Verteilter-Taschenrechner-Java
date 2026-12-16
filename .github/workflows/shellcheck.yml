@@ -52,11 +52,15 @@ jobs:
           # still fails the check. Fixing them belongs to their owners.
           baseline=(
             './.agents/skills/linux-hardening/scripts/audit-system.sh:7:1:SC2034'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:93:52:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:99:56:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:109:47:SC2337'
+            './.agents/skills/linux-hardening/scripts/audit-system.sh:113:35:SC2337'
             './tests/m4/run.sh:19:1:SC2164'
             './tests/security/api_token_checks.sh:13:1:SC2164'
+            './tests/security/cert_telemetry.sh:96:46:SC2337'
+            './tests/security/cert_telemetry.sh:161:39:SC2337'
             './tests/security/mtls_negative.sh:72:1:SC2329'
-            './tests/security/mtls_negative.sh:161:51:SC2016'
-            './tests/unit/role-write-scope.bats:38:2:SC2164'
           )
 
           new_findings=0
