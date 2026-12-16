@@ -1,7 +1,6 @@
 package io.github.mcchaos.distributedcalculator.backend.ws;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -18,22 +17,31 @@ import io.github.mcchaos.distributedcalculator.backend.calculation.Calculator;
 import io.github.mcchaos.distributedcalculator.backend.reply.ReplyPublisher;
 import io.github.mcchaos.distributedcalculator.contract.CalculationContract;
 import io.micrometer.tracing.Tracer;
+import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.ws.context.DefaultMessageContext;
 import org.springframework.ws.context.MessageContext;
-import org.springframework.ws.soap.SoapBody;
+import org.springframework.ws.server.endpoint.adapter.DefaultMethodEndpointAdapter;
+import org.springframework.ws.server.endpoint.mapping.PayloadRootAnnotationMethodEndpointMapping;
+import org.springframework.ws.soap.SoapFault;
 import org.springframework.ws.soap.SoapHeaderElement;
 import org.springframework.ws.soap.SoapMessage;
+import org.springframework.ws.soap.SoapVersion;
+import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
+import org.springframework.ws.soap.server.SoapMessageDispatcher;
+import org.springframework.ws.soap.server.endpoint.SimpleSoapExceptionResolver;
 import org.springframework.ws.soap.server.endpoint.SoapFaultAnnotationExceptionResolver;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -104,31 +112,113 @@ class CalculationEndpointTest {
 
     @Test
     void missingCorrelationHeaderIsRejectedWithAClientSoapFault() throws Exception {
+        assertClientFaultForCorrelationHeader(null);
+    }
+
+    @Test
+    void blankCorrelationHeaderIsRejectedWithAClientSoapFault() throws Exception {
+        assertClientFaultForCorrelationHeader("   ");
+    }
+
+    @Test
+    void tooLongCorrelationHeaderIsRejectedWithAClientSoapFault() throws Exception {
+        assertInvalidCorrelationFault("a".repeat(300));
+    }
+
+    @Test
+    void nonUuidCorrelationHeaderIsRejectedWithAClientSoapFault() throws Exception {
+        assertInvalidCorrelationFault("not-a-uuid");
+    }
+
+    private void assertInvalidCorrelationFault(String correlationId) throws Exception {
         authenticate("user-1");
-        MessageContext messageContext = mock(MessageContext.class);
-        SoapMessage response = mock(SoapMessage.class);
-        SoapBody responseBody = mock(SoapBody.class);
-        when(messageContext.getResponse()).thenReturn(response);
-        when(response.getSoapBody()).thenReturn(responseBody);
 
-        Exception rejection = assertThrows(Exception.class,
-                () -> endpoint.calculate(request(null), null, messageContext),
-                "a missing correlation header must be rejected, not silently accepted");
+        SoapFault fault = dispatch(correlationId);
 
-        boolean resolvedAsFault = new SoapFaultAnnotationExceptionResolver()
-                .resolveException(messageContext, endpoint, rejection);
-
-        assertThat(resolvedAsFault)
-                .as("the rejection must be a defined SOAP fault, not an unhandled exception")
-                .isTrue();
-        ArgumentCaptor<String> faultReason = ArgumentCaptor.forClass(String.class);
-        verify(responseBody).addClientOrSenderFault(faultReason.capture(), any());
-        assertThat(faultReason.getValue())
-                .as("the fault reason must name the missing correlation header and leak no internals")
-                .containsIgnoringCase("correlation")
-                .doesNotContain("Exception")
-                .doesNotContain("at io.github");
+        assertThat(fault)
+                .as("an unusable correlation header must be rejected with a SOAP fault")
+                .isNotNull();
+        assertThat(fault.getFaultCode())
+                .as("the fault must be a client fault")
+                .isEqualTo(SoapVersion.SOAP_12.getClientOrSenderFaultName());
+        assertThat(fault.getFaultStringOrReason())
+                .as("the fault reason must name the invalid correlation ID")
+                .isEqualTo("The correlation header is not a valid UUID");
         verifyNoInteractions(repository, replyPublisher);
+    }
+
+    /**
+     * Drives the request through the real Spring-WS dispatcher chain (endpoint
+     * mapping, method adapter and the exception resolvers registered by
+     * {@code @EnableWs}) and inspects the SOAP fault of the response.
+     */
+    private void assertClientFaultForCorrelationHeader(String correlationId) throws Exception {
+        authenticate("user-1");
+
+        SoapFault fault = dispatch(correlationId);
+
+        assertThat(fault)
+                .as("a missing or empty correlation header must be rejected with a SOAP fault")
+                .isNotNull();
+        assertThat(fault.getFaultCode())
+                .as("the fault must be a client fault")
+                .isEqualTo(SoapVersion.SOAP_12.getClientOrSenderFaultName());
+        assertThat(fault.getFaultStringOrReason())
+                .as("the fault reason is the contract for the caller")
+                .isEqualTo("The correlation header is missing or empty");
+        verifyNoInteractions(repository, replyPublisher);
+    }
+
+    private SoapFault dispatch(String correlationId) throws Exception {
+        GenericApplicationContext context = new GenericApplicationContext();
+        context.getBeanFactory().registerSingleton("calculationEndpoint", endpoint);
+        context.refresh();
+
+        PayloadRootAnnotationMethodEndpointMapping mapping =
+                new PayloadRootAnnotationMethodEndpointMapping();
+        mapping.setApplicationContext(context);
+
+        DefaultMethodEndpointAdapter adapter = DefaultMethodEndpointAdapter.withDefaults();
+        adapter.afterPropertiesSet();
+
+        SoapMessageDispatcher dispatcher = new SoapMessageDispatcher();
+        dispatcher.setApplicationContext(context);
+        dispatcher.setEndpointMappings(List.of(mapping));
+        dispatcher.setEndpointAdapters(List.of(adapter));
+        dispatcher.setEndpointExceptionResolvers(List.of(
+                new SoapFaultAnnotationExceptionResolver(),
+                new SimpleSoapExceptionResolver()));
+
+        SaajSoapMessageFactory messageFactory = new SaajSoapMessageFactory();
+        messageFactory.setSoapVersion(SoapVersion.SOAP_12);
+        messageFactory.afterPropertiesSet();
+
+        MessageContext messageContext = new DefaultMessageContext(
+                messageFactory.createWebServiceMessage(new ByteArrayInputStream(
+                        soapRequest(correlationId).getBytes(StandardCharsets.UTF_8))),
+                messageFactory);
+        dispatcher.receive(messageContext);
+
+        return ((SoapMessage) messageContext.getResponse()).getSoapBody().getFault();
+    }
+
+    private static String soapRequest(String correlationId) {
+        String header = correlationId == null
+                ? ""
+                : "<cal:correlationId>" + correlationId + "</cal:correlationId>";
+        return """
+                <env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope"
+                              xmlns:cal="urn:mcchaos:calculator">
+                  <env:Header>%s</env:Header>
+                  <env:Body>
+                    <cal:calculationRequest>
+                      <cal:a>2</cal:a>
+                      <cal:b>3</cal:b>
+                      <cal:operator>add</cal:operator>
+                    </cal:calculationRequest>
+                  </env:Body>
+                </env:Envelope>
+                """.formatted(header);
     }
 
     private static void authenticate(String subject) {
