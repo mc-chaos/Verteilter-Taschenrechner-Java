@@ -242,6 +242,9 @@ SemVer is binding for every project. Version tags use the format
   them from there, and a `noexec` lock could not be verified
   without a full-stack test. The `/run/secrets` mounts where
   present use `/run/secrets:rw,nosuid,nodev,noexec,mode=755`.
+- markdownlint findings in the review reports (TASK-98): the
+  `review/**` exclusion in `markdownlint.yml` is removed and the
+  reports are made markdownlint-conform.
 
 ### Security
 
