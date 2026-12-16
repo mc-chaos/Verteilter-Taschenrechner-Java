@@ -155,6 +155,37 @@ class OidcLoginIssuerTest {
         assertThat(bffSession.roles()).contains("ROLE_USER");
     }
 
+    @Test
+    void successfulLoginRotatesTheHttpSessionId() throws Exception {
+        // Session fixation protection: the session that carried the
+        // authorization request must not survive the login under the same id.
+        Login login = startLogin();
+        String before = login.session().getId();
+
+        mockMvc.perform(get("/login/oauth2/code/rauthy")
+                        .param("code", "code-1")
+                        .param("state", login.state())
+                        .session(login.session())
+                        .with(request -> {
+                            // A browser presents the id it was given. MockMvc's
+                            // .session() only installs the object, so without a
+                            // valid requested id Spring's fixation strategy
+                            // does nothing (isRequestedSessionIdValid false).
+                            request.setRequestedSessionId(before);
+                            request.setRequestedSessionIdValid(true);
+                            return request;
+                        }))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl("/"));
+
+        assertThat(login.session().getId())
+                .as("login must issue a new session id (changeSessionId)")
+                .isNotEqualTo(before);
+        assertThat(login.session().getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .as("the BFF session must live in the rotated session")
+                .isNotNull();
+    }
+
     /** Starts the authorization request and returns the session, state and nonce it stored. */
     private Login startLogin() throws Exception {
         MvcResult result = mockMvc.perform(get("/oauth2/authorization/rauthy"))

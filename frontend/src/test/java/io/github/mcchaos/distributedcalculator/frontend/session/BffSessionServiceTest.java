@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -98,6 +99,104 @@ class BffSessionServiceTest {
         assertThat(stored[0].refreshTokenIssuedAt()).isEqualTo(now);
         assertThat(stored[0].lastAccessAt()).isEqualTo(now);
         assertThat(stored[0].bffSessionStartedAt()).isEqualTo(START);
+        verify(httpSession, never()).invalidate();
+    }
+
+    @Test
+    void refreshAdoptsTheRotatedRefreshTokenSoTheOldOneIsNeverReused() {
+        // The IdP rotates the refresh token on every grant. The session must
+        // adopt the new credential: presenting the retired one again would be
+        // refused by the IdP (reuse detection) and end the session.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+
+        List<String> presented = new ArrayList<>();
+        Instant firstRefresh = START.plusSeconds(1800);
+        BffSessionService first = new BffSessionService(
+                policy,
+                token -> {
+                    presented.add(token);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            firstRefresh, firstRefresh.plusSeconds(3600));
+                },
+                Clock.fixed(firstRefresh, ZoneOffset.UTC));
+        assertThat(first.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+
+        Instant secondRefresh = firstRefresh.plusSeconds(1800);
+        BffSessionService second = new BffSessionService(
+                policy,
+                token -> {
+                    presented.add(token);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-3", null,
+                            secondRefresh, secondRefresh.plusSeconds(3600));
+                },
+                Clock.fixed(secondRefresh, ZoneOffset.UTC));
+        assertThat(second.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+
+        assertThat(presented)
+                .as("the second refresh must present the rotated token, not the retired one")
+                .containsExactly("refresh-1", "refresh-2");
+    }
+
+    @Test
+    void refreshResultIsDiscardedWhenANewLoginReplacedTheSession() {
+        // A concurrent login installs a new session record while the IdP call
+        // of the old one is still running. The rotated tokens belong to the
+        // old session and must not overwrite the new one.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    stored[0] = replacement;
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(stored[0]).isSameAs(replacement);
+        assertThat(stored[0].accessToken()).isEqualTo("access-new");
+        assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
+        verify(httpSession, never()).invalidate();
+    }
+
+    @Test
+    void refreshResultIsDiscardedWhenTheSameUserSignedInAgain() {
+        // A re-login of the same user keeps the subject but installs a new
+        // refresh token. The old refresh result must still be discarded: the
+        // subject alone does not identify the session.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-1", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    stored[0] = replacement;
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(stored[0]).isSameAs(replacement);
+        assertThat(stored[0].accessToken()).isEqualTo("access-new");
+        assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
         verify(httpSession, never()).invalidate();
     }
 
