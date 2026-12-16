@@ -6,6 +6,7 @@ import org.springframework.boot.ssl.SslBundle;
 import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.unit.DataSize;
 import org.springframework.ws.client.core.WebServiceTemplate;
 import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
 import org.springframework.ws.transport.WebServiceMessageSender;
@@ -40,6 +41,13 @@ public class SoapClientConfig {
             @Value("${calculator.backend.uri:http://backend:8081/ws}") String backendUri,
             WebServiceMessageSender calculatorMessageSender) {
         SaajSoapMessageFactory messageFactory = new SaajSoapMessageFactory();
+        // Defense in depth: SAAJ already refuses DOCTYPE declarations and
+        // external entities in both its SAX and StAX path, and spring-ws
+        // 5.1.0 exposes no setter for those parser flags (there is no
+        // setSupportingExternalEntities). The one hardening knob the API does
+        // offer is the input bound: set it explicitly instead of relying on
+        // the dependency default.
+        messageFactory.setMaxMessageSize(DataSize.ofMegabytes(1));
         messageFactory.afterPropertiesSet();
         WebServiceTemplate template = new WebServiceTemplate(messageFactory);
         template.setDefaultUri(backendUri);
