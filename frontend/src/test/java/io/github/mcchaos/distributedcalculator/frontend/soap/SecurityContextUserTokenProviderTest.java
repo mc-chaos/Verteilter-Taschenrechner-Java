@@ -3,6 +3,7 @@ package io.github.mcchaos.distributedcalculator.frontend.soap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.mcchaos.distributedcalculator.frontend.session.BffSessionService;
@@ -52,8 +53,8 @@ class SecurityContextUserTokenProviderTest {
      * that as an absent session instead of propagating it. The provider must do
      * the same: an unreadable session holds no access token, so it fails with its
      * defined {@link TokenExchangeException} (the contract of
-     * {@link UserTokenProvider}) rather than letting the raw
-     * {@link IllegalStateException} escape as an HTTP 500.</p>
+     * {@link UserTokenProvider}) instead of letting the raw
+     * {@link IllegalStateException} escape.</p>
      */
     @Test
     void treatsAnInvalidatedSessionAsAbsentInsteadOfFailingWithIllegalState() {
@@ -69,8 +70,11 @@ class SecurityContextUserTokenProviderTest {
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
 
         assertThatThrownBy(provider::currentUserToken)
-                .as("an invalidated session must not surface as an uncaught IllegalStateException (HTTP 500)")
+                .as("an invalidated session must not surface as an uncaught IllegalStateException")
                 .isInstanceOf(TokenExchangeException.class)
                 .hasMessage("No user access token in the security context");
+        // Proves the session read was actually attempted (and its
+        // IllegalStateException handled), not that the provider skipped it.
+        verify(invalidatedSession).getAttribute(BffSessionService.SESSION_ATTRIBUTE);
     }
 }
