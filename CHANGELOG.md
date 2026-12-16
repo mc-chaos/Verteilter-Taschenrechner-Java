@@ -215,6 +215,20 @@ SemVer is binding for every project. Version tags use the format
   back to sign-in instead of continuing to poll until the timeout
   or silently ignoring the expired session.
 
+### Security
+
+- SOAP client XML parsing hardening (`SaajSoapMessageFactory` in
+  `SoapClientConfig`, TASK-71): the message factory now sets an
+  explicit maximum message size of 1 MB (`maxMessageSize`), so a SOAP
+  message above that bound is rejected instead of relying on the
+  dependency default. DTD and entity processing remain disabled
+  inside SAAJ (spring-ws 5.1.0 exposes no setter for those parser
+  flags); guard tests cover XXE via an external general entity, an
+  external DTD, entity expansion (Billion Laughs) and the size limit,
+  with a benign small message as the acceptance control
+  (`SoapClientConfigXxeTest`,
+  `SoapClientConfigMaxMessageSizeTest`).
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
