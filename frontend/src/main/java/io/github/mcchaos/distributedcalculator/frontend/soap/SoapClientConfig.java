@@ -47,6 +47,12 @@ public class SoapClientConfig {
         // setSupportingExternalEntities). The one hardening knob the API does
         // offer is the input bound: set it explicitly instead of relying on
         // the dependency default.
+        //
+        // 1 MB is derived from the legitimate payload: a CalculationRequest
+        // carries only a, b and operator, and the SOAP response is tiny. It
+        // leaves ample reserve for the SOAP envelope, the headers (Bearer
+        // token, correlation ID) and attachments, while the 10 MB default
+        // would accept far more than any valid message needs.
         messageFactory.setMaxMessageSize(DataSize.ofMegabytes(1));
         messageFactory.afterPropertiesSet();
         WebServiceTemplate template = new WebServiceTemplate(messageFactory);
