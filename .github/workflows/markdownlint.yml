@@ -29,8 +29,6 @@ jobs:
           # long lines and are not edited by hand, so they are excluded.
           # .agents/ holds foreign skill documentation that does not belong
           # to this project (see FILTER_REGEX_EXCLUDE in .megalinter.yaml).
-          # review/ holds gate reports of other roles; their Markdown
-          # findings are tracked in a follow-up task.
           globs: |
             **/*.md
             !backlog/**
@@ -38,4 +36,3 @@ jobs:
             !codemap.md
             !**/codemap.md
             !.agents/**
-            !review/**

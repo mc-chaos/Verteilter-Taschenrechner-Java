@@ -160,10 +160,12 @@ The approved workflow set lives under `.github/workflows/` (TASK-66):
 | `lychee.yml` | Checks Markdown links, excluding localhost links | push to `main`, `pull_request` |
 
 `markdownlint.yml` excludes `backlog/**`, `megalinter-reports/**`, the
-generated `codemap.md` files, `.agents/**` (foreign skill documentation)
-and `review/**` (gate reports of other roles) via negative globs, because
+generated `codemap.md` files (`codemap.md`, `**/codemap.md`) and
+`.agents/**` (foreign skill documentation) via negative globs, because
 the `ignores` key of `.markdownlint.yaml` is not applied when the file is
-passed via `--config`.
+passed via `--config`. Gate reports under `review/` are not excluded and
+must be written markdownlint-conform (MD013 with 80 characters, MD018,
+MD038, …).
 
 `shellcheck.yml` keeps a documented baseline: six exact findings
 (file:line:col:code) outside the workflow owner's write authority
