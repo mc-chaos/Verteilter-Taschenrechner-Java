@@ -1,4 +1,5 @@
 # Architecture — Distributed Calculator
+
 [README](../README.md) → [docs/index.md](index.md) → **architecture.md**
 
 > Scaffold for the architecture documentation. All placeholders in the format
