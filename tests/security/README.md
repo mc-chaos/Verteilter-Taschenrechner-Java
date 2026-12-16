@@ -76,9 +76,14 @@ available.
 - **MTLS-8:** the tampered copy of that token is rejected (401). Without
   MTLS-7 this alone would be vacuous.
 
-The valid-token pair needs `jq`, a reachable IdP at `M4_BASE_URL` and the
-unversioned `M4_BACKEND_CONF` (`secrets/idp/backend.conf`); without them
-MTLS-7/8 are skipped with that reason.
+The valid-token pair needs `curl` on the host, `jq`, a reachable IdP at
+`M4_BASE_URL` and the unversioned `M4_BACKEND_CONF`
+(`secrets/idp/backend.conf`). If one of them is missing, MTLS-7/8 are
+skipped with that reason; if all are present but the token request fails
+(IdP unreachable, wrong client secret or scope), MTLS-7/8 fail instead of
+skipping. The client secret is passed to curl over stdin, never on the
+command line, and the tampered token must be non-empty before its expected
+401 counts.
 
 Certificate verification is never disabled (invariant I8): every request pins
 the step-ca root with `--cacert`.

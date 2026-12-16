@@ -127,21 +127,45 @@ mtls_checks() {
     # A valid operator service token for the positive control. It needs the
     # unversioned backend client secret and a reachable IdP; without it the
     # 401 cases below could pass for the wrong reason (e.g. a broken route).
+    #
+    # F7: missing material (curl, jq, the backend conf or its secret) skips
+    # MTLS-7/8 with a clear reason, while present material that yields no
+    # token (IdP down, secret or scope wrong) fails them - a broken token
+    # request must not degrade the checks to a skip.
+    # F8: the client secret is fed to curl over stdin (--data-urlencode
+    # client_secret@-), so it never shows up in the process list.
     local operator_bearer="" tampered_bearer=""
-    if command -v jq >/dev/null 2>&1 && [ -f "$BACKEND_CONF" ]; then
+    local auth_skip_reason="" auth_fail_reason=""
+    if ! command -v curl >/dev/null 2>&1; then
+        auth_skip_reason="curl is not available on the host"
+    elif ! command -v jq >/dev/null 2>&1; then
+        auth_skip_reason="jq is not available"
+    elif [ ! -f "$BACKEND_CONF" ]; then
+        auth_skip_reason="$BACKEND_CONF with IDP_BACKEND_CLIENT_SECRET is missing"
+    else
         set -a
         # shellcheck disable=SC1090
         . "$BACKEND_CONF"
         set +a
-        local token_endpoint="$BASE_URL/auth/v1/oidc/token"
         local idp_client_credential="${IDP_BACKEND_CLIENT_SECRET:-}"
-        local credential_field=client_secret
-        operator_bearer="$(curl -sS --cacert "$DEV_CA" -X POST "$token_endpoint" \
-            -d grant_type=client_credentials -d scope=operator:invoke \
-            -d resource=operator-service -d client_id=backend \
-            -d "${credential_field}=${idp_client_credential}" 2>/dev/null \
-            | jq -r '.access_token // empty')"
-        tampered_bearer="${operator_bearer}x"
+        if [ -z "$idp_client_credential" ]; then
+            auth_skip_reason="IDP_BACKEND_CLIENT_SECRET is not set in $BACKEND_CONF"
+        else
+            local auth_endpoint="$BASE_URL/auth/v1/oidc/token"
+            operator_bearer="$(printf '%s' "$idp_client_credential" \
+                | curl -sS --cacert "$DEV_CA" -X POST "$auth_endpoint" \
+                    --data-urlencode grant_type=client_credentials \
+                    --data-urlencode scope=operator:invoke \
+                    --data-urlencode resource=operator-service \
+                    --data-urlencode client_id=backend \
+                    --data-urlencode client_secret@- 2>/dev/null \
+                | jq -r '.access_token // empty')"
+            if [ -n "$operator_bearer" ]; then
+                tampered_bearer="${operator_bearer}x"
+            else
+                auth_fail_reason="the token request at $auth_endpoint returned no access token (IdP unreachable, or client secret/scope wrong)"
+            fi
+        fi
     fi
     if [ -n "$operator_bearer" ]; then
         printf '%s' "$operator_bearer" | "$CONTAINER_CMD" exec -i "$WEBUI_CONTAINER" \
@@ -196,11 +220,17 @@ mtls_checks() {
                 -w "%{http_code}" -X POST -H "Authorization: Bearer $BEARER" \
                 -H "Content-Type: application/json" -d "$BODY" "$OP/calculate")
             echo "operator-valid-token $code"
-
+        fi
+        # F9: only request with a non-empty tampered token. An empty token
+        # would still yield 401 and make MTLS-8 vacuously green after a
+        # failed file transfer.
+        if [ -n "$TAMPERED" ]; then
             code=$(curl -sS --cacert "$CA" --cert "$C" --key "$K" -o /dev/null \
                 -w "%{http_code}" -X POST -H "Authorization: Bearer $TAMPERED" \
                 -H "Content-Type: application/json" -d "$BODY" "$OP/calculate")
             echo "operator-tampered-token $code"
+        else
+            echo "operator-tampered-token empty"
         fi
     ' 2>/dev/null)"
 
@@ -236,10 +266,22 @@ mtls_checks() {
     if [ -n "$operator_bearer" ]; then
         check "MTLS-7" "operator service accepts a valid service token over mTLS" \
             "$([ "$(line operator-valid-token)" = "200" ] || echo "status=$(line operator-valid-token)")"
-        check "MTLS-8" "operator service rejects the tampered copy of that token" \
-            "$([ "$(line operator-tampered-token)" = "401" ] || echo "status=$(line operator-tampered-token)")"
+        local tampered_status
+        tampered_status="$(line operator-tampered-token)"
+        # F9: a non-empty tampered token is required before the 401 counts.
+        if [ -z "$tampered_status" ] || [ "$tampered_status" = "empty" ]; then
+            fail "MTLS-8 the tampered token is empty, the expected 401 would be vacuous [status=${tampered_status:-none}]"
+        elif [ "$tampered_status" = "401" ]; then
+            pass "MTLS-8 operator service rejects the tampered copy of that token"
+        else
+            fail "MTLS-8 operator service rejects the tampered copy of that token [status=$tampered_status]"
+        fi
+    elif [ -n "$auth_fail_reason" ]; then
+        # F7: material is present but the token request is broken: fail.
+        fail "MTLS-7 operator service accepts a valid service token over mTLS [$auth_fail_reason]"
+        fail "MTLS-8 operator service rejects the tampered copy of that token [no tampered token ($auth_fail_reason)]"
     else
-        skip "MTLS-7/8 no valid operator token: jq, $BACKEND_CONF with IDP_BACKEND_CLIENT_SECRET and a reachable IdP at $BASE_URL are needed"
+        skip "MTLS-7/8 no valid operator token (${auth_skip_reason:-jq, $BACKEND_CONF with IDP_BACKEND_CLIENT_SECRET and a reachable IdP at $BASE_URL are needed})"
     fi
 }
 
