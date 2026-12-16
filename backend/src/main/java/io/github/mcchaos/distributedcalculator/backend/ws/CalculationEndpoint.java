@@ -168,11 +168,11 @@ public class CalculationEndpoint {
     }
 
     private static String correlationId(SoapHeaderElement header) {
-        if (header == null) {
-            return null;
+        String value = header == null ? null : header.getText();
+        if (value == null || value.isBlank()) {
+            throw new MissingCorrelationIdException();
         }
-        String value = header.getText();
-        return value == null || value.isBlank() ? null : value.trim();
+        return value.trim();
     }
 
     private static String childText(Element parent, String localName) {
