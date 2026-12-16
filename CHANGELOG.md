@@ -250,6 +250,11 @@ SemVer is binding for every project. Version tags use the format
   `ABSENT` is now treated like `DESTROYED`; a request whose session
   disappears during the refresh no longer continues the filter chain
   with the SecurityContext loaded from the dead session.
+- BFF refresh discard on a replaced session
+  (`BffSessionService.ensureFresh`, TASK-85): on `invalid_grant` the
+  stored session is re-read and destroyed only if it is still the one
+  that started the refresh; if a parallel sign-in replaced it meanwhile,
+  the fresh session stays untouched and the result is `ACTIVE`.
 
 ### Security
 
