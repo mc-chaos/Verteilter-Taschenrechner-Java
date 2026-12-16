@@ -37,13 +37,17 @@ public class BffSessionFilter extends OncePerRequestFilter {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }
-            if (sessions.load(httpSession) != null
-                    && sessions.ensureFresh(httpSession) == BffSessionService.State.DESTROYED) {
-                // The session was invalidated (expired, refused refresh): the
-                // request must not continue with the SecurityContext loaded
-                // from the now dead session.
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                return;
+            if (sessions.load(httpSession) != null) {
+                BffSessionService.State state = sessions.ensureFresh(httpSession);
+                if (state == BffSessionService.State.DESTROYED
+                        || state == BffSessionService.State.ABSENT) {
+                    // The session was invalidated (expired, refused refresh) or
+                    // vanished during the refresh (the IdP call re-read it and
+                    // found it gone): the request must not continue with the
+                    // SecurityContext loaded from the now dead session.
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    return;
+                }
             }
         }
         filterChain.doFilter(request, response);
