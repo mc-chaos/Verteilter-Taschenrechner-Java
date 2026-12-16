@@ -245,6 +245,11 @@ SemVer is binding for every project. Version tags use the format
 - markdownlint findings in the review reports (TASK-98): the
   `review/**` exclusion in `markdownlint.yml` is removed and the
   reports are made markdownlint-conform.
+- BFF filter answers 401 when the session vanished during refresh
+  (`BffSessionFilter`, `BffSessionService.ensureFresh`, TASK-84):
+  `ABSENT` is now treated like `DESTROYED`; a request whose session
+  disappears during the refresh no longer continues the filter chain
+  with the SecurityContext loaded from the dead session.
 
 ### Security
 
