@@ -201,6 +201,40 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void successfulRefreshOfAReplacedSessionIsDiscardedAndLeavesTheNewLoginUntouched() {
+        // A new login replaces the session record while the IdP call of the
+        // old one still runs. The successful refresh result belongs to the
+        // old session: it must be discarded, and the new login must stay
+        // untouched - no token overwrite, no clock reset, no invalidation.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    assertThat(token).isEqualTo("refresh-1");
+                    servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(servletSession.isInvalid())
+                .as("a discarded refresh must not invalidate the session")
+                .isFalse();
+        assertThat(service.load(servletSession)).isSameAs(replacement);
+        assertThat(replacement.accessToken()).isEqualTo("access-new");
+        assertThat(replacement.refreshToken()).isEqualTo("refresh-new");
+        assertThat(replacement.refreshTokenIssuedAt()).isEqualTo(now);
+        assertThat(replacement.lastAccessAt()).isEqualTo(now);
+    }
+
+    @Test
     void roleChangeOnRefreshDestroysTheSession() {
         BffSession[] stored = new BffSession[1];
         when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
