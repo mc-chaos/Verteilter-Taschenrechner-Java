@@ -178,8 +178,8 @@ is enforced in three places:
    role is not that of the committer.
 3. **Host permissions:** the host gives the orchestrator `deny` on all
    write tools except `edit` and `write` on `AGENTS.md` and the codemap
-   artifacts, and `deny` on every shell. That is the only barrier that cannot be bypassed and must
-   be set up in the environment, not in the project.
+   artifacts, and `deny` on every shell. That is the only barrier that cannot
+   be bypassed and must be set up in the environment, not in the project.
 
 ### Project handover on context loss
 
