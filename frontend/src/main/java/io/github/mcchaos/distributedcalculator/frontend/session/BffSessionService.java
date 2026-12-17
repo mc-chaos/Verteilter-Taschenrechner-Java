@@ -51,6 +51,15 @@ public class BffSessionService {
     private static final Object[] SESSION_LOCKS = createLocks();
 
     /**
+     * The session ended by the last {@link #destroy(HttpSession)} on a lock
+     * stripe. A request that finds its session invalidated reports it as
+     * absent when this service ended it and as destroyed when the container
+     * did. One slot per stripe keeps the memory bounded; a collision can only
+     * turn one report into the other, and both end the request.
+     */
+    private static final Object[] ENDED_SESSIONS = new Object[LOCK_STRIPES];
+
+    /**
      * Sessions with a token refresh in flight. The marker is set under the
      * session lock and removed when the IdP call returns; a second request of
      * the same session is served with the current tokens instead of waiting
@@ -101,11 +110,17 @@ public class BffSessionService {
         if (httpSession == null) {
             return false;
         }
-        try {
-            httpSession.getAttribute(SESSION_ATTRIBUTE);
-            return false;
-        } catch (IllegalStateException invalidated) {
-            return true;
+        // The probe reads the session record, so it runs under the same lock
+        // as store(): a parallel login must not slip between the read and the
+        // decision that the session is dead. The lock is reentrant, so the
+        // call from the locked section of ensureFresh is safe.
+        synchronized (lockFor(httpSession)) {
+            try {
+                httpSession.getAttribute(SESSION_ATTRIBUTE);
+                return false;
+            } catch (IllegalStateException invalidated) {
+                return true;
+            }
         }
     }
 
@@ -120,7 +135,21 @@ public class BffSessionService {
         synchronized (lock) {
             session = load(httpSession);
             if (session == null) {
-                return State.ABSENT;
+                // load() reports an invalidated session exactly like a valid
+                // one without a record. The probe runs here, under the lock,
+                // so a parallel login cannot store a record in between: an
+                // absent record stays ABSENT, an invalidated session is
+                // reported as destroyed. A session this service ended itself
+                // (destroy below) is absent for the next request instead.
+                if (!isInvalidated(httpSession)) {
+                    return State.ABSENT;
+                }
+                int stripe = stripeOf(httpSession);
+                if (ENDED_SESSIONS[stripe] == httpSession) {
+                    ENDED_SESSIONS[stripe] = null;
+                    return State.ABSENT;
+                }
+                return State.DESTROYED;
             }
             Instant now = clock.instant();
 
@@ -326,15 +355,22 @@ public class BffSessionService {
             // A real container rejects a second invalidation with
             // IllegalStateException; the outcome (session gone) is the same.
         }
+        // Remember the session for the next request, which reads the slot
+        // under the same stripe lock: a session this service ended is absent,
+        // not an invalidation it has to report.
+        ENDED_SESSIONS[stripeOf(httpSession)] = httpSession;
         return State.DESTROYED;
     }
 
-    private static Object lockFor(HttpSession httpSession) {
+    private static int stripeOf(HttpSession httpSession) {
         // Object identity, not the id: changeSessionId() rotates the id on
         // the same session and all requests of the session must share the
-        // lock.
-        int hash = System.identityHashCode(httpSession);
-        return SESSION_LOCKS[Math.floorMod(hash, SESSION_LOCKS.length)];
+        // stripe.
+        return Math.floorMod(System.identityHashCode(httpSession), SESSION_LOCKS.length);
+    }
+
+    private static Object lockFor(HttpSession httpSession) {
+        return SESSION_LOCKS[stripeOf(httpSession)];
     }
 
     private static Object[] createLocks() {
