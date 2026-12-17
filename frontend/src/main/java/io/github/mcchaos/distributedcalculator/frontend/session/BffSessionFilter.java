@@ -40,8 +40,14 @@ public class BffSessionFilter extends OncePerRequestFilter {
                 }
             } else {
                 BffSessionService.State state = sessions.ensureFresh(httpSession);
-                if (state == BffSessionService.State.DESTROYED
-                        || state == BffSessionService.State.ABSENT) {
+                // Exhaustive over every state on purpose: a switch expression
+                // without a default branch makes a future enum constant a
+                // compile error instead of letting it slip through fail-open.
+                boolean usable = switch (state) {
+                    case ACTIVE, REFRESHED -> true;
+                    case DESTROYED, ABSENT -> false;
+                };
+                if (!usable) {
                     // The session was invalidated (expired, refused refresh) or
                     // vanished during the refresh (the IdP call re-read it
                     // under the session lock and found it gone): the request
