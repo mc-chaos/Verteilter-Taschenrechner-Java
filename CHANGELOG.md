@@ -282,6 +282,10 @@ SemVer is binding for every project. Version tags use the format
   to `$remote_addr` instead of appending with
   `$proxy_add_x_forwarded_for`, so a forged client address no
   longer reaches the IdP; nginx is the only proxy in front of it.
+- WebUI sign-out cleanup (`services/webui/app.js`, TASK-94): the
+  WebUI now clears the result area and the history table on
+  sign-out, so the previous user's visible results and history
+  rows do not remain in the signed-out view.
 
 ### Security
 
