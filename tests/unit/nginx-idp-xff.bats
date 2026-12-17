@@ -39,7 +39,9 @@ http {
 		}
 	}
 	server {
-		# Dual stack: localhost resolves to ::1 and the IPv4 loopback.
+		# IPv4 is explicit so the echo upstream is reachable even without
+		# dual stack; [::] keeps the IPv6 loopback working where available.
+		listen 8081;
 		listen [::]:8081;
 		location / {
 			return 200 "XFF=[$http_x_forwarded_for]\nREAL=[$http_x_real_ip]\nFWD=[$http_forwarded]\n";
@@ -95,10 +97,16 @@ probe() {
 	[ -n "$xff" ] && [ -n "$real" ] ||
 		{ echo "the upstream echo returned no headers: $output" >&2; return 1; }
 
-	# X-Forwarded-For carries exactly the address nginx saw (X-Real-IP is
-	# $remote_addr already): one value, no chain.
-	[ "$xff" = "$real" ] ||
-		{ echo "X-Forwarded-For must be \$remote_addr like X-Real-IP: XFF=[$xff] REAL=[$real]" >&2; return 1; }
+	# X-Forwarded-For and X-Real-IP both come from $remote_addr, so comparing
+	# them with each other cannot fail. Assert the concrete client address
+	# instead. curl connects to http://localhost:9443 inside the container and
+	# the public listener is IPv4-only (listen 9443;), so the connection can
+	# only arrive over the IPv4 loopback and nginx sees 127.0.0.1 as
+	# $remote_addr (::1 could never reach an IPv4-only socket).
+	[ "$xff" = "127.0.0.1" ] ||
+		{ echo "X-Forwarded-For must be the real client 127.0.0.1: XFF=[$xff]" >&2; return 1; }
+	[ "$real" = "127.0.0.1" ] ||
+		{ echo "X-Real-IP must be the real client 127.0.0.1: REAL=[$real]" >&2; return 1; }
 	case "$xff" in
 		*,*) echo "X-Forwarded-For must hold a single address, got: [$xff]" >&2; return 1 ;;
 	esac
@@ -121,6 +129,9 @@ probe() {
 
 	# RFC 7239 is a second way to carry the client address. The IdP must not
 	# receive the forged value: the header is absent or empty upstream.
+	# `nginx -t` would only validate that `proxy_set_header Forwarded "";`
+	# parses, not that the header is dropped at runtime, so the echo upstream
+	# above is the meaningful proof and the check stays runtime-only.
 	if [ -n "$fwd" ]; then
 		echo "the forged Forwarded header reached the IdP: FWD=[$fwd]" >&2
 		return 1
