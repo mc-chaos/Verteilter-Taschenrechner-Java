@@ -163,7 +163,7 @@ class BffSessionServiceTest {
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
-        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REPLACED);
         assertThat(stored[0]).isSameAs(replacement);
         assertThat(stored[0].accessToken()).isEqualTo("access-new");
         assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
@@ -193,7 +193,7 @@ class BffSessionServiceTest {
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
-        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REPLACED);
         assertThat(stored[0]).isSameAs(replacement);
         assertThat(stored[0].accessToken()).isEqualTo("access-new");
         assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
@@ -223,7 +223,7 @@ class BffSessionServiceTest {
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
-        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.REPLACED);
         assertThat(servletSession.isInvalid())
                 .as("a discarded refresh must not invalidate the session")
                 .isFalse();
@@ -418,7 +418,7 @@ class BffSessionServiceTest {
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
-        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.REPLACED);
         assertThat(servletSession.isInvalid())
                 .as("the new login must not be invalidated by the failed refresh of the old one")
                 .isFalse();
