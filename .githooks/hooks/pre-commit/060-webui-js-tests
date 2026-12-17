@@ -1,0 +1,42 @@
+#!/bin/bash
+# Linting: shellcheck .githooks/hooks/pre-commit/060-webui-js-tests
+# Testing: bash -n; manually with a staged webui file
+# Frameworks: node (optional)
+#
+# Runs the WebUI JavaScript unit tests with Node's built-in test runner.
+# The project has no package.json, so nothing has to be installed. If node
+# is missing, the check is skipped with a clear notice (exit 0). A failing
+# test blocks the commit.
+#
+# Why here: the Java tests run through Maven in CI, but the node tests have
+# no Maven target and the CI workflow is outside this role's write
+# authority. The pre-commit hook is the gate that runs for every commit and
+# is available in every worktree.
+
+set -euo pipefail
+
+if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
+  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
+  exit 1
+fi
+
+echo "[pre-commit] WebUI JavaScript tests (node --test)..."
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+if ! command -v node > /dev/null 2>&1; then
+  echo "[pre-commit] Hint: node not installed. WebUI JavaScript tests skipped."
+  echo "[pre-commit]   Installation: https://nodejs.org/"
+  exit 0
+fi
+
+mapfile -t test_files < <(compgen -G 'tests/unit/webui/*.test.mjs' || true)
+if [ "${#test_files[@]}" -eq 0 ]; then
+  echo "[pre-commit] No tests/unit/webui/*.test.mjs found, JavaScript tests skipped."
+  exit 0
+fi
+
+node --test "${test_files[@]}"
+echo "[pre-commit] WebUI JavaScript tests passed."
+exit 0
