@@ -132,6 +132,11 @@ test("result polling stops on 401 and leads back to sign-in", async () => {
     false,
     "precondition: the session is signed in",
   );
+  assert.equal(
+    app.element("sign-in").hidden,
+    true,
+    "precondition: the sign-in link is hidden while signed in",
+  );
 
   await app.context.__calculate("2", "3", "+");
 
@@ -165,6 +170,11 @@ test("a 401 while refreshing the history leads back to sign-in", async () => {
     },
   });
   await flush();
+  assert.equal(
+    app.element("sign-in").hidden,
+    true,
+    "precondition: the sign-in link is hidden while signed in",
+  );
 
   await app.context.__calculate("2", "3", "+");
 
