@@ -47,6 +47,22 @@ cfg_trusted_proxies_active() {
 	grep -E '^[[:space:]]*trusted_proxies[[:space:]]*=' || true
 }
 
+# Every list entry below a `ports:` key of a service block (reads stdin),
+# one per line with the leading "- " removed. The entries are returned, not
+# the key: a second mapping in the same list is drift too.
+port_entries() {
+	awk '
+		/^[[:space:]]*ports:[[:space:]]*$/ { inside = 1; next }
+		inside && /^[[:space:]]*-[[:space:]]*/ {
+			line = $0
+			sub(/^[[:space:]]*-[[:space:]]*/, "", line)
+			print line
+			next
+		}
+		inside { inside = 0 }
+	'
+}
+
 @test "TRUSTED_PROXIES is defined exactly once, in the idp service, as 10.89.0.0/16" {
 	block="$(service_block idp)"
 	[ -n "$block" ] ||
@@ -83,17 +99,21 @@ cfg_trusted_proxies_active() {
 }
 
 @test "the webui is the only published network entry, the idp is not reachable directly" {
-	published="$(grep -nE '^[[:space:]]*ports:' "$COMPOSE" || true)"
-	count="$(printf '%s\n' "$published" | grep -c . || true)"
+	keys="$(grep -nE '^[[:space:]]*ports:' "$COMPOSE" || true)"
+	count="$(printf '%s\n' "$keys" | grep -c . || true)"
 	[ "$count" -eq 1 ] ||
-		{ echo "expected exactly one service with published host ports, got $count:" >&2
-		  printf '%s\n' "$published" >&2; return 1; }
+		{ echo "expected exactly one service with a ports key, got $count:" >&2
+		  printf '%s\n' "$keys" >&2; return 1; }
 
 	webui="$(service_block webui)"
 	[ -n "$webui" ] ||
 		{ echo "the webui service block is empty" >&2; return 1; }
-	echo "$webui" | grep -qE '^[[:space:]]*-[[:space:]]*"8443:8443"' ||
-		{ echo "the single published port is not the webui entry 8443:8443" >&2; return 1; }
+	# All entries below ports:, not just the key: the published set must be
+	# exactly the single nginx entry.
+	entries="$(printf '%s\n' "$webui" | port_entries)"
+	[ "$entries" = '"8443:8443"' ] ||
+		{ echo "expected exactly the single published port \"8443:8443\" in webui, got:" >&2
+		  printf '%s\n' "$entries" >&2; return 1; }
 
 	idp="$(service_block idp)"
 	if echo "$idp" | grep -qE '^[[:space:]]*ports:'; then
