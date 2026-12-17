@@ -294,6 +294,16 @@ SemVer is binding for every project. Version tags use the format
   instead of slipping through fail-open; behaviour for the current
   states is unchanged. The filter test now drives the real refresh
   invalidation path and adds an active-session positive control.
+- BFF session locking on the session identity
+  (`BffSessionService`, TASK-101): the session lock and the
+  in-flight marker are now selected by the `HttpSession` object
+  identity instead of its id, so a `changeSessionId()` rotation
+  keeps the same lock for the whole session. `store` (login) and
+  `endSession` (logout) now run under that lock, and the
+  `invalid_grant` catch re-checks the record under the lock
+  before destroying it: a record already gone reports `ABSENT`
+  instead of invalidating a possibly replaced session, and a
+  record replaced by a parallel login stays untouched (`ACTIVE`).
 
 ### Security
 
