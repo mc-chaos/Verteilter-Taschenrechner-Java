@@ -3,15 +3,22 @@
 # Testing: bash -n; manually with a staged webui file
 # Frameworks: node (optional)
 #
-# Runs the WebUI JavaScript unit tests with Node's built-in test runner.
-# The project has no package.json, so nothing has to be installed. If node
-# is missing, the check is skipped with a clear notice (exit 0). A failing
-# test blocks the commit.
+# Runs the WebUI JavaScript unit tests with Node's built-in test runner,
+# but only when the staged change touches the WebUI or its tests:
+# services/webui/** or tests/unit/webui/**. Unrelated commits are not
+# slowed down and do not fail because node is missing or old.
 #
-# Why here: the Java tests run through Maven in CI, but the node tests have
-# no Maven target and the CI workflow is outside this role's write
-# authority. The pre-commit hook is the gate that runs for every commit and
-# is available in every worktree.
+# The tests run against the INDEX state, not the working tree: only what
+# is committed is gated. `git show :<file>` would give the same content per
+# file, but the tests resolve services/webui/app.js relative to their own
+# location, so the staged subtree is exported with `git checkout-index`
+# into a scratch directory and the tests run from there. An unstaged edit
+# can therefore never make a commit green.
+#
+# The project has no package.json, so nothing has to be installed. If node
+# is missing, the check is skipped with a clear notice (exit 0). Node older
+# than 18 is rejected: `node --test` requires 18 or newer. A failing test
+# blocks the commit.
 
 set -euo pipefail
 
@@ -20,10 +27,24 @@ if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
   exit 1
 fi
 
-echo "[pre-commit] WebUI JavaScript tests (node --test)..."
-
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
+
+# Only staged changes count. A deleted file is no test input, so the filter
+# keeps added, copied, modified and renamed entries.
+mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
+relevant=0
+for file in "${staged[@]}"; do
+  case "$file" in
+    services/webui/* | tests/unit/webui/*) relevant=1 ;;
+  esac
+done
+if [ "$relevant" -eq 0 ]; then
+  echo "[pre-commit] No staged WebUI changes, JavaScript tests skipped."
+  exit 0
+fi
+
+echo "[pre-commit] WebUI JavaScript tests (node --test) on the staged state..."
 
 if ! command -v node > /dev/null 2>&1; then
   echo "[pre-commit] Hint: node not installed. WebUI JavaScript tests skipped."
@@ -31,9 +52,40 @@ if ! command -v node > /dev/null 2>&1; then
   exit 0
 fi
 
-mapfile -t test_files < <(compgen -G 'tests/unit/webui/*.test.mjs' || true)
+node_major="$(node -p 'process.versions.node.split(".")[0]')"
+case "$node_major" in
+  '' | *[!0-9]*)
+    echo "[pre-commit] ERROR: cannot determine the Node.js version ($(node --version 2>/dev/null || echo unknown))." >&2
+    exit 1
+    ;;
+esac
+if [ "$node_major" -lt 18 ]; then
+  echo "[pre-commit] ERROR: Node 18 or newer required for 'node --test' (found: $(node --version))." >&2
+  echo "[pre-commit]   Installation: https://nodejs.org/ or 'nvm install 18'" >&2
+  exit 1
+fi
+
+snapshot="$(mktemp -d "${TMPDIR:-/tmp}/webui-js-gate.XXXXXX")"
+# shellcheck disable=SC2329 # invoked indirectly by the trap below
+cleanup() {
+  if [ -n "$snapshot" ] && [ -d "$snapshot" ]; then
+    rm -rf "$snapshot"
+  fi
+}
+trap cleanup EXIT INT TERM
+
+# Export exactly the tracked index entries of the two trees. Deleted files
+# are not in the index and therefore not exported.
+mapfile -d '' -t tracked < <(git ls-files -z -- services/webui tests/unit/webui)
+if [ "${#tracked[@]}" -eq 0 ]; then
+  echo "[pre-commit] No WebUI files in the index, JavaScript tests skipped."
+  exit 0
+fi
+git checkout-index --prefix="$snapshot/" -- "${tracked[@]}"
+
+mapfile -t test_files < <(compgen -G "$snapshot/tests/unit/webui/*.test.mjs" || true)
 if [ "${#test_files[@]}" -eq 0 ]; then
-  echo "[pre-commit] No tests/unit/webui/*.test.mjs found, JavaScript tests skipped."
+  echo "[pre-commit] No tests/unit/webui/*.test.mjs in the index, JavaScript tests skipped."
   exit 0
 fi
 

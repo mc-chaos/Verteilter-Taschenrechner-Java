@@ -29,3 +29,8 @@ jobs:
           else
             echo "no pom.xml yet - build skipped (M1)"
           fi
+
+      - name: WebUI JavaScript tests
+        run: |
+          node --version
+          node --test tests/unit/webui/*.test.mjs
