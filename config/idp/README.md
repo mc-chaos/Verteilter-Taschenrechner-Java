@@ -82,6 +82,24 @@ kept. Because the leaf lives 24 h, re-run the script daily or when it
 expires; the WebUI renewal daemon only renews the WebUI certificate.
 Prerequisite: the step-ca container is healthy and `calc-net` exists.
 
+## Trusted-proxy pool assumption
+
+`TRUSTED_PROXIES` in `podman-compose.yml` (service `idp`) is
+`10.89.0.0/16`. This assumes the rootless-Podman default pool
+`10.89.0.0/16`, from which each Compose project receives one `/24` for
+`calc-net`; there is deliberately no pinned subnet. Verify on the host:
+
+```bash
+podman network inspect <project>_calc-net --format '{{range .Subnets}}{{.Subnet}}{{end}}'
+```
+
+If the pool differs, adjust `TRUSTED_PROXIES` in `podman-compose.yml` and
+the expected value in `tests/unit/trusted-proxies-config.bats` together.
+Otherwise nginx does not count as a trusted proxy: Rauthy ignores
+`X-Forwarded-For`, clients appear under the nginx address, and
+client-IP-based rate limiting and audit break (the address is not
+spoofable).
+
 ## Bootstrap job (TASK-34.7.3.2)
 
 `idp-bootstrap` is a one-shot compose service (`scripts/idp-bootstrap.py`,
