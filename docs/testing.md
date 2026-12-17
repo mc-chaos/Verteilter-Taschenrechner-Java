@@ -164,6 +164,8 @@ in the hook or in CI; a skipped level is justified per section 2.
 The WebUI JavaScript unit tests are mandatory in the hook:
 `node --test tests/unit/webui/*.test.mjs`, executed by the pre-commit hook
 `.githooks/hooks/pre-commit/060-webui-js-tests`, which requires `node`.
+Without `node` on `PATH` the hook skips the tests with a notice; it is not
+a hard gate without `node`.
 
 For the gate evidence at least the following are recorded:
 

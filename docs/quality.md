@@ -29,20 +29,22 @@ every configured entry exists and is executable.
 
 ## 2. Checks before commit
 
-`pre-commit` checks only staged files, not the whole tree. The sole exception
-is MegaLinter, which checks the whole tree because this version cannot accept
-a file list.
+`pre-commit` checks only staged files, not the whole tree. The exceptions are
+MegaLinter, which checks the whole tree because this version cannot accept
+a file list, and `060-webui-js-tests`, which runs all WebUI JavaScript unit
+tests.
 
 | Hook | Check | Behavior |
 |------|-------|----------|
 | `pre-commit/010-lint-and-format` | YAML: staged `*.yml` and `*.yaml` with `yamllint` | Missing `yamllint`: hint, no blocker |
 | `pre-commit/010-lint-and-format` | JSON: staged `*.json` with `python3 -m json.tool`, excluding `tsconfig*.json` | `*.jsonc` excluded; missing `python3`: hint, no blocker |
 | `pre-commit/010-lint-and-format` | Markdown: `markdownlint` | Hint only, no blocker |
-| `pre-commit/010-lint-and-format` | MegaLinter over the whole tree (sole exception to the restriction to staged files) | Only if installed; if missing: hint |
+| `pre-commit/010-lint-and-format` | MegaLinter over the whole tree (exception to the restriction to staged files) | Only if installed; if missing: hint |
 | `pre-commit/020-hygiene` | Conflict markers, case duplicates against the index and files over 1 MiB, each for staged files | Blocks the commit |
 | `pre-commit/030-secret-scan` | Staged diff | Local `gitleaks git --staged`, then Podman image, then minimal fallback on the diff |
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
+| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests: `node --test tests/unit/webui/*.test.mjs` | Missing `node`: hint, no blocker; a failing test blocks the commit |
 
 `pre-commit/020-hygiene` and `commit-msg/020-role-write-scope` require Bash
 4.4 or newer because they use `mapfile -d`. The other hooks with `mapfile`
