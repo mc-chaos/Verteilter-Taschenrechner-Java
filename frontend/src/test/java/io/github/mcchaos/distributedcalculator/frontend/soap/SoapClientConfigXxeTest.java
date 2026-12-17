@@ -2,7 +2,6 @@ package io.github.mcchaos.distributedcalculator.frontend.soap;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 
@@ -10,6 +9,11 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.stream.XMLEventReader;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.events.EntityReference;
+import javax.xml.stream.events.XMLEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ws.WebServiceMessage;
@@ -18,6 +22,7 @@ import org.springframework.ws.soap.SoapMessageCreationException;
 import org.springframework.ws.soap.saaj.SaajSoapMessage;
 import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
 import org.springframework.ws.transport.WebServiceMessageSender;
+import org.w3c.dom.Document;
 
 /**
  * Guards the SOAP client's message factory against XML external entity (XXE)
@@ -25,10 +30,22 @@ import org.springframework.ws.transport.WebServiceMessageSender;
  * (or an external DTD, or an entity expansion bomb) and point the external
  * reference at a local file whose content must never reach the parser output
  * or an error message.
+ *
+ * <p>Every rejection case is paired with an unprotected control: a permissive
+ * parser must actually resolve the canary (or see the bomb's entity
+ * reference). That way the guard test fails for the right reason instead of
+ * passing on a payload that is broken anyway.</p>
  */
 class SoapClientConfigXxeTest {
 
     private static final String CANARY = "xxe-secret-9b7f4c1e";
+
+    /**
+     * Verbatim message the JDK parser produces when it refuses a document
+     * type declaration. Asserting it separates a real DOCTYPE rejection from
+     * an accidental syntax error in the payload.
+     */
+    private static final String DOCTYPE_REJECTED = "Document Type Declaration is not allowed";
 
     @TempDir
     Path tempDir;
@@ -40,33 +57,66 @@ class SoapClientConfigXxeTest {
                 <!DOCTYPE envelope [<!ENTITY xxe SYSTEM "%s">]>
                 """.formatted(canary.toUri()), "<leak>&xxe;</leak>");
 
+        Document unprotected = parseWithoutProtection(payload);
+        assertThat(unprotected.getDocumentElement().getTextContent())
+                .as("control: without protection the internal DTD resolves the entity to the canary")
+                .contains(CANARY);
+
         assertRejectedWithoutLeak(payload);
     }
 
     @Test
     void externalDtdIsRejectedWithoutLeakingFileContent() throws Exception {
         Path canary = canaryFile();
+        Path dtd = tempDir.resolve("attack.dtd");
+        Files.writeString(dtd, """
+                <!ENTITY xxe SYSTEM "%s">
+                """.formatted(canary.toUri()));
+        // The DOCTYPE name must match the document element, otherwise the
+        // parser could fail on the mismatch before the XXE guard is reached.
         String payload = envelope("""
-                <!DOCTYPE envelope SYSTEM "%s">
-                """.formatted(canary.toUri()), "<leak>plain</leak>");
+                <!DOCTYPE soapenv:Envelope SYSTEM "%s">
+                """.formatted(dtd.toUri()), "<leak>&xxe;</leak>");
+
+        Document unprotected = parseWithoutProtection(payload);
+        assertThat(unprotected.getDocumentElement().getTextContent())
+                .as("control: without protection the external DTD resolves the entity to the canary")
+                .contains(CANARY);
 
         assertRejectedWithoutLeak(payload);
     }
 
     @Test
-    void billionLaughsEntityExpansionIsRejected() {
+    void billionLaughsEntityExpansionIsRejected() throws Exception {
+        // Ten levels with ten references each expand to 3 * 10^9 characters
+        // (about 3 GB) while the payload itself stays a few hundred bytes.
         String payload = envelope("""
-                <!DOCTYPE envelope [
+                <!DOCTYPE soapenv:Envelope [
                   <!ENTITY lol "lol">
                   <!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">
                   <!ENTITY lol3 "&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;">
                   <!ENTITY lol4 "&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;&lol3;">
+                  <!ENTITY lol5 "&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;&lol4;">
+                  <!ENTITY lol6 "&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;&lol5;">
+                  <!ENTITY lol7 "&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;&lol6;">
+                  <!ENTITY lol8 "&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;&lol7;">
+                  <!ENTITY lol9 "&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;&lol8;">
+                  <!ENTITY lol10 "&lol9;&lol9;&lol9;&lol9;&lol9;&lol9;&lol9;&lol9;&lol9;&lol9;">
                 ]>
-                """, "<leak>&lol4;</leak>");
+                """, "<leak>&lol10;</leak>");
 
-        assertThatThrownBy(() -> messageFactory().createWebServiceMessage(stream(payload)))
+        assertThat(declaresEntityReference(payload, "lol10"))
+                .as("control: the bomb's DTD is valid and its entity is referenced in the body")
+                .isTrue();
+
+        Throwable failure = catchThrowable(() -> messageFactory().createWebServiceMessage(stream(payload)));
+
+        assertThat(failure)
                 .as("entity expansion bombs must be rejected")
                 .isInstanceOf(SoapMessageCreationException.class);
+        assertThat(messagesOf(failure))
+                .as("the rejection must be caused by the DOCTYPE, not by a syntax error")
+                .contains(DOCTYPE_REJECTED);
     }
 
     @Test
@@ -87,8 +137,50 @@ class SoapClientConfigXxeTest {
                 .as("XML with a DOCTYPE and an external reference must be rejected")
                 .isInstanceOf(SoapMessageCreationException.class);
         assertThat(messagesOf(failure))
+                .as("the rejection must be caused by the DOCTYPE, not by a syntax error")
+                .contains(DOCTYPE_REJECTED);
+        assertThat(messagesOf(failure))
                 .as("the content of the external file must not leak into the error")
                 .doesNotContain(CANARY);
+    }
+
+    /**
+     * Parses the payload with the entity features switched on. Only used to
+     * prove the attack payload is well formed: this parser is the opposite
+     * of the hardened one under test.
+     */
+    private static Document parseWithoutProtection(String payload) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://xml.org/sax/features/external-general-entities", true);
+        factory.setFeature("http://xml.org/sax/features/external-parameter-entities", true);
+        factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", true);
+        factory.setExpandEntityReferences(true);
+        return factory.newDocumentBuilder().parse(stream(payload));
+    }
+
+    /**
+     * Reads the payload with entity replacement disabled, so the bomb is not
+     * expanded, and reports whether the body references the given entity.
+     * Proves the DTD parsed and the entity is defined without risking the
+     * multi-gigabyte expansion.
+     */
+    private static boolean declaresEntityReference(String payload, String name) throws Exception {
+        XMLInputFactory factory = XMLInputFactory.newFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, true);
+        factory.setProperty(XMLInputFactory.IS_REPLACING_ENTITY_REFERENCES, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        XMLEventReader reader = factory.createXMLEventReader(stream(payload));
+        try {
+            while (reader.hasNext()) {
+                XMLEvent event = reader.nextEvent();
+                if (event.isEntityReference() && name.equals(((EntityReference) event).getName())) {
+                    return true;
+                }
+            }
+        } finally {
+            reader.close();
+        }
+        return false;
     }
 
     private Path canaryFile() throws Exception {
