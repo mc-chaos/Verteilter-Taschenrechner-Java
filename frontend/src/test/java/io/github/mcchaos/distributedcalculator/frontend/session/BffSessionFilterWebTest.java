@@ -1,5 +1,6 @@
 package io.github.mcchaos.distributedcalculator.frontend.session;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -151,6 +152,42 @@ class BffSessionFilterWebTest {
 
         verify(refreshClient).refresh("refresh-1");
         verify(sessionController).session(any(HttpServletRequest.class));
+    }
+
+    @Test
+    void replacedSessionIsRejectedWithUnauthorizedAndNotServed() throws Exception {
+        // REPLACED -> false: a session replaced by another login must reject the
+        // request with 401 but must not invalidate the HttpSession (the new
+        // login's session must survive).
+        Instant now = Instant.now();
+        BffSession replacedSession = new BffSession(
+                "user-1", List.of("ROLE_USER"), "access-1",
+                now.minusSeconds(PROACTIVE_REFRESH_AGE_SECONDS), now.plusSeconds(600),
+                "refresh-1", "id-1", now, now);
+        session.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacedSession);
+
+        // The IdP call succeeds with valid tokens, but the session was replaced
+        // during the call. We simulate this by making ensureFresh return REPLACED.
+        // Since we're testing the filter with the real BffSessionService, we use
+        // a TokenRefreshClient that causes a replacement to be detected.
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+        when(refreshClient.refresh("refresh-1")).thenAnswer(invocation -> {
+            // The replacement happens during the IdP call
+            session.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
+            return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                    now, now.plusSeconds(ACCESS_TOKEN_LIFETIME_SECONDS));
+        });
+
+        mockMvc.perform(get("/api/session").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""));
+
+        verify(refreshClient).refresh("refresh-1");
+        verify(sessionController, never()).session(any(HttpServletRequest.class));
+        // The session must not be invalidated - the replacement must survive
+        assertThat(session.isInvalid()).as("a replaced session must not be invalidated").isFalse();
     }
 
     /** A JWT-shaped access token whose payload carries the given {@code roles}. */
