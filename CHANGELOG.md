@@ -300,6 +300,17 @@ SemVer is binding for every project. Version tags use the format
   with a benign small message as the acceptance control
   (`SoapClientConfigXxeTest`,
   `SoapClientConfigMaxMessageSizeTest`).
+- SOAP server XML parsing hardening (`SaajSoapMessageFactory` in
+  `WebServiceConfig`, TASK-95): the backend now uses an explicit
+  server-side message factory with a maximum message size of 1 MB
+  (`DataSize.ofMegabytes(1)`) instead of the 10 MB framework default,
+  so a SOAP message above that bound is rejected; SAAJ already
+  refuses DOCTYPE declarations and external entities. Guard tests
+  against the factory from the real Spring context cover the size
+  limit, XXE via an external general entity rejected without leaking
+  the referenced file content into the error, and a small SOAP 1.1
+  message as the acceptance control
+  (`WebServiceConfigMessageFactoryTest`).
 
 ## [1.0.0] - 2026-12-12
 
