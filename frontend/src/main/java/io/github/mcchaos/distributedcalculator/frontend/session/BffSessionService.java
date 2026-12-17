@@ -41,9 +41,11 @@ public class BffSessionService {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     /**
-     * Locks that serialize the work on one session. The session id selects the
-     * lock; a fixed stripe count keeps the registry bounded instead of leaking
-     * one lock per session.
+     * Locks that serialize the work on one session. The identity of the
+     * session object selects the lock; a fixed stripe count keeps the registry
+     * bounded instead of leaking one lock per session. The id is deliberately
+     * not used: {@code changeSessionId()} rotates it on the same session, and
+     * the lock must stay the same for the whole session.
      */
     private static final int LOCK_STRIPES = 64;
     private static final Object[] SESSION_LOCKS = createLocks();
@@ -69,7 +71,11 @@ public class BffSessionService {
     }
 
     public void store(HttpSession httpSession, BffSession bffSession) {
-        httpSession.setAttribute(SESSION_ATTRIBUTE, bffSession);
+        // The same lock as ensureFresh: a login must not slip between the
+        // re-read and the invalidation of a refresh that lost its grant.
+        synchronized (lockFor(httpSession)) {
+            httpSession.setAttribute(SESSION_ATTRIBUTE, bffSession);
+        }
     }
 
     public BffSession load(HttpSession httpSession) {
@@ -148,26 +154,42 @@ public class BffSessionService {
             try {
                 tokens = refreshClient.refresh(refreshCredential);
             } catch (RuntimeException error) {
-                synchronized (lock) {
-                    if (isInvalidGrant(error)) {
-                        // The IdP refused the grant of the session that
-                        // started the refresh. Re-read the record: a parallel
-                        // login may have replaced it meanwhile, and the fresh
-                        // session of the other user must not be invalidated.
+                if (isInvalidGrant(error)) {
+                    // The IdP refused the grant of the session that started
+                    // the refresh. A parallel login stores its record under
+                    // the session lock, so the first read runs without the
+                    // lock to let that login finish. The decision then uses a
+                    // second read under the lock: a record replaced in
+                    // between belongs to the fresh login and must not be
+                    // invalidated.
+                    BffSession reRead = load(httpSession);
+                    if (reRead == null) {
+                        // The record is already gone (logout or the
+                        // container ended the session): the HttpSession may
+                        // already carry a parallel login, so it is left
+                        // alone instead of being invalidated.
+                        return State.ABSENT;
+                    }
+                    if (!isSameSession(session, reRead, refreshCredential)) {
+                        return State.ACTIVE;
+                    }
+                    synchronized (lock) {
                         BffSession current = load(httpSession);
-                        if (current != null
-                                && !isSameSession(session, current, refreshCredential)) {
+                        if (current == null) {
+                            return State.ABSENT;
+                        }
+                        if (!isSameSession(session, current, refreshCredential)) {
                             return State.ACTIVE;
                         }
-                        // Still the same (or already gone) session: the
-                        // refresh token is dead and only a new sign-in helps.
+                        // Still the same session: the refresh token is dead
+                        // and only a new sign-in helps.
                         return destroy(httpSession);
                     }
-                    // A transient IdP error (I/O, 5xx, another OAuth2 error
-                    // code) must not end the session: the old tokens stay,
-                    // nothing is booked as fresh, and the next request retries.
-                    return State.ACTIVE;
                 }
+                // A transient IdP error (I/O, 5xx, another OAuth2 error
+                // code) must not end the session: the old tokens stay,
+                // nothing is booked as fresh, and the next request retries.
+                return State.ACTIVE;
             }
 
             synchronized (lock) {
@@ -225,10 +247,27 @@ public class BffSessionService {
                 && Objects.equals(current.refreshToken(), refreshCredential);
     }
 
-    /** Identifies one browser session for the in-flight marker. */
+    /**
+     * Identifies one browser session for the in-flight marker. The identity
+     * of the session object is used, not its id: {@code changeSessionId()}
+     * rotates the id on the same session, and the marker must follow the
+     * session, not the id.
+     */
     private static Object sessionKey(HttpSession httpSession) {
-        String id = httpSession.getId();
-        return id != null ? id : httpSession;
+        return new SessionIdentity(httpSession);
+    }
+
+    /** Identity-based key: equal only for the same session object. */
+    private record SessionIdentity(HttpSession session) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof SessionIdentity identity && identity.session == session;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(session);
+        }
     }
 
 
@@ -291,8 +330,10 @@ public class BffSessionService {
     }
 
     private static Object lockFor(HttpSession httpSession) {
-        String id = httpSession.getId();
-        int hash = id != null ? id.hashCode() : System.identityHashCode(httpSession);
+        // Object identity, not the id: changeSessionId() rotates the id on
+        // the same session and all requests of the session must share the
+        // lock.
+        int hash = System.identityHashCode(httpSession);
         return SESSION_LOCKS[Math.floorMod(hash, SESSION_LOCKS.length)];
     }
 
@@ -409,16 +450,21 @@ public class BffSessionService {
      * @return the id token for {@code id_token_hint}, or {@code null}
      */
     public String endSession(HttpSession httpSession) {
-        BffSession session = load(httpSession);
-        String idToken = session == null ? null : session.idToken();
-        if (httpSession != null) {
+        if (httpSession == null) {
+            return null;
+        }
+        // Same read-then-invalidate pattern as ensureFresh: the lock keeps a
+        // parallel login from storing a record between read and logout.
+        synchronized (lockFor(httpSession)) {
+            BffSession session = load(httpSession);
+            String idToken = session == null ? null : session.idToken();
             try {
                 httpSession.invalidate();
             } catch (IllegalStateException alreadyInvalidated) {
                 // A concurrent logout or the container ended the session
                 // first: there is nothing left to end.
             }
+            return idToken;
         }
-        return idToken;
     }
 }

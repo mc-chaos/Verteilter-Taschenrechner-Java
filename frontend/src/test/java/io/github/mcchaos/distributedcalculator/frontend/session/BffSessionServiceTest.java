@@ -426,6 +426,38 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void invalidGrantAfterTheSessionRecordWasRemovedDoesNotInvalidateTheSession() {
+        // A parallel login or logout removes the record while the refresh of
+        // the old session hangs at the IdP. When its grant is then refused,
+        // no record of this refresh is left: the HttpSession may already
+        // carry the parallel login, so it must not be invalidated. Today the
+        // catch destroys it.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    servletSession.removeAttribute(BffSessionService.SESSION_ATTRIBUTE);
+                    throw new RefreshFailedException("Refresh token grant refused",
+                            HttpClientErrorException.create(
+                                    HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                                    "{\"error\":\"invalid_grant\"}"
+                                            .getBytes(StandardCharsets.UTF_8),
+                                    StandardCharsets.UTF_8));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession))
+                .as("a refresh whose record is already gone reports the session as absent")
+                .isEqualTo(BffSessionService.State.ABSENT);
+        assertThat(servletSession.isInvalid())
+                .as("a removed record must not lead to invalidating a possibly replaced session")
+                .isFalse();
+    }
+
+    @Test
     void badRequestWithAnEmptyBodyKeepsTheSession() {
         BffSession stored = sessionKeptAcrossRefresh(token -> {
             throw new RefreshFailedException("Refresh token grant refused",
