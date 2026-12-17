@@ -42,7 +42,7 @@ http {
 		# Dual stack: localhost resolves to ::1 and the IPv4 loopback.
 		listen [::]:8081;
 		location / {
-			return 200 "XFF=[$http_x_forwarded_for]\nREAL=[$http_x_real_ip]\n";
+			return 200 "XFF=[$http_x_forwarded_for]\nREAL=[$http_x_real_ip]\nFWD=[$http_forwarded]\n";
 		}
 	}
 }
@@ -61,8 +61,14 @@ teardown() {
 	fi
 }
 
-# Sends a forged X-Forwarded-For / X-Real-IP and prints the upstream view.
+# Sends a forged X-Forwarded-For / X-Real-IP plus any extra header given as an
+# argument (e.g. "Forwarded: for=203.0.113.7") and prints the upstream view.
 probe() {
+	local extra=()
+	while [ $# -gt 0 ]; do
+		extra+=(-H "$1")
+		shift
+	done
 	podman run --rm \
 		--user 0 \
 		-v "$SCRATCH/nginx.conf:/etc/nginx/nginx.conf:ro,z" \
@@ -74,8 +80,9 @@ probe() {
 			curl -sS --max-time 5 \
 				-H "X-Forwarded-For: 203.0.113.7" \
 				-H "X-Real-IP: 203.0.113.7" \
+				"$@" \
 				http://localhost:9443/auth/v1/pow
-		'
+		' sh "${extra[@]}"
 }
 
 @test "the IdP proxy replaces a forged X-Forwarded-For with the real client address" {
@@ -99,6 +106,32 @@ probe() {
 	# The client-supplied value must not be forwarded nor appended.
 	if echo "$output" | grep -q '203.0.113.7'; then
 		echo "the forged client address reached the IdP: $output" >&2
+		return 1
+	fi
+}
+
+@test "the IdP proxy drops a client-supplied Forwarded header" {
+	run probe "Forwarded: for=203.0.113.7"
+	[ "$status" -eq 0 ]
+	printf '%s\n' "$output"
+
+	echo "$output" | grep -q '^FWD=' ||
+		{ echo "the upstream echo returned no Forwarded header line: $output" >&2; return 1; }
+	fwd="$(echo "$output" | sed -n 's/^FWD=\[\(.*\)\]$/\1/p')"
+
+	# RFC 7239 is a second way to carry the client address. The IdP must not
+	# receive the forged value: the header is absent or empty upstream.
+	if [ -n "$fwd" ]; then
+		echo "the forged Forwarded header reached the IdP: FWD=[$fwd]" >&2
+		return 1
+	fi
+
+	# The X-Forwarded-For overwrite of the first case must keep working.
+	xff="$(echo "$output" | sed -n 's/^XFF=\[\(.*\)\]$/\1/p')"
+	[ -n "$xff" ] ||
+		{ echo "the upstream echo returned no X-Forwarded-For: $output" >&2; return 1; }
+	if echo "$xff" | grep -q '203.0.113.7'; then
+		echo "the forged client address reached the IdP via X-Forwarded-For: XFF=[$xff]" >&2
 		return 1
 	fi
 }
