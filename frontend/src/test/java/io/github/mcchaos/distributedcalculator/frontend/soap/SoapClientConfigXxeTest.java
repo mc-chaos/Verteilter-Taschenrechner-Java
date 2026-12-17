@@ -222,24 +222,12 @@ class SoapClientConfigXxeTest {
         assertThat(failure)
                 .as("XML with a DOCTYPE and an external reference must be rejected")
                 .isInstanceOf(SoapMessageCreationException.class);
-        
-        // Debug: print full cause chain
-        System.err.println("=== Full cause chain for payload: " + payload.substring(0, Math.min(100, payload.length())) + " ===");
-        printCauseChain(failure, 0);
-        
         assertThat(findDoctypeRejectionInChain(failure))
                 .as("the rejection must be caused by the DOCTYPE, not by a syntax error")
                 .matches(DOCTYPE_REJECTION_PATTERN);
         assertThat(findDoctypeRejectionInChain(failure))
                 .as("the content of the external file must not leak into the error")
                 .doesNotContain(CANARY);
-    }
-    
-    private void printCauseChain(Throwable t, int depth) {
-        if (t == null) return;
-        String indent = "  ".repeat(depth);
-        System.err.println(indent + t.getClass().getSimpleName() + ": " + t.getMessage());
-        printCauseChain(t.getCause(), depth + 1);
     }
 
     /**
