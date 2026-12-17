@@ -65,6 +65,10 @@ const appMain = document.getElementById("app-main");
 let signedIn = false;
 let csrf = null;
 let sessionPollTimer = null;
+// Bumped on every sign-out. In-flight responses capture the value they started
+// with and are dropped once it changed, so a late answer cannot refill the
+// result area or the history table of the previous session.
+let epoch = 0;
 
 function stopSessionPolling() {
   if (sessionPollTimer !== null) {
@@ -92,13 +96,19 @@ function showSignedOut() {
   stopSessionPolling();
   resetInMemoryTokens();
   signedIn = false;
+  // Invalidate every response that is still in flight from this session.
+  epoch += 1;
   signInLink.hidden = false;
   logoutForm.hidden = true;
   sessionUser.hidden = true;
   sessionUser.textContent = "";
   appMain.hidden = true;
-  // Drop the previous user's visible state as well: the result area and the
-  // history table must not survive the sign-out.
+  // Drop the previous user's visible state as well: the form, the result area
+  // and the history table must not survive the sign-out.
+  ["a", "b", "operator", "csrf-param"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
   const resultAreaEl = document.getElementById("result-area");
   if (resultAreaEl) resultAreaEl.textContent = "";
   const historyBody = document.querySelector("#history-table tbody");
@@ -166,7 +176,9 @@ const resultArea = document.getElementById("result-area");
 
 async function calculate(a, b, operator) {
   resultArea.textContent = "";
+  const myEpoch = epoch;
   const c = csrf || await loadCsrf();
+  if (myEpoch !== epoch) return;
   if (!c) {
     showSignedOut();
     return;
@@ -176,23 +188,27 @@ async function calculate(a, b, operator) {
     headers: { "Content-Type": "application/json", [c.headerName]: c.token },
     body: JSON.stringify({ a, b, operator }),
   });
+  if (myEpoch !== epoch) return;
   if (res.status === 401) {
     showSignedOut();
     return;
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    if (myEpoch !== epoch) return;
     resultArea.textContent = t("error") + ": " + (err.message || res.status);
     await loadHist();
     return;
   }
   const { correlationId } = await res.json();
+  if (myEpoch !== epoch) return;
   if (window.sendCalculateSpan) window.sendCalculateSpan(correlationId);
   const start = Date.now();
   let done = false;
   while (!done && Date.now() - start < 5000) {
     await new Promise(r => setTimeout(r, 500));
     const r = await fetch("/api/results/" + encodeURIComponent(correlationId));
+    if (myEpoch !== epoch) return;
     if (r.status === 401) {
       // The session expired: stop polling and lead back to sign-in instead
       // of reporting a timeout or an error.
@@ -201,6 +217,7 @@ async function calculate(a, b, operator) {
     }
     if (r.status === 404) { done = true; resultArea.textContent = t("error"); break; }
     const data = await r.json();
+    if (myEpoch !== epoch) return;
     if (r.status === 200) {
       done = true;
       if (data.status === "done") resultArea.textContent = t("result") + ": " + data.result;
@@ -208,12 +225,15 @@ async function calculate(a, b, operator) {
       else if (data.status === "timeout") resultArea.textContent = t("timeout");
     }
   }
+  if (myEpoch !== epoch) return;
   if (!done) resultArea.textContent = t("timeout");
   await loadHist();
 }
 
 async function loadHist() {
+  const myEpoch = epoch;
   const r = await fetch("/api/history");
+  if (myEpoch !== epoch) return;
   if (r.status === 401) {
     // The session expired while refreshing the history: lead back to sign-in.
     showSignedOut();
@@ -221,6 +241,7 @@ async function loadHist() {
   }
   if (!r.ok) return;
   const rows = await r.json();
+  if (myEpoch !== epoch) return;
   const tbody = document.querySelector("#history-table tbody");
   if (!tbody) return;
   tbody.innerHTML = "";
