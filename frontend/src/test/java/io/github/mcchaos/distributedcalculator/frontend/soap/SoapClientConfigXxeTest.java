@@ -57,6 +57,11 @@ class SoapClientConfigXxeTest {
                 <!DOCTYPE envelope [<!ENTITY xxe SYSTEM "%s">]>
                 """.formatted(canary.toUri()), "<leak>&xxe;</leak>");
 
+        Document unprotected = parseWithoutProtection(payload);
+        assertThat(unprotected.getDocumentElement().getTextContent())
+                .as("control: without protection the internal DTD resolves the entity to the canary")
+                .contains(CANARY);
+
         assertRejectedWithoutLeak(payload);
     }
 
@@ -83,8 +88,8 @@ class SoapClientConfigXxeTest {
 
     @Test
     void billionLaughsEntityExpansionIsRejected() throws Exception {
-        // Ten levels with ten references each expand to 3 * 10^10 characters
-        // (about 30 GB) while the payload itself stays a few hundred bytes.
+        // Ten levels with ten references each expand to 3 * 10^9 characters
+        // (about 3 GB) while the payload itself stays a few hundred bytes.
         String payload = envelope("""
                 <!DOCTYPE soapenv:Envelope [
                   <!ENTITY lol "lol">
