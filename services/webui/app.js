@@ -97,6 +97,12 @@ function showSignedOut() {
   sessionUser.hidden = true;
   sessionUser.textContent = "";
   appMain.hidden = true;
+  // Drop the previous user's visible state as well: the result area and the
+  // history table must not survive the sign-out.
+  const resultAreaEl = document.getElementById("result-area");
+  if (resultAreaEl) resultAreaEl.textContent = "";
+  const historyBody = document.querySelector("#history-table tbody");
+  if (historyBody) historyBody.innerHTML = "";
 }
 
 async function loadCsrf() {
