@@ -40,8 +40,8 @@ class WebServiceConfigMessageFactoryTest {
     void soapMessageLargerThanOneMegabyteIsRejected() {
         String oversized = envelope("x".repeat(1_500_000));
 
-        Throwable failure = catchThrowable(
-                () -> messageFactory().createWebServiceMessage(stream(oversized)));
+        Throwable failure = catchThrowable(() -> withMessageFactory(
+                factory -> factory.createWebServiceMessage(stream(oversized))));
 
         assertThat(failure)
                 .as("a SOAP message above one megabyte must be rejected")
@@ -55,15 +55,18 @@ class WebServiceConfigMessageFactoryTest {
     void externalGeneralEntityIsRejectedWithoutLeakingFileContent() throws Exception {
         Path canary = canaryFile();
         String payload = envelopeWithDoctype("""
-                <!DOCTYPE envelope [<!ENTITY xxe SYSTEM "%s">]>
+                <!DOCTYPE soapenv:Envelope [<!ENTITY xxe SYSTEM "%s">]>
                 """.formatted(canary.toUri()), "<leak>&xxe;</leak>");
 
-        Throwable failure = catchThrowable(
-                () -> messageFactory().createWebServiceMessage(stream(payload)));
+        Throwable failure = catchThrowable(() -> withMessageFactory(
+                factory -> factory.createWebServiceMessage(stream(payload))));
 
         assertThat(failure)
                 .as("XML with a DOCTYPE and an external entity must be rejected")
                 .isInstanceOf(SoapMessageCreationException.class);
+        assertThat(messagesOf(failure))
+                .as("the rejection must be caused by the DOCTYPE/entity, not the root element name")
+                .contains("Document Type Declaration is not allowed");
         assertThat(messagesOf(failure))
                 .as("the content of the external file must not leak into the error")
                 .doesNotContain(CANARY);
@@ -71,8 +74,8 @@ class WebServiceConfigMessageFactoryTest {
 
     @Test
     void smallSoap11MessageIsAccepted() throws Exception {
-        WebServiceMessage message = messageFactory().createWebServiceMessage(
-                stream(envelope(MARKER)));
+        WebServiceMessage message = withMessageFactory(
+                factory -> factory.createWebServiceMessage(stream(envelope(MARKER))));
 
         assertThat(((SaajSoapMessage) message).getSaajMessage().getSOAPBody().getTextContent())
                 .as("a small SOAP 1.1 message must still be parsed")
@@ -110,10 +113,20 @@ class WebServiceConfigMessageFactoryTest {
         return messages.toString();
     }
 
-    private static SaajSoapMessageFactory messageFactory() {
+    /**
+     * Opens the production context, hands the real message factory to the
+     * action and closes the context afterwards, so the factory is used while
+     * the context that owns it is still alive.
+     */
+    private static <T> T withMessageFactory(FactoryAction<T> action) throws Exception {
         try (AnnotationConfigApplicationContext context =
                 new AnnotationConfigApplicationContext(WebServiceConfig.class)) {
-            return context.getBean(SaajSoapMessageFactory.class);
+            return action.apply(context.getBean(SaajSoapMessageFactory.class));
         }
+    }
+
+    @FunctionalInterface
+    private interface FactoryAction<T> {
+        T apply(SaajSoapMessageFactory factory) throws Exception;
     }
 }
