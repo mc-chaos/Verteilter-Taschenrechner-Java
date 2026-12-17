@@ -102,6 +102,30 @@ run_hook() {
 	run bash "$HOOK"
 }
 
+# Positive controls: a hook that always exits 1 must not pass the suite.
+@test "control: a green index with staged webui source passes" {
+	printf 'export const changed = 1;\n' >services/webui/app.js
+	git add services/webui/app.js
+
+	run_hook
+
+	[ "$status" -eq 0 ]
+}
+
+@test "control: no webui change skips even with a failing test in the index" {
+	# A hook that runs the tests unconditionally would fail here; only the
+	# skip path can return 0 with this index state.
+	write_failing_test tests/unit/webui/example.test.mjs
+	git add tests/unit/webui/example.test.mjs
+	git commit -q -m "failing test"
+	printf '# unrelated\n' >README.md
+	git add README.md
+
+	run_hook
+
+	[ "$status" -eq 0 ]
+}
+
 @test "F3: a non-ASCII webui path still gates the staged tests" {
 	commit_failing_test_in_index tests/unit/webui/example.test.mjs
 	printf 'export const x = 1;\n' >"services/webui/ü.js"
