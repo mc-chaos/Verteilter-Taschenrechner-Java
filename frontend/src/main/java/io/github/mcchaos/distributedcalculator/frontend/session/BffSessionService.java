@@ -35,6 +35,7 @@ public class BffSessionService {
         ABSENT,
         ACTIVE,
         REFRESHED,
+        REPLACED,
         DESTROYED
     }
 
@@ -171,7 +172,7 @@ public class BffSessionService {
                         return State.ABSENT;
                     }
                     if (!isSameSession(session, reRead, refreshCredential)) {
-                        return State.ACTIVE;
+                        return State.REPLACED;
                     }
                     synchronized (lock) {
                         BffSession current = load(httpSession);
@@ -179,7 +180,7 @@ public class BffSessionService {
                             return State.ABSENT;
                         }
                         if (!isSameSession(session, current, refreshCredential)) {
-                            return State.ACTIVE;
+                            return State.REPLACED;
                         }
                         // Still the same session: the refresh token is dead
                         // and only a new sign-in helps.
@@ -204,7 +205,7 @@ public class BffSessionService {
                     // Another login replaced the session record while the IdP
                     // call ran: the tokens belong to the old session and are
                     // discarded. The new session stays untouched.
-                    return State.ACTIVE;
+                    return State.REPLACED;
                 }
                 Instant appliedAt = clock.instant();
                 if (!policy.canRefresh(current, appliedAt)) {
