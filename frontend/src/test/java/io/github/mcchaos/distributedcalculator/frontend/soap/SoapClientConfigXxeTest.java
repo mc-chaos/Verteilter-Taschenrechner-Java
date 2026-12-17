@@ -41,11 +41,14 @@ class SoapClientConfigXxeTest {
     private static final String CANARY = "xxe-secret-9b7f4c1e";
 
     /**
-     * Verbatim message the JDK parser produces when it refuses a document
-     * type declaration. Asserting it separates a real DOCTYPE rejection from
-     * an accidental syntax error in the payload.
+     * Pattern to detect a DOCTYPE rejection in the parser's error message.
+     * Using a pattern instead of verbatim text avoids version brittleness:
+     * the exact wording differs between JDK versions and parser implementations,
+     * but the concept "DOCTYPE not allowed" remains stable.
+     * The (?s) flag enables DOTALL mode so . matches newlines in the cause chain.
+     * The pattern matches the entire cause chain (String.matches semantics).
      */
-    private static final String DOCTYPE_REJECTED = "Document Type Declaration is not allowed";
+    private static final String DOCTYPE_REJECTION_PATTERN = "(?si).*doctype.*not allowed.*|.*document type.*declaration.*not allowed.*|.*doctype.*forbidden.*|.*document type.*forbidden.*";
 
     @TempDir
     Path tempDir;
@@ -53,8 +56,10 @@ class SoapClientConfigXxeTest {
     @Test
     void externalGeneralEntityIsRejectedWithoutLeakingFileContent() throws Exception {
         Path canary = canaryFile();
+        // DOCTYPE name must match the document element (soapenv:Envelope), otherwise
+        // the parser can fail on the mismatch before the XXE guard is reached.
         String payload = envelope("""
-                <!DOCTYPE envelope [<!ENTITY xxe SYSTEM "%s">]>
+                <!DOCTYPE soapenv:Envelope [<!ENTITY xxe SYSTEM "%s">]>
                 """.formatted(canary.toUri()), "<leak>&xxe;</leak>");
 
         Document unprotected = parseWithoutProtection(payload);
@@ -116,7 +121,7 @@ class SoapClientConfigXxeTest {
                 .isInstanceOf(SoapMessageCreationException.class);
         assertThat(messagesOf(failure))
                 .as("the rejection must be caused by the DOCTYPE, not by a syntax error")
-                .contains(DOCTYPE_REJECTED);
+                .matches(DOCTYPE_REJECTION_PATTERN);
     }
 
     @Test
@@ -138,7 +143,7 @@ class SoapClientConfigXxeTest {
                 .isInstanceOf(SoapMessageCreationException.class);
         assertThat(messagesOf(failure))
                 .as("the rejection must be caused by the DOCTYPE, not by a syntax error")
-                .contains(DOCTYPE_REJECTED);
+                .matches(DOCTYPE_REJECTION_PATTERN);
         assertThat(messagesOf(failure))
                 .as("the content of the external file must not leak into the error")
                 .doesNotContain(CANARY);
