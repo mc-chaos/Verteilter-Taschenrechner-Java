@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Guards the trusted-proxy configuration against drift (Review F3/F4 of
-# TASK-73).
+# TASK-73, hardened for F2-F4 of TASK-91).
 #
 # Invariant: nginx in the webui container is the only TLS entry point and the
 # only proxy in front of the IdP. Rauthy must trust exactly that proxy range,
@@ -13,32 +13,45 @@
 # value lives in the compose environment only, and rauthy.cfg carries no
 # competing active value.
 #
+# The compose facts are read through trusted_proxies_probe.py, a real YAML
+# parser (python3 + PyYAML), not by grepping the text. Quoted keys or values,
+# inline comments, the mapping form of `environment` with a list value and
+# YAML merge keys therefore resolve to the same fact instead of being
+# reported as drift (F2). The service `network_mode` is checked as well, so
+# `network_mode: host` on the idp cannot silently bypass nginx (F3).
+#
+# COMPOSE_FILE and override files are deliberately out of scope (F4): the
+# stack entry point scripts/compose-up.sh pins `-f podman-compose.yml`, and
+# an override file next to it is rejected below, so the drift check cannot be
+# bypassed unnoticed.
+#
 # Drift this test catches: a second TRUSTED_PROXIES definition (another
 # service, a duplicated line), a changed prefix (/24 instead of /16), an
-# active trusted_proxies in rauthy.cfg, or a second published host port that
-# would make the IdP reachable past nginx.
+# active trusted_proxies in rauthy.cfg, a second published host port, or a
+# network mode that makes the IdP reachable past nginx.
 
 setup() {
 	WT_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd -P)"
 	COMPOSE="$WT_ROOT/podman-compose.yml"
 	RAUTHY_CFG="$WT_ROOT/config/idp/rauthy.cfg"
+	PROBE="$BATS_TEST_DIRNAME/trusted_proxies_probe.py"
 	[ -f "$COMPOSE" ] || fail "not found: $COMPOSE"
 	[ -f "$RAUTHY_CFG" ] || fail "not found: $RAUTHY_CFG"
+	[ -f "$PROBE" ] || fail "not found: $PROBE"
+	command -v python3 >/dev/null 2>&1 || fail "python3 is required"
+	python3 -c 'import yaml' 2>/dev/null ||
+		fail "python3 with PyYAML is required (pip install pyyaml)"
 }
 
-# service_block <name>: the lines of one service below `services:`.
-service_block() {
-	awk -v svc="$1" '
-		$0 == "  " svc ":" { inside = 1; next }
-		inside && /^  [A-Za-z0-9_-]+:$/ { exit }
-		inside { print }
-	' "$COMPOSE"
+# probe <command> <file> [args]: ask the YAML-aware helper for a fact.
+probe() {
+	python3 "$PROBE" "$@"
 }
 
-# Active TRUSTED_PROXIES definitions in the compose file, list or mapping
-# syntax, comments ignored.
+# Active TRUSTED_PROXIES definitions in the compose file, one
+# `service<TAB>value` line per definition, whatever the YAML spelling.
 trusted_proxies_active() {
-	grep -nE '^[[:space:]]*(-[[:space:]]+)?TRUSTED_PROXIES[[:space:]]*[:=]' "$1" || true
+	probe env-all "$1" TRUSTED_PROXIES
 }
 
 # Active trusted_proxies assignment in rauthy.cfg syntax (reads stdin),
@@ -47,28 +60,24 @@ cfg_trusted_proxies_active() {
 	grep -E '^[[:space:]]*trusted_proxies[[:space:]]*=' || true
 }
 
-# Every list entry below a `ports:` key of a service block (reads stdin),
-# one per line with the leading "- " removed. The entries are returned, not
-# the key: a second mapping in the same list is drift too.
-port_entries() {
-	awk '
-		/^[[:space:]]*ports:[[:space:]]*$/ { inside = 1; next }
-		inside && /^[[:space:]]*-[[:space:]]*/ {
-			line = $0
-			sub(/^[[:space:]]*-[[:space:]]*/, "", line)
-			print line
-			next
-		}
-		inside { inside = 0 }
-	'
+# check_form <label> <compose document>: the document defines TRUSTED_PROXIES
+# once, on the idp service, as 10.89.0.0/16 - an equivalent spelling must not
+# be reported as drift.
+check_form() {
+	local label="$1" document="$2" got expected
+	printf '%s\n' "$document" >"$BATS_TEST_TMPDIR/form.yml"
+	got="$(probe env-all "$BATS_TEST_TMPDIR/form.yml" TRUSTED_PROXIES)"
+	expected="$(printf 'idp\t10.89.0.0/16')"
+	[ "$got" = "$expected" ] ||
+		{ echo "$label: expected [$expected], got [$got]" >&2; return 1; }
 }
 
 @test "TRUSTED_PROXIES is defined exactly once, in the idp service, as 10.89.0.0/16" {
-	block="$(service_block idp)"
-	[ -n "$block" ] ||
-		{ echo "the idp service block is empty" >&2; return 1; }
-	echo "$block" | grep -q 'ghcr.io/sebadob/rauthy' ||
-		{ echo "the extracted idp block is not the Rauthy service" >&2; return 1; }
+	image="$(probe image "$COMPOSE" idp)"
+	case "$image" in
+		ghcr.io/sebadob/rauthy*) ;;
+		*) { echo "the idp service is not the Rauthy service: image [$image]" >&2; return 1; } ;;
+	esac
 
 	defs="$(trusted_proxies_active "$COMPOSE")"
 	count="$(printf '%s\n' "$defs" | grep -c . || true)"
@@ -77,13 +86,85 @@ port_entries() {
 		  printf '%s\n' "$defs" >&2; return 1; }
 
 	# The single definition sits in the idp service ...
-	echo "$block" | grep -qE '^[[:space:]]*(-[[:space:]]+)?TRUSTED_PROXIES[[:space:]]*[:=]' ||
-		{ echo "TRUSTED_PROXIES is not defined in the idp service" >&2; return 1; }
+	service="$(printf '%s\n' "$defs" | cut -f1)"
+	[ "$service" = "idp" ] ||
+		{ echo "TRUSTED_PROXIES is defined in [$service], not in the idp service" >&2; return 1; }
 
 	# ... and carries exactly the /16 pool range.
-	value="$(printf '%s\n' "$defs" | sed -E 's/.*TRUSTED_PROXIES[[:space:]]*[:=][[:space:]]*//')"
+	value="$(printf '%s\n' "$defs" | cut -f2)"
 	[ "$value" = "10.89.0.0/16" ] ||
 		{ echo "TRUSTED_PROXIES drifted: expected 10.89.0.0/16, got [$value]" >&2; return 1; }
+}
+
+@test "equivalent YAML spellings of TRUSTED_PROXIES are not reported as drift" {
+	check_form "list item" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      - TRUSTED_PROXIES=10.89.0.0/16'
+
+	check_form "mapping scalar" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      TRUSTED_PROXIES: 10.89.0.0/16'
+
+	check_form "quoted key and value" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      "TRUSTED_PROXIES": "10.89.0.0/16"'
+
+	check_form "inline comment" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      TRUSTED_PROXIES: 10.89.0.0/16  # rootless podman pool'
+
+	check_form "mapping with flow list value" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      TRUSTED_PROXIES: [10.89.0.0/16]'
+
+	check_form "mapping with block list value" 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      TRUSTED_PROXIES:
+        - 10.89.0.0/16'
+
+	check_form "YAML merge key" 'x-idp-env: &idp-env
+  TRUSTED_PROXIES: 10.89.0.0/16
+services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      <<: *idp-env'
+
+	# The parser is not merely permissive: a drifted prefix is still seen ...
+	printf '%s\n' 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      "TRUSTED_PROXIES": "10.89.0.0/24"' >"$BATS_TEST_TMPDIR/drift.yml"
+	got="$(probe env-all "$BATS_TEST_TMPDIR/drift.yml" TRUSTED_PROXIES)"
+	[ "$got" = "$(printf 'idp\t10.89.0.0/24')" ] ||
+		{ echo "a /24 drift was not extracted, got [$got]" >&2; return 1; }
+
+	# ... and a second definition is still counted, even under a quoted key.
+	printf '%s\n' 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    environment:
+      TRUSTED_PROXIES: 10.89.0.0/16
+  backend:
+    image: example/backend
+    environment:
+      "TRUSTED_PROXIES": 10.89.0.0/16' >"$BATS_TEST_TMPDIR/duplicate.yml"
+	count="$(probe env-all "$BATS_TEST_TMPDIR/duplicate.yml" TRUSTED_PROXIES | grep -c . || true)"
+	[ "$count" -eq 2 ] ||
+		{ echo "a duplicate definition was not counted, got $count" >&2; return 1; }
 }
 
 @test "rauthy.cfg carries no active trusted_proxies value" {
@@ -99,27 +180,57 @@ port_entries() {
 }
 
 @test "the webui is the only published network entry, the idp is not reachable directly" {
-	keys="$(grep -nE '^[[:space:]]*ports:' "$COMPOSE" || true)"
-	count="$(printf '%s\n' "$keys" | grep -c . || true)"
-	[ "$count" -eq 1 ] ||
-		{ echo "expected exactly one service with a ports key, got $count:" >&2
-		  printf '%s\n' "$keys" >&2; return 1; }
+	published="$(probe ports "$COMPOSE")"
+	services_with_ports="$(printf '%s\n' "$published" | cut -f1 | sort -u | grep -c . || true)"
+	[ "$services_with_ports" -eq 1 ] ||
+		{ echo "expected exactly one service with published ports, got $services_with_ports:" >&2
+		  printf '%s\n' "$published" >&2; return 1; }
 
-	webui="$(service_block webui)"
-	[ -n "$webui" ] ||
-		{ echo "the webui service block is empty" >&2; return 1; }
 	# All entries below ports:, not just the key: the published set must be
 	# exactly the single nginx entry.
-	entries="$(printf '%s\n' "$webui" | port_entries)"
-	[ "$entries" = '"8443:8443"' ] ||
-		{ echo "expected exactly the single published port \"8443:8443\" in webui, got:" >&2
-		  printf '%s\n' "$entries" >&2; return 1; }
+	webui="$(probe ports "$COMPOSE" webui | cut -f2)"
+	[ "$webui" = "8443:8443" ] ||
+		{ echo "expected exactly the single published port 8443:8443 in webui, got:" >&2
+		  printf '%s\n' "$webui" >&2; return 1; }
 
-	idp="$(service_block idp)"
-	if echo "$idp" | grep -qE '^[[:space:]]*ports:'; then
-		echo "the idp publishes host ports and bypasses nginx" >&2
-		return 1
-	fi
-	echo "$idp" | grep -qE '^[[:space:]]*expose:' ||
-		{ echo "the idp has no expose block" >&2; return 1; }
+	idp_ports="$(probe ports "$COMPOSE" idp)"
+	[ -z "$idp_ports" ] ||
+		{ echo "the idp publishes host ports and bypasses nginx:" >&2
+		  printf '%s\n' "$idp_ports" >&2; return 1; }
+	probe expose "$COMPOSE" idp | grep -qx 8443 ||
+		{ echo "the idp does not expose 8443 to nginx" >&2; return 1; }
+
+	# network_mode: host (or any other mode) would leave calc-net and reach
+	# the host stack past nginx, with no ports key to show for it.
+	mode="$(probe network-mode "$COMPOSE" idp)"
+	[ -z "$mode" ] ||
+		{ echo "the idp sets network_mode [$mode] and can bypass nginx" >&2; return 1; }
+}
+
+@test "a service network_mode of host is detected" {
+	printf '%s\n' 'services:
+  idp:
+    image: ghcr.io/sebadob/rauthy:0.38.3
+    network_mode: host' >"$BATS_TEST_TMPDIR/host.yml"
+	mode="$(probe network-mode "$BATS_TEST_TMPDIR/host.yml" idp)"
+	[ "$mode" = "host" ] ||
+		{ echo "network_mode: host was not detected, got [$mode]" >&2; return 1; }
+}
+
+@test "no compose override file bypasses the drift check" {
+	found=""
+	for name in \
+		podman-compose.override.yml podman-compose.override.yaml \
+		compose.override.yml compose.override.yaml \
+		docker-compose.override.yml docker-compose.override.yaml; do
+		if [ -e "$WT_ROOT/$name" ]; then
+			found="$found $name"
+		fi
+	done
+	[ -z "$found" ] ||
+		{ echo "override compose file(s) exist but this drift check only reads podman-compose.yml:$found" >&2; return 1; }
+
+	# The entry point pins the file, which is why COMPOSE_FILE is out of scope.
+	grep -qE 'podman compose -f podman-compose\.yml' "$WT_ROOT/scripts/compose-up.sh" ||
+		{ echo "scripts/compose-up.sh no longer pins -f podman-compose.yml; COMPOSE_FILE may now select the stack" >&2; return 1; }
 }
