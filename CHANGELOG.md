@@ -286,6 +286,14 @@ SemVer is binding for every project. Version tags use the format
   WebUI now clears the result area and the history table on
   sign-out, so the previous user's visible results and history
   rows do not remain in the signed-out view.
+- BFF filter decides the session state exhaustively
+  (`BffSessionFilter`, TASK-100): the `ensureFresh` result is now
+  evaluated with a switch expression without a default branch
+  (`ACTIVE`/`REFRESHED` usable, `DESTROYED`/`ABSENT` rejected with
+  401). A future `State` constant therefore fails compilation
+  instead of slipping through fail-open; behaviour for the current
+  states is unchanged. The filter test now drives the real refresh
+  invalidation path and adds an active-session positive control.
 
 ### Security
 
