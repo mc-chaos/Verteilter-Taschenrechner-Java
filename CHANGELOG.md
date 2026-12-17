@@ -271,6 +271,11 @@ SemVer is binding for every project. Version tags use the format
   between the lookup and the read; a merely absent session still
   continues. Previously the request could continue with a
   SecurityContext from the dead session or fail with 500.
+- IdP proxy overwrites client-supplied `X-Forwarded-For`
+  (`services/webui/idp-proxy.conf`, TASK-90): nginx sets the header
+  to `$remote_addr` instead of appending with
+  `$proxy_add_x_forwarded_for`, so a forged client address no
+  longer reaches the IdP; nginx is the only proxy in front of it.
 
 ### Security
 
