@@ -133,6 +133,12 @@ SemVer is binding for every project. Version tags use the format
   `.github/workflows/`: dependency-review, shellcheck, markdownlint,
   actionlint, hadolint, scorecard, commitlint, release, coverage and
   lychee; see `docs/quality.md` section 9.
+- WebUI JavaScript test gate (TASK-93): the pre-commit hook
+  `.githooks/hooks/pre-commit/060-webui-js-tests` runs
+  `node --test tests/unit/webui/*.test.mjs` (Node's built-in test
+  runner; no package installation needed) and blocks the commit on a
+  failing test. Without `node` on `PATH` the hook skips the check
+  with a notice; see `docs/testing.md` sections 6 and 9.
 
 ### Changed
 

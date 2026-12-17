@@ -125,6 +125,10 @@ The project documents the concretely chosen tools and commands:
 - **Assertion library:** `{{assertion-library}}`
 - **Runner command:** `{{runner-command}}`
 - **Command for hook or CI:** `{{gate-test-command}}`
+- **WebUI JavaScript gate command:** `node --test tests/unit/webui/*.test.mjs`
+  The pre-commit hook `.githooks/hooks/pre-commit/060-webui-js-tests`
+  executes this command; it requires `node` on `PATH`. Without `node`
+  the hook skips the WebUI JavaScript tests with a notice.
 
 The gate configuration must execute the same documented test assignment.
 Tool and command names are project-specific; this concept prescribes no
@@ -156,6 +160,10 @@ without a documented decision already count as a rule violation.
 Before a merge the tests relevant to the change must run successfully. The
 project defines which unit, integration and end-to-end tests are mandatory
 in the hook or in CI; a skipped level is justified per section 2.
+
+The WebUI JavaScript unit tests are mandatory in the hook:
+`node --test tests/unit/webui/*.test.mjs`, executed by the pre-commit hook
+`.githooks/hooks/pre-commit/060-webui-js-tests`, which requires `node`.
 
 For the gate evidence at least the following are recorded:
 
