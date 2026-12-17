@@ -22,7 +22,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
 /**
@@ -230,6 +233,80 @@ class BffSessionServiceConcurrencyTest {
             idpCallMayFinish.countDown();
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void aLoginStoredDuringTheInvalidGrantReReadIsNotInvalidated() throws Exception {
+        // A failed refresh re-reads the record and then destroys the session.
+        // A parallel login stores a new record exactly between that re-read
+        // and the destroy. The new login must survive: the session must not
+        // be invalidated and load() must return the replacement.
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        CountDownLatch reReadEntered = new CountDownLatch(1);
+        CountDownLatch storeReturned = new CountDownLatch(1);
+        AtomicInteger reads = new AtomicInteger();
+        // The second read is the re-read of the invalid_grant catch. It hands
+        // the value it saw to the caller, even though the parallel login may
+        // already have stored the replacement while the read was blocked.
+        MockHttpSession servletSession = new MockHttpSession() {
+            @Override
+            public Object getAttribute(String name) {
+                Object value = super.getAttribute(name);
+                if (BffSessionService.SESSION_ATTRIBUTE.equals(name)
+                        && reads.incrementAndGet() == 2) {
+                    reReadEntered.countDown();
+                    try {
+                        storeReturned.await(5, TimeUnit.SECONDS);
+                    } catch (InterruptedException error) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return value;
+            }
+        };
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session());
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    throw new RefreshFailedException("Refresh token grant refused",
+                            HttpClientErrorException.create(
+                                    HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                                    "{\"error\":\"invalid_grant\"}"
+                                            .getBytes(StandardCharsets.UTF_8),
+                                    StandardCharsets.UTF_8));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        ExecutorService pool = daemonPool();
+        try {
+            Future<?> login = pool.submit(() -> {
+                try {
+                    reReadEntered.await(5, TimeUnit.SECONDS);
+                    service.store(servletSession, replacement);
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    storeReturned.countDown();
+                }
+            });
+
+            service.ensureFresh(servletSession);
+
+            login.get(5, TimeUnit.SECONDS);
+        } finally {
+            storeReturned.countDown();
+            pool.shutdownNow();
+        }
+
+        assertThat(servletSession.isInvalid())
+                .as("the login stored during the re-read must not be invalidated")
+                .isFalse();
+        assertThat(service.load(servletSession)).isSameAs(replacement);
     }
 
     private static ExecutorService daemonPool() {
