@@ -348,6 +348,16 @@ SemVer is binding for every project. Version tags use the format
   previously the request could continue the filter chain with the
   SecurityContext loaded from the old session. The state switch in the
   filter stays exhaustive over the enum.
+- Gaps in the WebUI sign-out epoch guard (`services/webui/app.js`,
+  TASK-120): a sign-out is now complete even when a request is in
+  flight. `showSignedIn` re-checks `signedIn` and the epoch after
+  loading the CSRF token and does not restart polling or load the
+  history of the ended session otherwise; `loadCsrf` discards a late
+  answer after an epoch change and stores the token only while the
+  session is signed in; the sign-out submit bumps the epoch itself, so
+  in-flight answers are invalidated even if the navigation away from
+  the page never happens; and the session poll callback drops an
+  answer of the previous session instead of signing out the next one.
 
 ### Security
 
