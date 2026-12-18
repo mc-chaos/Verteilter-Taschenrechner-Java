@@ -151,6 +151,13 @@ SemVer is binding for every project. Version tags use the format
   exported with `git checkout-index` into a scratch directory instead of
   the working tree, so an unstaged edit cannot make a commit green. Node
   older than 18 (required by `node --test`) is rejected.
+- WebUI JavaScript test gate hardened (TASK-118): the hook now reads staged
+  paths NUL separated, also gates typechange (T) and unmerged (U) entries,
+  blocks on a failing git query instead of skipping, rejects staged WebUI
+  source without any test file in the index, and runs every indexed
+  `tests/unit/webui/**/*.test.mjs` including nested files. A new bats suite
+  `tests/unit/webui-js-gate.bats` pins these bypasses with positive
+  controls; `docs/quality.md` and `docs/testing.md` describe the behavior.
 - Every question, decision or approval item for the human is
   created as a backlog task assigned to `Mensch`.
 - The trigger for `create codemap` is documented as on demand.
