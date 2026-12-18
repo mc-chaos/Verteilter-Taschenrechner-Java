@@ -348,6 +348,16 @@ SemVer is binding for every project. Version tags use the format
   previously the request could continue the filter chain with the
   SecurityContext loaded from the old session. The state switch in the
   filter stays exhaustive over the enum.
+- BFF ended-session tracking (`BffSessionService`, TASK-112): the
+  ended-session memory now holds the session only through a
+  `WeakReference`, so an invalidated session with its access and
+  refresh tokens is no longer kept alive until process end. A session
+  is remembered only when this service invalidated it: `destroy` and
+  `endSession` register the session after a successful `invalidate()`,
+  and an `IllegalStateException` (the container or a concurrent
+  logout ended it first) reports `DESTROYED` instead of marking it as
+  service-ended. A follow-up request for a session this service ended
+  therefore reports `ABSENT` consistently.
 - Gaps in the WebUI sign-out epoch guard (`services/webui/app.js`,
   TASK-120): a sign-out is now complete even when a request is in
   flight. `showSignedIn` re-checks `signedIn` and the epoch after
