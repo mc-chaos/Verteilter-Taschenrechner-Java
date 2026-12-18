@@ -39,10 +39,13 @@ http {
 		}
 	}
 	server {
-		# IPv4 is explicit so the echo upstream is reachable even without
-		# dual stack; [::] keeps the IPv6 loopback working where available.
+		# IPv4 only on purpose: proxy_pass targets http://localhost:8081,
+		# which falls back to 127.0.0.1 when ::1 is unavailable or refused.
+		# A second `listen [::]:8081;` would abort nginx with
+		# "socket() [::]:8081 failed (97: Address family not supported)"
+		# in a container without IPv6, turning the whole suite red although
+		# the proxy under test is correct.
 		listen 8081;
-		listen [::]:8081;
 		location / {
 			return 200 "XFF=[$http_x_forwarded_for]\nREAL=[$http_x_real_ip]\nFWD=[$http_forwarded]\n";
 		}
@@ -98,15 +101,21 @@ probe() {
 		{ echo "the upstream echo returned no headers: $output" >&2; return 1; }
 
 	# X-Forwarded-For and X-Real-IP both come from $remote_addr, so comparing
-	# them with each other cannot fail. Assert the concrete client address
-	# instead. curl connects to http://localhost:9443 inside the container and
-	# the public listener is IPv4-only (listen 9443;), so the connection can
-	# only arrive over the IPv4 loopback and nginx sees 127.0.0.1 as
-	# $remote_addr (::1 could never reach an IPv4-only socket).
-	[ "$xff" = "127.0.0.1" ] ||
-		{ echo "X-Forwarded-For must be the real client 127.0.0.1: XFF=[$xff]" >&2; return 1; }
-	[ "$real" = "127.0.0.1" ] ||
-		{ echo "X-Real-IP must be the real client 127.0.0.1: REAL=[$real]" >&2; return 1; }
+	# them with each other cannot fail. Assert one concrete client address
+	# instead. curl connects to http://localhost:9443 inside the container,
+	# so the address depends on the public listener: `listen 9443;` (IPv4
+	# only) yields 127.0.0.1, a dual-stack listener may accept ::1 first.
+	# Both are the real loopback client; a single concrete address is
+	# required, so a chain or a forged value still fails.
+	for header_value in "XFF=$xff" "REAL=$real"; do
+		case "${header_value#*=}" in
+			127.0.0.1|::1) ;;
+			*)
+				echo "${header_value%%=*} must be the real loopback client (127.0.0.1 or ::1): $header_value" >&2
+				return 1
+				;;
+		esac
+	done
 	case "$xff" in
 		*,*) echo "X-Forwarded-For must hold a single address, got: [$xff]" >&2; return 1 ;;
 	esac
