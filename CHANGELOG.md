@@ -304,6 +304,13 @@ SemVer is binding for every project. Version tags use the format
   before destroying it: a record already gone reports `ABSENT`
   instead of invalidating a possibly replaced session, and a
   record replaced by a parallel login stays untouched (`ACTIVE`).
+- WebUI sign-out form reset and stale responses
+  (`services/webui/app.js`, TASK-107): sign-out now also clears
+  the calculator form (both operands, the operator and the CSRF
+  field), and an epoch counter drops in-flight calculation and
+  history responses once the session ended, so a late answer can
+  no longer refill the result area or the history table of the
+  previous session.
 
 ### Security
 
