@@ -79,9 +79,12 @@ function stopSessionPolling() {
 
 function startSessionPolling() {
   stopSessionPolling();
+  const myEpoch = epoch;
   sessionPollTimer = setInterval(async () => {
     try {
       const r = await fetch("/api/session");
+      // A poll answer of the previous session must not sign out the next one.
+      if (myEpoch !== epoch) return;
       if (r.status === 401) showSignedOut();
     } catch (e) { /* transient; keep polling */ }
   }, SESSION_POLL_MS);
@@ -116,17 +119,25 @@ function showSignedOut() {
 }
 
 async function loadCsrf() {
+  const myEpoch = epoch;
   try {
     const r = await fetch("/api/csrf");
     if (!r.ok) return null;
-    csrf = await r.json();
-    return csrf;
+    const data = await r.json();
+    // A late answer of the previous session must neither restore its token nor
+    // survive a sign-out that happened while the request was in flight.
+    if (myEpoch !== epoch) return null;
+    // The sign-out itself still needs the token for its form, but it must not
+    // keep it in memory: only a signed-in session may store it.
+    if (signedIn) csrf = data;
+    return data;
   } catch (e) {
     return null;
   }
 }
 
 async function showSignedIn(session) {
+  const myEpoch = epoch;
   signedIn = true;
   signInLink.hidden = true;
   logoutForm.hidden = false;
@@ -134,6 +145,9 @@ async function showSignedIn(session) {
   sessionUser.textContent = t("signedInAs") + " " + (session.subject || "");
   appMain.hidden = false;
   await loadCsrf();
+  // A sign-out during the CSRF load must not be followed by a restarted poll
+  // or a history load of the old session.
+  if (!signedIn || myEpoch !== epoch) return;
   startSessionPolling();
   await loadHist();
 }
@@ -161,6 +175,9 @@ logoutForm.addEventListener("submit", async e => {
   stopSessionPolling();
   resetInMemoryTokens();
   signedIn = false;
+  // Invalidate in-flight answers even if the navigation away from the page
+  // never happens.
+  epoch += 1;
   const c = csrf || await loadCsrf();
   if (!c) {
     showSignedOut();
