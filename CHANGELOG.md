@@ -142,6 +142,11 @@ SemVer is binding for every project. Version tags use the format
 - WebUI JavaScript tests in CI (TASK-106): the `CI` workflow
   (`.github/workflows/ci.yml`) sets up Node 22 and runs
   `node --test tests/unit/webui/*.test.mjs` in the `build-test` job.
+- OTel collector metrics and logs pipelines (TASK-40.2): the collector
+  now exposes metrics and logs pipelines in addition to traces. All three
+  signals share the OTLP receiver and the `otlp`, `otlphttp` and `debug`
+  exporters, so nginx `/otlp/` covers `/v1/traces`, `/v1/metrics` and
+  `/v1/logs` uniformly.
 
 ### Changed
 
