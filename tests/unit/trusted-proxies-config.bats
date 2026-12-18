@@ -14,7 +14,8 @@
 # competing active value.
 #
 # The compose facts are read through trusted_proxies_probe.py, a real YAML
-# parser (python3 + PyYAML), not by grepping the text. Quoted keys or values,
+# parser (python3 + PyYAML), and rauthy.cfg through the same helper's TOML
+# parser (tomllib), not by grepping the text. Quoted keys or values,
 # inline comments, the mapping form of `environment` with a list value and
 # YAML merge keys therefore resolve to the same fact instead of being
 # reported as drift (F2). The service `network_mode` is checked as well, so
@@ -57,10 +58,24 @@ trusted_proxies_active() {
 	probe env-all "$1" TRUSTED_PROXIES
 }
 
-# Active trusted_proxies assignment in rauthy.cfg syntax (reads stdin),
-# comments ignored.
+# Active trusted_proxies assignments in rauthy.cfg, one
+# `dotted.path<TAB>value` line per definition. The file is parsed as TOML
+# (tomllib), so a section, a dotted key, a quoted key, whitespace or an
+# inline comment resolve to the same fact and a commented-out assignment is
+# not a definition (F3 of TASK-105).
 cfg_trusted_proxies_active() {
-	grep -E '^[[:space:]]*trusted_proxies[[:space:]]*=' || true
+	probe cfg-all "$1" trusted_proxies
+}
+
+# cfg_case <label> <expected> <document>: write the TOML document to a
+# per-case file and require exactly the expected `path<TAB>value` lines.
+cfg_case() {
+	local label="$1" expected="$2" document="$3" got file
+	file="$BATS_TEST_TMPDIR/$(printf '%s' "$label" | tr -cs '[:alnum:]' '_').cfg"
+	printf '%s\n' "$document" >"$file"
+	got="$(cfg_trusted_proxies_active "$file")"
+	[ "$got" = "$expected" ] ||
+		{ echo "$label: expected [$expected], got [$got]" >&2; return 1; }
 }
 
 # check_form <label> <compose document>: the document defines TRUSTED_PROXIES
@@ -170,13 +185,54 @@ services:
 		{ echo "a duplicate definition was not counted, got $count" >&2; return 1; }
 }
 
+@test "the rauthy.cfg parser detects an active trusted_proxies in every TOML spelling" {
+	# A definition is detected whatever its path or spelling: top level,
+	# inside a section, as a dotted key, with a quoted key, with surrounding
+	# whitespace and an inline comment, as a scalar, and under the uppercase
+	# environment alias.
+	cfg_case "top-level array" \
+		"$(printf 'trusted_proxies\t10.89.0.0/16')" \
+		'trusted_proxies = ["10.89.0.0/16"]'
+	cfg_case "section" \
+		"$(printf 'server.trusted_proxies\t10.89.0.0/16')" \
+		'[server]
+trusted_proxies = ["10.89.0.0/16"]'
+	cfg_case "dotted key" \
+		"$(printf 'server.trusted_proxies\t10.89.0.0/16')" \
+		'server.trusted_proxies = ["10.89.0.0/16"]'
+	cfg_case "quoted key whitespace inline comment" \
+		"$(printf 'server.trusted_proxies\t10.89.0.0/16')" \
+		'[server]
+  "trusted_proxies"   =   ["10.89.0.0/16"]   # rootless podman pool'
+	cfg_case "single-quoted scalar" \
+		"$(printf 'server.trusted_proxies\t10.89.0.0/16')" \
+		"[server]
+trusted_proxies = '10.89.0.0/16'"
+	cfg_case "uppercase env alias" \
+		"$(printf 'TRUSTED_PROXIES\t10.89.0.0/16')" \
+		'TRUSTED_PROXIES = ["10.89.0.0/16"]'
+}
+
+@test "the rauthy.cfg parser ignores comments and lookalike keys" {
+	# The parser is not merely permissive: a commented-out assignment is not
+	# a definition ...
+	cfg_case "commented out" "" \
+		'# trusted_proxies = ["10.89.0.0/16"]'
+	# ... and a longer key is not the trusted_proxies key.
+	cfg_case "lookalike key" "" \
+		'[server]
+trusted_proxies_extra = ["10.89.0.0/16"]'
+}
+
 @test "rauthy.cfg carries no active trusted_proxies value" {
 	# Positive control: the predicate really detects an active value, so the
 	# empty result below is not vacuous.
-	printf 'trusted_proxies = ["10.89.0.0/16"]\n' | cfg_trusted_proxies_active | grep -q . ||
-		{ echo "the active-value predicate does not detect a drifted assignment" >&2; return 1; }
+	cfg_case "positive control" \
+		"$(printf 'server.trusted_proxies\t10.89.0.0/16')" \
+		'[server]
+trusted_proxies = ["10.89.0.0/16"]'
 
-	active="$(cfg_trusted_proxies_active <"$RAUTHY_CFG")"
+	active="$(cfg_trusted_proxies_active "$RAUTHY_CFG")"
 	[ -z "$active" ] ||
 		{ echo "rauthy.cfg sets trusted_proxies although the compose environment is the single source:" >&2
 		  printf '%s\n' "$active" >&2; return 1; }

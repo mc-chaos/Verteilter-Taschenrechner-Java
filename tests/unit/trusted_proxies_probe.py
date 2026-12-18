@@ -16,9 +16,17 @@ Subcommands (tab-separated facts, one per line):
   ports <file> [service]        service<TAB>port entry
   expose <file> <service>       expose entries
   network-mode <file> <service> network_mode (empty line when unset)
+  cfg-all <file> <KEY>          dotted.path<TAB>value for every matching key
+
+cfg-all parses the Rauthy configuration as TOML (tomllib), so a section, a
+dotted key, a quoted key, whitespace and an inline comment resolve to the
+same fact and comments are not definitions. Key matching is
+case-insensitive to bridge the lowercase config key and the uppercase
+environment alias (trusted_proxies / TRUSTED_PROXIES).
 """
 
 import sys
+import tomllib
 
 import yaml
 
@@ -68,6 +76,16 @@ def env_values(service, key):
             yield value
 
 
+def flatten(node, prefix=""):
+    """Yield (dotted path, value) for every leaf of a parsed TOML document."""
+    for key, value in node.items():
+        path = f"{prefix}{key}"
+        if isinstance(value, dict):
+            yield from flatten(value, path + ".")
+        else:
+            yield path, value
+
+
 def port_entry(entry):
     if isinstance(entry, dict):
         target = entry.get("target", "")
@@ -82,6 +100,18 @@ def main(argv):
     if len(argv) < 3:
         sys.exit("usage: trusted_proxies_probe.py <command> <file> [args]")
     command, path = argv[1], argv[2]
+
+    if command == "cfg-all":
+        if len(argv) < 4:
+            sys.exit("usage: trusted_proxies_probe.py cfg-all <file> <KEY>")
+        key = argv[3].lower()
+        with open(path, "rb") as handle:
+            doc = tomllib.load(handle)
+        for dotted, value in flatten(doc):
+            if dotted.rsplit(".", 1)[-1].lower() == key:
+                print(f"{dotted}\t{scalar(value)}")
+        return
+
     svcs = services(load(path))
 
     if command == "env-all":
