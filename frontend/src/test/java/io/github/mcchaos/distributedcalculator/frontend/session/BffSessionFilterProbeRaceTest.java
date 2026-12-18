@@ -16,6 +16,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -46,9 +47,11 @@ class BffSessionFilterProbeRaceTest {
 
         // The first read succeeds, the second fails: the invalidation lands
         // between the filter's read and the read that uses the session. This
-        // pins the load-ok-then-fail path (plain ABSENT today), not the
-        // invalidated probe; the probe branch is pinned by
-        // invalidatedSessionIsRejectedAndNotServed below.
+        // pins the load-ok-then-fail path: the second read is the probe,
+        // load() reports the dead session as null, the probe (under the
+        // session lock) sees the invalidation and ensureFresh answers
+        // DESTROYED, so the request is rejected. The probe branch is also
+        // pinned by invalidatedSessionIsRejectedAndNotServed below.
         HttpSession httpSession = mock(HttpSession.class);
         when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
                 .thenReturn(bffSession)
@@ -126,10 +129,19 @@ class BffSessionFilterProbeRaceTest {
         // absent) blocks while a parallel login stores a record. If the probe
         // runs without the session lock, the store slips in between the read
         // and the decision; with the lock the store has to wait.
+        //
+        // The store start is coupled to the blocking probe by a latch, and the
+        // verdict does not rest on a time window: the store thread must be seen
+        // waiting at the session monitor before the probe is released. Only
+        // then does "the store did not run" say something about the lock and
+        // not about a slow scheduler.
         CountDownLatch firstReadDone = new CountDownLatch(1);
         CountDownLatch secondReadEntered = new CountDownLatch(1);
         CountDownLatch secondReadMayReturn = new CountDownLatch(1);
+        CountDownLatch storeStarted = new CountDownLatch(1);
+        CountDownLatch storeDone = new CountDownLatch(1);
         CountDownLatch storeInterleaved = new CountDownLatch(1);
+        CountDownLatch storeRan = new CountDownLatch(1);
         AtomicBoolean secondReadBlocked = new AtomicBoolean();
         AtomicInteger reads = new AtomicInteger();
 
@@ -142,7 +154,10 @@ class BffSessionFilterProbeRaceTest {
             secondReadBlocked.set(true);
             secondReadEntered.countDown();
             try {
-                secondReadMayReturn.await(5, TimeUnit.SECONDS);
+                // Long enough that a correct store thread blocks at the
+                // monitor while a buggy one stores at once; the verdict itself
+                // does not depend on this bound.
+                secondReadMayReturn.await(30, TimeUnit.SECONDS);
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
             }
@@ -153,6 +168,7 @@ class BffSessionFilterProbeRaceTest {
             if (secondReadBlocked.get()) {
                 storeInterleaved.countDown();
             }
+            storeRan.countDown();
             return null;
         }).when(httpSession).setAttribute(anyString(), any());
 
@@ -168,22 +184,60 @@ class BffSessionFilterProbeRaceTest {
             assertThat(firstReadDone.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(secondReadEntered.await(5, TimeUnit.SECONDS)).isTrue();
 
-            Future<?> stored = pool.submit(() -> {
-                service.store(httpSession, bffSession());
+            FutureTask<Void> stored = new FutureTask<>(() -> {
+                storeStarted.countDown();
+                try {
+                    service.store(httpSession, bffSession());
+                } finally {
+                    storeDone.countDown();
+                }
                 return null;
             });
+            Thread storeThread = new Thread(stored, "session-store");
+            storeThread.setDaemon(true);
+            storeThread.start();
+            assertThat(storeStarted.await(5, TimeUnit.SECONDS)).isTrue();
 
-            boolean interleaved = storeInterleaved.await(2, TimeUnit.SECONDS);
+            // The store thread either waits at the session monitor (the probe
+            // holds the lock) or it finishes. The wait only bounds a
+            // pathological scheduler; the assertion is on the observed state.
+            awaitBlockedOrDone(storeThread, storeDone);
+
+            assertThat(storeDone.getCount())
+                    .as("a login must not finish storing while the probe read runs")
+                    .isEqualTo(1);
+            assertThat(storeInterleaved.getCount())
+                    .as("a login must not store into the session while the probe read runs")
+                    .isEqualTo(1);
+
             secondReadMayReturn.countDown();
             filtered.get(5, TimeUnit.SECONDS);
             stored.get(5, TimeUnit.SECONDS);
 
-            assertThat(interleaved)
-                    .as("a login must not store into the session while the probe read runs")
-                    .isFalse();
+            // Non-vacuous: after the probe returned the store really runs, so
+            // the checks above were about a store that could have interleaved.
+            assertThat(storeRan.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(storeInterleaved.getCount())
+                    .as("the store must not have run while the probe read was blocked")
+                    .isEqualTo(1);
         } finally {
             secondReadMayReturn.countDown();
             pool.shutdownNow();
+        }
+    }
+
+    /**
+     * Waits until the store thread is blocked at the session monitor or has
+     * finished. The deadline is a safety net for a pathological scheduler, not
+     * the criterion: a buggy store finishes, a correct one blocks.
+     */
+    private static void awaitBlockedOrDone(Thread storeThread, CountDownLatch storeDone)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (storeThread.getState() != Thread.State.BLOCKED
+                && storeDone.getCount() != 0
+                && System.nanoTime() < deadline) {
+            Thread.sleep(5);
         }
     }
 
