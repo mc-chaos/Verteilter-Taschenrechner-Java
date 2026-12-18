@@ -2,6 +2,7 @@ package io.github.mcchaos.distributedcalculator.frontend.session;
 
 import io.github.mcchaos.distributedcalculator.frontend.config.RolesClaimConverter;
 import jakarta.servlet.http.HttpSession;
+import java.lang.ref.WeakReference;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,13 +53,16 @@ public class BffSessionService {
     private static final Object[] SESSION_LOCKS = createLocks();
 
     /**
-     * The session ended by the last {@link #destroy(HttpSession)} on a lock
-     * stripe. A request that finds its session invalidated reports it as
-     * absent when this service ended it and as destroyed when the container
-     * did. One slot per stripe keeps the memory bounded; a collision can only
-     * turn one report into the other, and both end the request.
+     * The session ended by this service on a lock stripe. A request that finds
+     * its session invalidated reports it as absent when this service ended it
+     * and as destroyed when the container did. One slot per stripe keeps the
+     * memory bounded, and the reference is weak: the slot must not keep the
+     * token-bearing session (and its access/refresh tokens) alive. A
+     * collision can only turn one report into the other, and both end the
+     * request.
      */
-    private static final Object[] ENDED_SESSIONS = new Object[LOCK_STRIPES];
+    private static final WeakReference<HttpSession>[] ENDED_SESSIONS =
+            createEndedSessions();
 
     /**
      * Sessions with a token refresh in flight. The marker is set under the
@@ -145,9 +149,7 @@ public class BffSessionService {
                 if (!isInvalidated(httpSession)) {
                     return State.ABSENT;
                 }
-                int stripe = stripeOf(httpSession);
-                if (ENDED_SESSIONS[stripe] == httpSession) {
-                    ENDED_SESSIONS[stripe] = null;
+                if (wasEndedByService(httpSession)) {
                     return State.ABSENT;
                 }
                 return State.DESTROYED;
@@ -354,13 +356,34 @@ public class BffSessionService {
             httpSession.invalidate();
         } catch (IllegalStateException alreadyInvalidated) {
             // A real container rejects a second invalidation with
-            // IllegalStateException; the outcome (session gone) is the same.
+            // IllegalStateException: the container ended the session first, so
+            // this service did not end it and must not remember it as ended.
+            return State.DESTROYED;
         }
         // Remember the session for the next request, which reads the slot
         // under the same stripe lock: a session this service ended is absent,
         // not an invalidation it has to report.
-        ENDED_SESSIONS[stripeOf(httpSession)] = httpSession;
+        rememberEnded(httpSession);
         return State.DESTROYED;
+    }
+
+    /** Remembers that this service ended the session, without retaining it. */
+    private static void rememberEnded(HttpSession httpSession) {
+        ENDED_SESSIONS[stripeOf(httpSession)] = new WeakReference<>(httpSession);
+    }
+
+    /**
+     * Whether this service ended the session. The marker is consumed so a
+     * later request of the same session is no longer reported as absent.
+     */
+    private static boolean wasEndedByService(HttpSession httpSession) {
+        int stripe = stripeOf(httpSession);
+        WeakReference<HttpSession> ended = ENDED_SESSIONS[stripe];
+        if (ended != null && ended.get() == httpSession) {
+            ENDED_SESSIONS[stripe] = null;
+            return true;
+        }
+        return false;
     }
 
     private static int stripeOf(HttpSession httpSession) {
@@ -380,6 +403,11 @@ public class BffSessionService {
             locks[i] = new Object();
         }
         return locks;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static WeakReference<HttpSession>[] createEndedSessions() {
+        return (WeakReference<HttpSession>[]) new WeakReference<?>[LOCK_STRIPES];
     }
 
     /**
@@ -499,8 +527,11 @@ public class BffSessionService {
                 httpSession.invalidate();
             } catch (IllegalStateException alreadyInvalidated) {
                 // A concurrent logout or the container ended the session
-                // first: there is nothing left to end.
+                // first: there is nothing left to end, and this service did
+                // not end it, so it must not be remembered as service-ended.
+                return idToken;
             }
+            rememberEnded(httpSession);
             return idToken;
         }
     }
