@@ -80,14 +80,15 @@ afterwards to the already built behavior. The evidence belongs to the gate
 evidence in
 [Project start, section 6](project-start.md#6-task-completion-and-evidence).
 
-### Red test for newly created crates
+### Red test for newly created modules
 
 Section 4 requires a test that exists **before** implementation and fails
 without it. That presupposes a code base against which the test can run. For
-a crate that does not yet exist on the base, the condition is not fulfillable
-in this form: there can be no test there that compiles against the base.
+a module that does not yet exist on the base, the condition is not
+fulfillable in this form: there can be no test there that compiles against
+the base.
 
-For a newly created crate the equivalent evidence therefore applies:
+For a newly created module the equivalent evidence therefore applies:
 
 1. The tests are written **first** and run. The run fails, usually when
    compiling, because the library is still missing.

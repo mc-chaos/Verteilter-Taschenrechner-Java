@@ -150,9 +150,13 @@ SemVer is binding for every project. Version tags use the format
   container/component table, the data model, the interfaces, the
   deployment and the cross-cutting concerns; `docs/testing.md` names the
   project's test locations, tools and commands and states that no
-  coverage threshold is enforced; `docs/index.md` links every document
-  under `docs/`, and `docs/PROJECT.md` reflects the milestone state
-  through M5.
+  coverage threshold is enforced; `docs/observability.md` names the
+  concrete compose commands for the collector;
+  `docs/robotframework-atdd.md` describes the real Robot Framework
+  suites; `docs/index.md` links all documents under `docs/` (the ADRs
+  and PDRs through their READMEs) and describes the existing backlog;
+  `docs/PROJECT.md` reflects the milestone state through M5, the
+  existing GitHub repository and the concept approved on 2026-12-11.
 - WebUI JavaScript test gate (`.githooks/hooks/pre-commit/060-webui-js-tests`,
   TASK-106): the hook runs only when the staged change touches
   `services/webui/**` or `tests/unit/webui/**`, and tests the index state

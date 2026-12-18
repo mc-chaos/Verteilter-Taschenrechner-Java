@@ -1,7 +1,6 @@
 # Concept — Distributed Calculator
 
-**Status:** Approved for record (awaiting human's final approval before
-development starts)
+**Status:** Approved by the human on 2026-12-11.
 **Date:** 2026-12-11
 **Task:** TASK-1 (M0: Concept as document)
 **Source:** Interview with the human

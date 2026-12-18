@@ -115,9 +115,19 @@ receiver. The backend remains optional.
 
 The project documents the start, configuration, access and shutdown of this
 stack with its chosen tools. Podman or Docker can serve as runtime, but are
-not a prerequisite. The guide uses placeholders such as
-`{{collector-start}}` and `{{backend-start-optional}}` until the project
-fixes concrete commands.
+not a prerequisite. In this project the collector runs as part of the compose
+stack:
+
+```bash
+# after loading the operator values (README "Getting started")
+./scripts/compose-up.sh up -d
+podman compose -f podman-compose.yml logs -f otel-collector
+./scripts/compose-up.sh down
+```
+
+The collector configuration is
+[config/otel-collector.yaml](../config/otel-collector.yaml); the backend is a
+compose service and needs no separate start.
 
 ## 9. SLOs and alerts
 

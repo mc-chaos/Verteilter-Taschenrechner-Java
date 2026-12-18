@@ -42,7 +42,7 @@ index and to `docs/PROJECT.md`.
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
 | Language Server | [lsp.md](lsp.md) | OpenCode configuration and language server |
 | Tools and sources | [tools.md](tools.md) | Sources and project-local procurement of tools |
-| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework ATDD (example removed) |
+| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework ATDD suites, setup and commands |
 | Project guidelines | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
 | Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Examination in the Judge gate |
 
@@ -106,15 +106,18 @@ README.md  ->  docs/index.md  ->  docs/robotframework-atdd.md
 ```
 
 - [README.md](../README.md) links to this index.
-- This index links to all existing documents under `docs/`.
+- This index links all documents under `docs/`; the individual ADRs and
+  PDRs are reachable through [adr/README.md](adr/README.md) and
+  [pdr/README.md](pdr/README.md).
 - The detail docs (`workflow`, `quality`, `security`, `task-management`,
   `project-start`) link back to `AGENTS.md` and this index.
 
-## Planned documents
+## Backlog
 
-- The `backlog/` directory is not yet present after cloning. A project must
-  run `backlog init`; tasks are then located in `backlog/tasks/` (see
-  [Task management](task-management.md)).
+- The backlog lives under `backlog/`; the tasks are in `backlog/tasks/`
+  and are managed with the `backlog` CLI (see
+  [Task management](task-management.md)). A project without a backlog
+  runs `backlog init` first.
 
 ## Notes
 
