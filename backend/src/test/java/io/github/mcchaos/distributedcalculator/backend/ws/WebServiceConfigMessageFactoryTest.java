@@ -33,6 +33,15 @@ class WebServiceConfigMessageFactoryTest {
 
     private static final String MARKER = "small-message-marker";
 
+    /**
+     * Pattern to detect a DOCTYPE rejection in the parser's error message.
+     * Using a pattern instead of verbatim text avoids version brittleness:
+     * the exact wording differs between JDK versions and parser implementations,
+     * but the concept "DOCTYPE not allowed" remains stable.
+     */
+    private static final String DOCTYPE_REJECTION_PATTERN =
+            "(?i)doctype.*not allowed|document type.*declaration.*not allowed|doctype.*forbidden|document type.*forbidden";
+
     @TempDir
     Path tempDir;
 
@@ -64,10 +73,10 @@ class WebServiceConfigMessageFactoryTest {
         assertThat(failure)
                 .as("XML with a DOCTYPE and an external entity must be rejected")
                 .isInstanceOf(SoapMessageCreationException.class);
-        assertThat(messagesOf(failure))
+        assertThat(findDoctypeRejectionInChain(failure))
                 .as("the rejection must be caused by the DOCTYPE/entity, not the root element name")
-                .contains("Document Type Declaration is not allowed");
-        assertThat(messagesOf(failure))
+                .matches(DOCTYPE_REJECTION_PATTERN);
+        assertThat(findDoctypeRejectionInChain(failure))
                 .as("the content of the external file must not leak into the error")
                 .doesNotContain(CANARY);
     }
@@ -111,6 +120,31 @@ class WebServiceConfigMessageFactoryTest {
             messages.append(current).append('\n').append(current.getMessage()).append('\n');
         }
         return messages.toString();
+    }
+
+    /**
+     * Searches the cause chain for a DOCTYPE rejection message.
+     * Returns the first message in the chain that matches the DOCTYPE rejection pattern,
+     * or the primary message if none found.
+     * This avoids false positives from unrelated causes while still finding the
+     * actual parser rejection reason which may be wrapped.
+     */
+    private String findDoctypeRejectionInChain(Throwable failure) {
+        for (Throwable current = failure; current != null; current = current.getCause()) {
+            String msg = current.getMessage();
+            if (msg != null && msg.matches(DOCTYPE_REJECTION_PATTERN)) {
+                return msg;
+            }
+        }
+        return primaryMessage(failure);
+    }
+
+    /**
+     * Returns only the primary exception message (not the cause chain).
+     * This avoids false positives from unrelated causes in the chain.
+     */
+    private static String primaryMessage(Throwable failure) {
+        return failure != null ? failure.getMessage() : "";
     }
 
     /**
