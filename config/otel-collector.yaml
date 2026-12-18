@@ -58,7 +58,18 @@ service:
               prometheus:
                 host: 0.0.0.0
                 port: 8888
+  # All three signals share one OTLP receiver and the same exporters, so the
+  # nginx /otlp/ entry covers them uniformly: /otlp/v1/traces,
+  # /otlp/v1/metrics and /otlp/v1/logs are stripped to the collector's
+  # /v1/* paths. Every pipeline is stateless, so a container restart keeps
+  # the pipeline working without a queue to drain.
   pipelines:
     traces:
+      receivers: [otlp]
+      exporters: [otlp, otlphttp, debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [otlp, otlphttp, debug]
+    logs:
       receivers: [otlp]
       exporters: [otlp, otlphttp, debug]
