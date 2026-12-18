@@ -203,6 +203,8 @@ mtls_checks() {
     fi
 
     local out
+    # Intentional single quotes so the variables expand inside the sh -c subshell.
+    # shellcheck disable=SC2016
     out="$("$CONTAINER_CMD" exec "$WEBUI_CONTAINER" sh -c '
         K="/run/nginx-tls/tls.key"
         CA='"$CA_IN_CONTAINER"'
