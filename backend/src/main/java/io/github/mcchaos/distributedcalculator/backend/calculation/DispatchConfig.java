@@ -1,5 +1,6 @@
 package io.github.mcchaos.distributedcalculator.backend.calculation;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,20 +27,21 @@ public class DispatchConfig {
             @Value("${calculator.idp.client-secret}") String clientSecret,
             @Value("${calculator.operator-service.audience:operator-service}") String audience,
             @Value("${calculator.operator-service.scope:operator:invoke}") String scope,
-            @Value("${spring.http.client.ssl.bundle:}") String sslBundleName) {
+            @Value("${spring.http.client.ssl.bundle:}") String sslBundleName,
+            MeterRegistry meterRegistry) {
         // The backend identity is its own client; the token is cached in
         // memory by the provider and refreshed shortly before expiry.
         ServiceTokenProvider tokenProvider = new ClientCredentialsTokenProvider(
                 RestClient.builder(), tokenUri, clientId, clientSecret, audience, scope,
                 Clock.systemUTC());
-        return new RemoteCalculator(properties.getOperators(), properties.getTimeout(),
-                tokenProvider, resolveSslBundle(sslBundles, sslBundleName));
+        return new MeteredCalculator(new RemoteCalculator(properties.getOperators(), properties.getTimeout(),
+                tokenProvider, resolveSslBundle(sslBundles, sslBundleName)), meterRegistry);
     }
 
     @Bean
     @ConditionalOnProperty(name = "calculator.dispatch", havingValue = "local", matchIfMissing = true)
-    public Calculator localCalculator(CalculationService calculationService) {
-        return new LocalCalculator(calculationService);
+    public Calculator localCalculator(CalculationService calculationService, MeterRegistry meterRegistry) {
+        return new MeteredCalculator(new LocalCalculator(calculationService), meterRegistry);
     }
 
     /**
