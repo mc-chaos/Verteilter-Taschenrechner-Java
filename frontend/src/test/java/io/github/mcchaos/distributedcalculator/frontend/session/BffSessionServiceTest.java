@@ -209,14 +209,24 @@ class BffSessionServiceTest {
         MockHttpSession servletSession = new MockHttpSession();
         servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
         Instant now = START.plusSeconds(1800);
+        // Every field of the replacement differs from what a wrongly applied
+        // refresh would write (it would write the clock instant `now`, an
+        // access token issued at `now` and expiring at `now + 3600`, and the
+        // rotated refresh token). Same values would make the assertions
+        // below unable to fail.
+        Instant replacementAccessIssuedAt = now.minusSeconds(900);
+        Instant replacementAccessExpiresAt = now.plusSeconds(1200);
+        Instant replacementRecordedAt = now.minusSeconds(300);
         BffSession replacement = new BffSession(
                 "user-2", List.of("ROLE_USER"), "access-new",
-                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+                replacementAccessIssuedAt, replacementAccessExpiresAt,
+                "refresh-new", "id-new", now, replacementRecordedAt);
 
+        List<String> presented = new ArrayList<>();
         BffSessionService service = new BffSessionService(
                 policy,
                 token -> {
-                    assertThat(token).isEqualTo("refresh-1");
+                    presented.add(token);
                     servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
                     return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
                             now, now.plusSeconds(3600));
@@ -224,14 +234,54 @@ class BffSessionServiceTest {
                 Clock.fixed(now, ZoneOffset.UTC));
 
         assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        // Asserted outside the lambda: a stub that is never called would
+        // otherwise leave the test silently vacuous.
+        assertThat(presented).containsExactly("refresh-1");
         assertThat(servletSession.isInvalid())
                 .as("a discarded refresh must not invalidate the session")
                 .isFalse();
         assertThat(service.load(servletSession)).isSameAs(replacement);
         assertThat(replacement.accessToken()).isEqualTo("access-new");
         assertThat(replacement.refreshToken()).isEqualTo("refresh-new");
-        assertThat(replacement.refreshTokenIssuedAt()).isEqualTo(now);
-        assertThat(replacement.lastAccessAt()).isEqualTo(now);
+        assertThat(replacement.accessTokenIssuedAt()).isEqualTo(replacementAccessIssuedAt);
+        assertThat(replacement.accessTokenExpiresAt()).isEqualTo(replacementAccessExpiresAt);
+        assertThat(replacement.refreshTokenIssuedAt()).isEqualTo(replacementRecordedAt);
+        assertThat(replacement.lastAccessAt()).isEqualTo(replacementRecordedAt);
+    }
+
+    @Test
+    void refreshResultIsDiscardedWhenTheSubjectChangedButTheRefreshTokenDidNot() {
+        // isSameSession requires both the subject and the refresh credential to
+        // match. A record with another subject but the very same refresh token
+        // is a different session: checking only the refresh token would wrongly
+        // apply the old refresh result to it.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now.minusSeconds(900), now.plusSeconds(1200), "refresh-1", "id-new",
+                now, now.minusSeconds(300));
+
+        List<String> presented = new ArrayList<>();
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    presented.add(token);
+                    stored[0] = replacement;
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(presented).containsExactly("refresh-1");
+        assertThat(stored[0]).isSameAs(replacement);
+        assertThat(stored[0].accessToken()).isEqualTo("access-new");
+        assertThat(stored[0].refreshToken()).isEqualTo("refresh-1");
+        verify(httpSession, never()).invalidate();
     }
 
     @Test
