@@ -43,7 +43,7 @@ a file list.
 | `pre-commit/030-secret-scan` | Staged diff | Local `gitleaks git --staged`, then Podman image, then minimal fallback on the diff |
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
-| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test tests/unit/webui/*.test.mjs` on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); a failing test blocks the commit |
+| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test` over every `tests/unit/webui/**/*.test.mjs` in the index (nested files included), on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); staged WebUI source without any test file in the index, unmerged entries or a failing git query block the commit; a failing test blocks the commit |
 
 `pre-commit/020-hygiene` and `commit-msg/020-role-write-scope` require Bash
 4.4 or newer because they use `mapfile -d`. The other hooks with `mapfile`

@@ -125,7 +125,8 @@ The project documents the concretely chosen tools and commands:
 - **Assertion library:** `{{assertion-library}}`
 - **Runner command:** `{{runner-command}}`
 - **Command for hook or CI:** `{{gate-test-command}}`
-- **WebUI JavaScript gate command:** `node --test tests/unit/webui/*.test.mjs`
+- **WebUI JavaScript gate command:** `node --test` over every indexed
+  `tests/unit/webui/**/*.test.mjs` (nested files included).
   The pre-commit hook `.githooks/hooks/pre-commit/060-webui-js-tests`
   executes this command only when staged changes touch `services/webui/**`
   or `tests/unit/webui/**`, against the index state exported to a scratch
@@ -166,7 +167,8 @@ in the hook or in CI; a skipped level is justified per section 2.
 
 The WebUI JavaScript unit tests are mandatory in the hook for staged
 changes under `services/webui/**` or `tests/unit/webui/**`:
-`node --test tests/unit/webui/*.test.mjs`, executed by the pre-commit hook
+`node --test` over every indexed `tests/unit/webui/**/*.test.mjs` (nested
+files included), executed by the pre-commit hook
 `.githooks/hooks/pre-commit/060-webui-js-tests` against the index state.
 The hook requires `node` and Node 18 or newer. Without `node` on `PATH` the
 hook skips the tests with a notice; it is not a hard gate without `node`.
