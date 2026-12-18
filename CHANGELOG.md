@@ -145,6 +145,14 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Security documentation completed for the M4 acceptance (TASK-40.12):
+  `docs/architecture.md` gains an infrastructure view and a services
+  view; the new `docs/security-architecture.md` describes the security
+  architecture of every component and a threat model for WebUI/nginx,
+  frontend, backend, operator services, H2, Artemis and the OTel
+  collector, with the IdP, step-ca and cleanup job as supporting
+  components and uniquely labelled residual risks. `docs/index.md`
+  links the new document.
 - Documentation completed for the M4 acceptance (TASK-40.11):
   `docs/architecture.md` now holds the C4 context, the
   container/component table, the data model, the interfaces, the

@@ -88,6 +88,25 @@ Component packages (from the generated codemaps):
   dispatch), `reply` (JMS publish).
 - `contract`: protocol constants and the exchanged request/response DTOs.
 
+### Services view
+
+```text
+browser --HTTPS :8443--> webui (nginx)
+webui  --/api/, /oauth2/, /login/, /logout--> frontend (BFF)
+webui  --/otlp/--> otel-collector
+webui  --/auth/v1/<OIDC paths>--> idp (Rauthy)
+frontend --SOAP one-way (mTLS, exchanged token)--> backend
+backend  --HTTP/JSON (mTLS, service token)--> operator-add|sub|mul|div
+frontend --JDBC read/write--> h2   backend --JDBC write--> h2
+frontend <--JMS reply-- artemis     backend --JMS publish--> artemis
+cleanup  --JDBC delete--> h2
+```
+
+The WebUI is static and makes no authorization decision; every
+`/api/` path is protected by the frontend. The security view of
+this picture is in
+[Security architecture and threat model](security-architecture.md).
+
 ## 5. Data model
 
 **Entities:** one table, `calculation`
@@ -206,6 +225,34 @@ Sign-in and telemetry:
   entry point is nginx, which injects a trace tag into the initial HTML and
   forwards `/otlp/` to the collector.
 
+### Infrastructure view
+
+```text
+host
+  |  published: webui 8443:8443 only
+  v
+calc-net (compose bridge, not published)
+  entry:  webui (nginx, TLS terminator)
+  apps:   frontend, backend, operator-add, operator-sub,
+          operator-mul, operator-div, cleanup (profile)
+  data:   h2, artemis
+  o11y:   otel-collector
+  auth:   idp (Rauthy), step-ca
+  init:   db-init -> db-init-gate, idp-bootstrap -> idp-bootstrap-gate
+
+named volumes: h2-data, artemis-data, idp-data, idp-bootstrap-data,
+               db-init-data
+unversioned input: .operator-env (environment), secrets/ (read-only
+                   mounts and environment files)
+
+otel-collector --OTLP--> host tools (otel-tui / otel-mcp)
+```
+
+Every service runs on `calc-net`; only `webui` publishes a host
+port. The container hardening per service is in
+[podman-compose.yml](../podman-compose.yml); the security view is in
+[Security architecture and threat model](security-architecture.md).
+
 ## 8. Cross-cutting concerns
 
 - **Security:** every component authenticates, service-to-service included
@@ -215,6 +262,8 @@ Sign-in and telemetry:
   server-side role check (FR-41, FR-42). nginx is the only entry point, TLS
   comes from step-ca, the IdP upstream is verified against the step-ca
   trust anchor, and secrets stay outside the repository (NFR-27 to NFR-29).
+  The full security view and the threat model per component are in
+  [Security architecture and threat model](security-architecture.md).
   Decisions: [ADR-010](adr/ADR-010-rauthy-as-identity-provider.md),
   [ADR-011](adr/ADR-011-step-ca-tls-termination.md),
   [ADR-012](adr/ADR-012-token-propagation-service-to-service.md),

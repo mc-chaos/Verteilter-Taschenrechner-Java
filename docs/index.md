@@ -27,6 +27,7 @@ index and to `docs/PROJECT.md`.
 | Quality | [quality.md](quality.md) | Hooks and language-neutral quality checks |
 | Security | [security.md](security.md) | Security rules |
 | Security policy | [../SECURITY.md](../SECURITY.md) | Reporting vulnerabilities and disclosure policy |
+| Security architecture and threat model | [security-architecture.md](security-architecture.md) | Component security architecture and threat model (TASK-40.12) |
 | Authentication concept | [concept-authentication.md](concept-authentication.md) | Rough concept for authentication and authorization (M4) |
 | Design: login and token propagation | [design-login-and-token-propagation.md](design-login-and-token-propagation.md) | Login, session, token propagation and role checks (M4, TASK-34.5.1) |
 | Design: per-user history and tests | [design-per-user-history-and-test-design.md](design-per-user-history-and-test-design.md) | Per-user history, read rule, retention and test design (M4, TASK-34.5.2) |
@@ -80,6 +81,7 @@ README.md  ->  docs/index.md  ->  docs/codemap.md
 README.md  ->  docs/index.md  ->  docs/quality.md
 README.md  ->  docs/index.md  ->  docs/security.md
 README.md  ->  docs/index.md  ->  SECURITY.md
+README.md  ->  docs/index.md  ->  docs/security-architecture.md
 README.md  ->  docs/index.md  ->  docs/concept-authentication.md
 README.md  ->  docs/index.md  ->  docs/design-login-and-token-propagation.md
 README.md  ->  docs/index.md  ->  docs/design-per-user-history-and-test-design.md
