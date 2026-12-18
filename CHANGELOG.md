@@ -326,6 +326,13 @@ SemVer is binding for every project. Version tags use the format
   the invalidated and the absent path and prove that a store cannot
   interleave with the probe read (`BffSessionFilterProbeRaceTest`,
   `BffSessionServiceTest`).
+- WebUI sign-out form reset and stale responses
+  (`services/webui/app.js`, TASK-107): sign-out now also clears
+  the calculator form (both operands, the operator and the CSRF
+  field), and an epoch counter drops in-flight calculation and
+  history responses once the session ended, so a late answer can
+  no longer refill the result area or the history table of the
+  previous session.
 
 ### Security
 
