@@ -20,10 +20,13 @@
 # reported as drift (F2). The service `network_mode` is checked as well, so
 # `network_mode: host` on the idp cannot silently bypass nginx (F3).
 #
-# COMPOSE_FILE and override files are deliberately out of scope (F4): the
-# stack entry point scripts/compose-up.sh pins `-f podman-compose.yml`, and
-# an override file next to it is rejected below, so the drift check cannot be
-# bypassed unnoticed.
+# COMPOSE_FILE, override files and auto-loaded base files are in scope
+# (F1/F2 of TASK-115): the stack entry point scripts/compose-up.sh pins
+# `-f podman-compose.yml`, and the last test rejects every other file that
+# podman compose would merge next to it - the override names, the
+# auto-loaded base names (compose.yaml, compose.yml, docker-compose.yml,
+# docker-compose.yaml), a second -f in the script and COMPOSE_FILE - so the
+# drift check cannot be bypassed unnoticed.
 #
 # Drift this test catches: a second TRUSTED_PROXIES definition (another
 # service, a duplicated line), a changed prefix (/24 instead of /16), an
@@ -217,20 +220,52 @@ services:
 		{ echo "network_mode: host was not detected, got [$mode]" >&2; return 1; }
 }
 
-@test "no compose override file bypasses the drift check" {
-	found=""
+# unexpected_compose_files <dir>: compose files that podman compose would
+# auto-load or merge next to the pinned podman-compose.yml, one per line.
+# The base names matter because `podman-compose up` without -f picks them up
+# silently (F1 of TASK-115).
+unexpected_compose_files() {
+	local dir=$1 name
 	for name in \
+		compose.yaml compose.yml docker-compose.yml docker-compose.yaml \
 		podman-compose.override.yml podman-compose.override.yaml \
 		compose.override.yml compose.override.yaml \
 		docker-compose.override.yml docker-compose.override.yaml; do
-		if [ -e "$WT_ROOT/$name" ]; then
-			found="$found $name"
-		fi
+		[ -e "$dir/$name" ] && printf '%s\n' "$name"
 	done
-	[ -z "$found" ] ||
-		{ echo "override compose file(s) exist but this drift check only reads podman-compose.yml:$found" >&2; return 1; }
+	return 0
+}
 
-	# The entry point pins the file, which is why COMPOSE_FILE is out of scope.
-	grep -qE 'podman compose -f podman-compose\.yml' "$WT_ROOT/scripts/compose-up.sh" ||
+@test "no compose file selector bypasses the drift check" {
+	# Positive control: the detector sees a file that would displace the
+	# pin, so the empty result on the worktree root below is not vacuous.
+	mkdir -p "$BATS_TEST_TMPDIR/control"
+	: >"$BATS_TEST_TMPDIR/control/compose.yaml"
+	unexpected_compose_files "$BATS_TEST_TMPDIR/control" | grep -qx compose.yaml ||
+		{ echo "the auto-load detector misses compose.yaml" >&2; return 1; }
+
+	found="$(unexpected_compose_files "$WT_ROOT")"
+	[ -z "$found" ] ||
+		{ echo "compose file(s) exist but this drift check only reads podman-compose.yml:" >&2
+		  printf '%s\n' "$found" >&2; return 1; }
+
+	# The entry point pins the file and must stay the only file selector.
+	script="$WT_ROOT/scripts/compose-up.sh"
+	[ -f "$script" ] || { echo "not found: $script" >&2; return 1; }
+	grep -qE 'podman compose -f podman-compose\.yml' "$script" ||
 		{ echo "scripts/compose-up.sh no longer pins -f podman-compose.yml; COMPOSE_FILE may now select the stack" >&2; return 1; }
+
+	# A second -f would merge another file: './scripts/compose-up.sh
+	# -f other.yml up' reaches the pin because the script ends on "$@"
+	# (F2 of TASK-115).
+	flag_count="$(grep -oE '(^|[[:space:]])-f([[:space:]]|$)' "$script" | grep -c . || true)"
+	[ "$flag_count" -eq 1 ] ||
+		{ echo "scripts/compose-up.sh carries $flag_count -f flags, exactly the pinned one is allowed:" >&2
+		  grep -nE '(^|[[:space:]])-f([[:space:]]|$)' "$script" >&2; return 1; }
+
+	# COMPOSE_FILE would select the stack behind the pin's back.
+	if grep -q 'COMPOSE_FILE' "$script"; then
+		{ echo "scripts/compose-up.sh references COMPOSE_FILE; the pin can be bypassed:" >&2
+		  grep -n 'COMPOSE_FILE' "$script" >&2; return 1; }
+	fi
 }
