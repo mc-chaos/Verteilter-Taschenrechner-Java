@@ -46,7 +46,7 @@ setup() {
 	git -C "$TEST_REPO" config user.name "bats"
 	# Deterministic quoting of non-ASCII paths (F3).
 	git -C "$TEST_REPO" config core.quotePath true
-	cd "$TEST_REPO"
+	cd "$TEST_REPO" || return 1
 
 	mkdir -p services/webui tests/unit/webui
 	printf 'export const answer = 42;\n' >services/webui/app.js
