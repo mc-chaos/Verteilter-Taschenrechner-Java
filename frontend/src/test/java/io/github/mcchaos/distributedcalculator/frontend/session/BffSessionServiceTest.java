@@ -802,8 +802,8 @@ class BffSessionServiceTest {
         assertThat(servletSession.isInvalid()).isTrue();
         assertThat(service.load(servletSession)).isNull();
         assertThat(service.ensureFresh(servletSession))
-                .as("an invalidated session must not look like an absent one")
-                .isNotEqualTo(BffSessionService.State.ABSENT);
+                .as("an invalidated session must be reported as DESTROYED, not as absent")
+                .isEqualTo(BffSessionService.State.DESTROYED);
     }
 
     @Test
