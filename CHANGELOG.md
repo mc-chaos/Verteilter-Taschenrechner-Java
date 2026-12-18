@@ -340,6 +340,14 @@ SemVer is binding for every project. Version tags use the format
   history responses once the session ended, so a late answer can
   no longer refill the result area or the history table of the
   previous session.
+- BFF replaced session state (`BffSessionService.ensureFresh`,
+  `BffSessionFilter`, TASK-109): a refresh whose session record was
+  replaced by a parallel login now reports `REPLACED` instead of
+  `ACTIVE`. The filter rejects the request with 401 but does not
+  invalidate the `HttpSession`, so the new login's session survives;
+  previously the request could continue the filter chain with the
+  SecurityContext loaded from the old session. The state switch in the
+  filter stays exhaustive over the enum.
 
 ### Security
 
