@@ -44,9 +44,15 @@ public class SecurityContextUserTokenProvider implements UserTokenProvider {
         if (attributes instanceof ServletRequestAttributes servletAttributes) {
             HttpSession httpSession = servletAttributes.getRequest().getSession(false);
             if (httpSession != null) {
-                Object value = httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE);
-                if (value instanceof BffSession session) {
-                    return session.accessToken();
+                try {
+                    Object value = httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE);
+                    if (value instanceof BffSession session) {
+                        return session.accessToken();
+                    }
+                } catch (IllegalStateException invalidated) {
+                    // An invalidated session is absent, not an error (see
+                    // BffSessionService.load).
+                    return null;
                 }
             }
         }

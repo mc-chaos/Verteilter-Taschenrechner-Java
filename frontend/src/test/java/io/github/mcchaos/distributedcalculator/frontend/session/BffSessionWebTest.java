@@ -8,8 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.hamcrest.Matchers;
@@ -17,6 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -102,6 +109,43 @@ class BffSessionWebTest {
                 .andExpect(content().string(""));
 
         assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
+    void invalidatedSessionIsRejectedWithUnauthorizedAndNotServed() throws Exception {
+        // A container may still hand out the session object after it was
+        // invalidated (concurrent logout, expiry). The filter must end the
+        // request with 401 instead of a 500 or of continuing with the
+        // SecurityContext loaded from the dead session.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, new BffSession(
+                "user-1", List.of("ROLE_USER"), "access-1",
+                Instant.now(), Instant.now().plusSeconds(3600), "refresh-1", "id-1",
+                Instant.now(), Instant.now()));
+        servletSession.invalidate();
+        MockHttpServletRequest request = new MockHttpServletRequest() {
+            @Override
+            public HttpSession getSession(boolean create) {
+                return servletSession;
+            }
+        };
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicBoolean continued = new AtomicBoolean();
+        FilterChain chain = (req, res) -> continued.set(true);
+
+        BffSessionService service = new BffSessionService(
+                new SessionPolicy(),
+                token -> {
+                    throw new AssertionError("must not refresh");
+                },
+                Clock.systemUTC());
+        new BffSessionFilter(service).doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(
+                HttpServletResponse.SC_UNAUTHORIZED);
+        assertThat(continued)
+                .as("the request must not continue with the dead session")
+                .isFalse();
     }
 
     @Test

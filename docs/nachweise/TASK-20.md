@@ -4,7 +4,9 @@
 - **Milestone:** M1.2
 - **Date:** 2026-12-11
 - **Branch:** `M1/task-20-walking-skeleton`
-- **Commits:** `695c9a3` (SOAP header fixes), `1014a55`/`f610201` (E2E tests), `cf5b656` (compose credentials), `355acb7` (OTLP endpoint), `b189a6f` (trace propagation)
+- **Commits:** `695c9a3` (SOAP header fixes), `1014a55`/`f610201` (E2E
+  tests), `cf5b656` (compose credentials), `355acb7` (OTLP endpoint),
+  `b189a6f` (trace propagation)
 
 ## Test gate evidence
 
@@ -30,11 +32,15 @@ One calculation, correlation id `ee0c7fac-b02b-4666-bb32-c785d10687f6`:
 | frontend | `http post /api/calculate` | `df64d7382ec692b056e0b51beb7e6783` | `cef291899f56372b` |
 | backend | `calculate` | `df64d7382ec692b056e0b51beb7e6783` | `3deaf58d5770295a` |
 
-Same trace id, different span ids; correlation id present as an attribute on both spans. Collector evidence: `tmp/validator/` (no collector export file present in tmp; counts only).
+Same trace id, different span ids; correlation id present as an attribute on
+both spans. Collector evidence: `tmp/validator/` (no collector export file
+present in tmp; counts only).
 
 ## Known deviation
 
-The nginx-injected `traceparent` uses a 32-hex span id instead of the W3C 16-hex form. `docs/SPECS.md` (FR-26, NFR-20) requires no specific format, so this is not a defect.
+The nginx-injected `traceparent` uses a 32-hex span id instead of the W3C
+16-hex form. `docs/SPECS.md` (FR-26, NFR-20) requires no specific format, so
+this is not a defect.
 
 ## How to verify
 

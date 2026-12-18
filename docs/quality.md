@@ -29,8 +29,8 @@ every configured entry exists and is executable.
 
 ## 2. Checks before commit
 
-`pre-commit` checks only staged files, not the whole tree. The sole exception
-is MegaLinter, which checks the whole tree because this version cannot accept
+`pre-commit` checks only staged files, not the whole tree. The exception is
+MegaLinter, which checks the whole tree because this version cannot accept
 a file list.
 
 | Hook | Check | Behavior |
@@ -38,11 +38,12 @@ a file list.
 | `pre-commit/010-lint-and-format` | YAML: staged `*.yml` and `*.yaml` with `yamllint` | Missing `yamllint`: hint, no blocker |
 | `pre-commit/010-lint-and-format` | JSON: staged `*.json` with `python3 -m json.tool`, excluding `tsconfig*.json` | `*.jsonc` excluded; missing `python3`: hint, no blocker |
 | `pre-commit/010-lint-and-format` | Markdown: `markdownlint` | Hint only, no blocker |
-| `pre-commit/010-lint-and-format` | MegaLinter over the whole tree (sole exception to the restriction to staged files) | Only if installed; if missing: hint |
+| `pre-commit/010-lint-and-format` | MegaLinter over the whole tree (exception to the restriction to staged files) | Only if installed; if missing: hint |
 | `pre-commit/020-hygiene` | Conflict markers, case duplicates against the index and files over 1 MiB, each for staged files | Blocks the commit |
 | `pre-commit/030-secret-scan` | Staged diff | Local `gitleaks git --staged`, then Podman image, then minimal fallback on the diff |
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
+| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test tests/unit/webui/*.test.mjs` on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); a failing test blocks the commit |
 
 `pre-commit/020-hygiene` and `commit-msg/020-role-write-scope` require Bash
 4.4 or newer because they use `mapfile -d`. The other hooks with `mapfile`
@@ -142,7 +143,38 @@ environment, not in the project.
 - One topic per file; speaking file names.
 - Comments explain the why, not the what.
 
-## 9. Further documents
+## 9. GitHub workflows
+
+The approved workflow set lives under `.github/workflows/` (TASK-66):
+
+| Workflow | Purpose | Trigger |
+| --- | --- | --- |
+| `dependency-review.yml` | Reviews dependency changes of a pull request | `pull_request` |
+| `shellcheck.yml` | Lints `*.sh` and `*.bats` files | push to `main`, `pull_request` |
+| `markdownlint.yml` | Lints Markdown with `.markdownlint.yaml` | push to `main`, `pull_request` |
+| `actionlint.yml` | Lints the GitHub Actions workflows | push to `main`, `pull_request` |
+| `hadolint.yml` | Lints Containerfiles and Dockerfiles | push to `main`, `pull_request` |
+| `scorecard.yml` | OpenSSF Scorecard supply-chain analysis, SARIF upload | push to `main`, weekly, `branch_protection_rule` |
+| `commitlint.yml` | Lints commit messages (Conventional Commits) | `pull_request` |
+| `release.yml` | Checks the tag against `VERSION`, creates a GitHub release | push of tags `v*` |
+| `coverage.yml` | Builds with Maven and uploads JaCoCo/Surefire reports if present | push to `main`, `pull_request` |
+| `lychee.yml` | Checks Markdown links, excluding localhost links | push to `main`, `pull_request` |
+
+`markdownlint.yml` excludes `backlog/**`, `megalinter-reports/**`, the
+generated `codemap.md` files (`codemap.md`, `**/codemap.md`) and
+`.agents/**` (foreign skill documentation) via negative globs, because
+the `ignores` key of `.markdownlint.yaml` is not applied when the file is
+passed via `--config`. Gate reports under `review/` are not excluded and
+must be written markdownlint-conform (MD013 with 80 characters, MD018,
+MD038, …).
+
+`shellcheck.yml` keeps a documented baseline: six exact findings
+(file:line:col:code) outside the workflow owner's write authority
+(`tests/`, `.agents/`) are listed in the workflow script. They are not
+excluded by path, so a new finding or a shifted line still fails the
+check; fixing the baselined findings belongs to their owners.
+
+## 10. Further documents
 
 - [Test concept](testing.md)
 - [Observability concept](observability.md)

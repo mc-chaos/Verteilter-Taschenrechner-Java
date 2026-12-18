@@ -12,7 +12,9 @@
 - `./mvnw test` → Exit 0, `BUILD SUCCESS`; Surefire backend 18 Tests,
   frontend 25 Tests, gesamt 43, 0 Failures (eigener Lauf; deckt sich mit dem
   Validator-Gate `./mvnw clean verify`, Exit 0).
-- Keine neuen `TODO`-Kommentare ohne Task (`grep -rn TODO backend/src frontend/src services/webui tests/e2e` → keine Treffer).
+- Keine neuen `TODO`-Kommentare ohne Task
+  (`grep -rn TODO backend/src frontend/src services/webui tests/e2e` →
+  keine Treffer).
 
 ## Auflagen aus dem Erstvotum — geschlossen
 

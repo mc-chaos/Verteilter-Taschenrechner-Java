@@ -9,7 +9,7 @@
 ## Befunde
 
 Geprüfter Stand: Worktree `worktrees/m0-task-2-env`, Branch `M0/task-2-env`;
-`git status --short --branch` → ` M docs/tools.md`, `?? .mvn/`, `?? mvnw`,
+`git status --short --branch` →  `M docs/tools.md`, `?? .mvn/`, `?? mvnw`,
 `?? mvnw.cmd`. Vorvotum des Test-Gates (Validator): `pass` — `markdownlint`
 Exit 0 ohne Befunde, `./mvnw --version` Exit 0 mit `Apache Maven 3.10.3` und
 `Java version: 25.0.5.1`, alle 6 relativen Links auflösbar. Keine Auflagen

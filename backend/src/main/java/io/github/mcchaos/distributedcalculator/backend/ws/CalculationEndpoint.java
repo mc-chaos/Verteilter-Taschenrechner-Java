@@ -15,6 +15,7 @@ import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.context.propagation.TextMapPropagator;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.UUID;
 import javax.xml.namespace.QName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,6 +50,9 @@ public class CalculationEndpoint {
     private static final String TRACE_PARENT = "traceparent";
 
     private static final QName TRACE_PARENT_QNAME = new QName(NAMESPACE, TRACE_PARENT);
+
+    /** Width of {@code correlation_id VARCHAR(255)}. */
+    private static final int MAX_CORRELATION_ID_LENGTH = 255;
 
     private static final TextMapPropagator PROPAGATOR = W3CTraceContextPropagator.getInstance();
 
@@ -168,11 +172,22 @@ public class CalculationEndpoint {
     }
 
     private static String correlationId(SoapHeaderElement header) {
-        if (header == null) {
-            return null;
+        String value = header == null ? null : header.getText();
+        if (value == null || value.isBlank()) {
+            throw new MissingCorrelationIdException();
         }
-        String value = header.getText();
-        return value == null || value.isBlank() ? null : value.trim();
+        String correlationId = value.trim();
+        if (correlationId.length() > MAX_CORRELATION_ID_LENGTH) {
+            // The column is correlation_id VARCHAR(255): a longer value would
+            // fail in the repository as an unhandled server fault.
+            throw new InvalidCorrelationIdException();
+        }
+        try {
+            UUID.fromString(correlationId);
+        } catch (IllegalArgumentException notAUuid) {
+            throw new InvalidCorrelationIdException();
+        }
+        return correlationId;
     }
 
     private static String childText(Element parent, String localName) {

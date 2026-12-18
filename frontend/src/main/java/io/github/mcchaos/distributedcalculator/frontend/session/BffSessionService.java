@@ -7,10 +7,14 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.web.client.HttpClientErrorException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -37,12 +41,22 @@ public class BffSessionService {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     /**
-     * Locks that serialize the work on one session. The session id selects the
-     * lock; a fixed stripe count keeps the registry bounded instead of leaking
-     * one lock per session.
+     * Locks that serialize the work on one session. The identity of the
+     * session object selects the lock; a fixed stripe count keeps the registry
+     * bounded instead of leaking one lock per session. The id is deliberately
+     * not used: {@code changeSessionId()} rotates it on the same session, and
+     * the lock must stay the same for the whole session.
      */
     private static final int LOCK_STRIPES = 64;
     private static final Object[] SESSION_LOCKS = createLocks();
+
+    /**
+     * Sessions with a token refresh in flight. The marker is set under the
+     * session lock and removed when the IdP call returns; a second request of
+     * the same session is served with the current tokens instead of waiting
+     * for the IdP.
+     */
+    private final Set<Object> refreshesInFlight = ConcurrentHashMap.newKeySet();
 
     private final SessionPolicy policy;
     private final TokenRefreshClient refreshClient;
@@ -57,22 +71,54 @@ public class BffSessionService {
     }
 
     public void store(HttpSession httpSession, BffSession bffSession) {
-        httpSession.setAttribute(SESSION_ATTRIBUTE, bffSession);
+        // The same lock as ensureFresh: a login must not slip between the
+        // re-read and the invalidation of a refresh that lost its grant.
+        synchronized (lockFor(httpSession)) {
+            httpSession.setAttribute(SESSION_ATTRIBUTE, bffSession);
+        }
     }
 
     public BffSession load(HttpSession httpSession) {
         if (httpSession == null) {
             return null;
         }
-        Object value = httpSession.getAttribute(SESSION_ATTRIBUTE);
-        return value instanceof BffSession bffSession ? bffSession : null;
+        try {
+            Object value = httpSession.getAttribute(SESSION_ATTRIBUTE);
+            return value instanceof BffSession bffSession ? bffSession : null;
+        } catch (IllegalStateException invalidated) {
+            // A concurrent logout or the container ended the session between
+            // lookup and read: it is gone, not an error.
+            return null;
+        }
+    }
+
+    /**
+     * Whether the container has already invalidated the session, so that any
+     * read fails. {@link #load(HttpSession)} reports such a session as absent;
+     * the filter uses this to reject the request instead of serving it.
+     */
+    boolean isInvalidated(HttpSession httpSession) {
+        if (httpSession == null) {
+            return false;
+        }
+        try {
+            httpSession.getAttribute(SESSION_ATTRIBUTE);
+            return false;
+        } catch (IllegalStateException invalidated) {
+            return true;
+        }
     }
 
     public State ensureFresh(HttpSession httpSession) {
-        // Two requests of the same browser session must not invalidate twice
-        // or refresh twice: both would read the old record and act on it.
-        synchronized (lockFor(httpSession)) {
-            BffSession session = load(httpSession);
+        // The lock serializes the reads and writes of the session record, but
+        // it is never held across the IdP call: a hanging IdP must not block a
+        // second request of the same browser session.
+        Object lock = lockFor(httpSession);
+        Object sessionKey = sessionKey(httpSession);
+        BffSession session;
+        String refreshCredential;
+        synchronized (lock) {
+            session = load(httpSession);
             if (session == null) {
                 return State.ABSENT;
             }
@@ -92,32 +138,183 @@ public class BffSessionService {
             if (session.refreshToken() == null || session.refreshToken().isBlank()) {
                 return destroy(httpSession);
             }
+            if (!refreshesInFlight.add(sessionKey)) {
+                // Another request of this session is already refreshing at the
+                // IdP. Waiting for it would hold this request for the whole IdP
+                // round trip, so it is served with the current tokens; the
+                // refresh in flight applies its result under the lock.
+                policy.recordActivity(session, now);
+                return State.ACTIVE;
+            }
+            refreshCredential = session.refreshToken();
+        }
 
+        try {
+            TokenResponse tokens;
             try {
-                TokenResponse tokens = refreshClient.refresh(session.refreshToken());
-                if (rolesChanged(session, tokens.accessToken())) {
+                tokens = refreshClient.refresh(refreshCredential);
+            } catch (RuntimeException error) {
+                if (isInvalidGrant(error)) {
+                    // The IdP refused the grant of the session that started
+                    // the refresh. A parallel login stores its record under
+                    // the session lock, so the first read runs without the
+                    // lock to let that login finish. The decision then uses a
+                    // second read under the lock: a record replaced in
+                    // between belongs to the fresh login and must not be
+                    // invalidated.
+                    BffSession reRead = load(httpSession);
+                    if (reRead == null) {
+                        // The record is already gone (logout or the
+                        // container ended the session): the HttpSession may
+                        // already carry a parallel login, so it is left
+                        // alone instead of being invalidated.
+                        return State.ABSENT;
+                    }
+                    if (!isSameSession(session, reRead, refreshCredential)) {
+                        return State.ACTIVE;
+                    }
+                    synchronized (lock) {
+                        BffSession current = load(httpSession);
+                        if (current == null) {
+                            return State.ABSENT;
+                        }
+                        if (!isSameSession(session, current, refreshCredential)) {
+                            return State.ACTIVE;
+                        }
+                        // Still the same session: the refresh token is dead
+                        // and only a new sign-in helps.
+                        return destroy(httpSession);
+                    }
+                }
+                // A transient IdP error (I/O, 5xx, another OAuth2 error
+                // code) must not end the session: the old tokens stay,
+                // nothing is booked as fresh, and the next request retries.
+                return State.ACTIVE;
+            }
+
+            synchronized (lock) {
+                // Re-read after the IdP call: the session may have been
+                // destroyed or replaced meanwhile, and only this request holds
+                // the in-flight marker.
+                BffSession current = load(httpSession);
+                if (current == null) {
+                    return State.ABSENT;
+                }
+                if (!isSameSession(session, current, refreshCredential)) {
+                    // Another login replaced the session record while the IdP
+                    // call ran: the tokens belong to the old session and are
+                    // discarded. The new session stays untouched.
+                    return State.ACTIVE;
+                }
+                Instant appliedAt = clock.instant();
+                if (!policy.canRefresh(current, appliedAt)) {
+                    return destroy(httpSession);
+                }
+                if (rolesChanged(current, tokens.accessToken())) {
                     // The authorities in the SecurityContext still come from
                     // the login, so a role change cannot be applied in place:
                     // the session is dropped and the next request needs a new
                     // sign-in.
                     return destroy(httpSession);
                 }
-                if (!idTokenIssuerMatches(session, tokens.idToken())) {
+                if (!idTokenIssuerMatches(current, tokens.idToken())) {
                     // Same fail-closed rule as a refused refresh: a rotated id
                     // token from another issuer is never adopted.
                     return destroy(httpSession);
                 }
-                session.applyRefresh(
+                current.applyRefresh(
                         tokens.accessToken(),
                         tokens.accessTokenIssuedAt(),
                         tokens.accessTokenExpiresAt(),
                         tokens.refreshToken(),
                         tokens.idToken());
-                policy.recordRefresh(session, now);
+                policy.recordRefresh(current, appliedAt);
                 return State.REFRESHED;
-            } catch (RuntimeException error) {
-                return destroy(httpSession);
             }
+        } finally {
+            refreshesInFlight.remove(sessionKey);
+        }
+    }
+
+    /**
+     * Whether the record re-read after the IdP call still belongs to the
+     * refresh that was started: same subject and same refresh credential. A
+     * concurrent login replaces the session attribute with a new record.
+     */
+    private static boolean isSameSession(BffSession started, BffSession current,
+                                         String refreshCredential) {
+        return Objects.equals(started.subject(), current.subject())
+                && Objects.equals(current.refreshToken(), refreshCredential);
+    }
+
+    /**
+     * Identifies one browser session for the in-flight marker. The identity
+     * of the session object is used, not its id: {@code changeSessionId()}
+     * rotates the id on the same session, and the marker must follow the
+     * session, not the id.
+     */
+    private static Object sessionKey(HttpSession httpSession) {
+        return new SessionIdentity(httpSession);
+    }
+
+    /** Identity-based key: equal only for the same session object. */
+    private record SessionIdentity(HttpSession session) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof SessionIdentity identity && identity.session == session;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(session);
+        }
+    }
+
+
+    /**
+     * Whether a failed refresh was refused with {@code invalid_grant}.
+     *
+     * <p>The refresh client wraps the HTTP error in a
+     * {@link RefreshFailedException}; the OAuth2 error code is read from the
+     * cause chain, either from an {@link OAuth2AuthenticationException} or
+     * from the {@code error} field of a 400/401 response body of the token
+     * endpoint. Anything that cannot be read as such a code is not an
+     * {@code invalid_grant}.</p>
+     */
+    private static boolean isInvalidGrant(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            if (current instanceof OAuth2AuthenticationException oauth2
+                    && "invalid_grant".equals(oauth2.getError().getErrorCode())) {
+                return true;
+            }
+            if (current instanceof HttpClientErrorException clientError
+                    && (clientError.getStatusCode().value() == 400
+                            || clientError.getStatusCode().value() == 401)
+                    && oauth2ErrorCode(clientError.getResponseBodyAsString())
+                            .filter("invalid_grant"::equals)
+                            .isPresent()) {
+                return true;
+            }
+            if (current.getCause() == current) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /** Reads the OAuth2 {@code error} code from a token endpoint error body. */
+    private static Optional<String> oauth2ErrorCode(String body) {
+        if (body == null || body.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            JsonNode payload = MAPPER.readTree(body);
+            JsonNode error = payload == null ? null : payload.path("error");
+            return error != null && error.isTextual() && !error.asText().isBlank()
+                    ? Optional.of(error.asText())
+                    : Optional.empty();
+        } catch (RuntimeException parseError) {
+            return Optional.empty();
         }
     }
 
@@ -133,8 +330,10 @@ public class BffSessionService {
     }
 
     private static Object lockFor(HttpSession httpSession) {
-        String id = httpSession.getId();
-        int hash = id != null ? id.hashCode() : System.identityHashCode(httpSession);
+        // Object identity, not the id: changeSessionId() rotates the id on
+        // the same session and all requests of the session must share the
+        // lock.
+        int hash = System.identityHashCode(httpSession);
         return SESSION_LOCKS[Math.floorMod(hash, SESSION_LOCKS.length)];
     }
 
@@ -199,15 +398,15 @@ public class BffSessionService {
      * Whether a refreshed access token carries a different role set than the
      * session.
      *
-     * <p>An unreadable token (not a JWT) yields no role information and is
-     * treated as unchanged: the token comes straight from the IdP token
-     * endpoint over the server-side TLS connection, and only its claim is read
-     * here to notice a change, not to authorize. Same trust argument as
-     * {@code OtlpTokenInspector}.</p>
+     * <p>An unreadable token (opaque, JWE or otherwise not a readable JWT)
+     * carries no role information. Treating it as unchanged would keep stale
+     * roles in the session, so it counts as a change (fail-closed): the
+     * caller destroys the session and the next request needs a new sign-in.
+     * A readable token is compared by its role set.</p>
      */
     static boolean rolesChanged(BffSession session, String accessToken) {
         Optional<Set<String>> refreshed = rolesFromAccessToken(accessToken);
-        return refreshed.isPresent() && !refreshed.get().equals(sessionRoles(session));
+        return refreshed.isEmpty() || !refreshed.get().equals(sessionRoles(session));
     }
 
     private static Set<String> sessionRoles(BffSession session) {
@@ -230,6 +429,9 @@ public class BffSessionService {
         } catch (RuntimeException error) {
             return Optional.empty();
         }
+        if (payload == null) {
+            return Optional.empty();
+        }
         List<String> raw = new ArrayList<>();
         JsonNode claim = payload.path(RolesClaimConverter.ROLES_CLAIM);
         if (claim.isArray()) {
@@ -248,11 +450,21 @@ public class BffSessionService {
      * @return the id token for {@code id_token_hint}, or {@code null}
      */
     public String endSession(HttpSession httpSession) {
-        BffSession session = load(httpSession);
-        String idToken = session == null ? null : session.idToken();
-        if (httpSession != null) {
-            httpSession.invalidate();
+        if (httpSession == null) {
+            return null;
         }
-        return idToken;
+        // Same read-then-invalidate pattern as ensureFresh: the lock keeps a
+        // parallel login from storing a record between read and logout.
+        synchronized (lockFor(httpSession)) {
+            BffSession session = load(httpSession);
+            String idToken = session == null ? null : session.idToken();
+            try {
+                httpSession.invalidate();
+            } catch (IllegalStateException alreadyInvalidated) {
+                // A concurrent logout or the container ended the session
+                // first: there is nothing left to end.
+            }
+            return idToken;
+        }
     }
 }

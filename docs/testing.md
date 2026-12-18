@@ -125,6 +125,13 @@ The project documents the concretely chosen tools and commands:
 - **Assertion library:** `{{assertion-library}}`
 - **Runner command:** `{{runner-command}}`
 - **Command for hook or CI:** `{{gate-test-command}}`
+- **WebUI JavaScript gate command:** `node --test tests/unit/webui/*.test.mjs`
+  The pre-commit hook `.githooks/hooks/pre-commit/060-webui-js-tests`
+  executes this command only when staged changes touch `services/webui/**`
+  or `tests/unit/webui/**`, against the index state exported to a scratch
+  directory. It requires `node` on `PATH` and Node 18 or newer
+  (`node --test` requires 18). Without `node` the hook skips the WebUI
+  JavaScript tests with a notice; Node older than 18 blocks the commit.
 
 The gate configuration must execute the same documented test assignment.
 Tool and command names are project-specific; this concept prescribes no
@@ -156,6 +163,14 @@ without a documented decision already count as a rule violation.
 Before a merge the tests relevant to the change must run successfully. The
 project defines which unit, integration and end-to-end tests are mandatory
 in the hook or in CI; a skipped level is justified per section 2.
+
+The WebUI JavaScript unit tests are mandatory in the hook for staged
+changes under `services/webui/**` or `tests/unit/webui/**`:
+`node --test tests/unit/webui/*.test.mjs`, executed by the pre-commit hook
+`.githooks/hooks/pre-commit/060-webui-js-tests` against the index state.
+The hook requires `node` and Node 18 or newer. Without `node` on `PATH` the
+hook skips the tests with a notice; it is not a hard gate without `node`.
+The `CI` workflow also runs the tests with Node 22.
 
 For the gate evidence at least the following are recorded:
 

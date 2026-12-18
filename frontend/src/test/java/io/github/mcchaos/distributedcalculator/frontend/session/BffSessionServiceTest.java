@@ -7,14 +7,24 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
 class BffSessionServiceTest {
 
@@ -22,6 +32,7 @@ class BffSessionServiceTest {
 
     private final SessionPolicy policy = new SessionPolicy();
     private final HttpSession httpSession = mock(HttpSession.class);
+    private BffSessionService refreshService;
 
     private BffSession session(Instant idpStart) {
         return session(idpStart, "id-1");
@@ -77,18 +88,150 @@ class BffSessionServiceTest {
                 policy,
                 token -> {
                     assertThat(token).isEqualTo("refresh-1");
-                    return new TokenResponse("access-2", "refresh-2", null,
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
                             now, now.plusSeconds(3600));
                 },
                 Clock.fixed(now, ZoneOffset.UTC));
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
-        assertThat(stored[0].accessToken()).isEqualTo("access-2");
+        assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
         assertThat(stored[0].refreshToken()).isEqualTo("refresh-2");
         assertThat(stored[0].refreshTokenIssuedAt()).isEqualTo(now);
         assertThat(stored[0].lastAccessAt()).isEqualTo(now);
         assertThat(stored[0].bffSessionStartedAt()).isEqualTo(START);
         verify(httpSession, never()).invalidate();
+    }
+
+    @Test
+    void refreshAdoptsTheRotatedRefreshTokenSoTheOldOneIsNeverReused() {
+        // The IdP rotates the refresh token on every grant. The session must
+        // adopt the new credential: presenting the retired one again would be
+        // refused by the IdP (reuse detection) and end the session.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+
+        List<String> presented = new ArrayList<>();
+        Instant firstRefresh = START.plusSeconds(1800);
+        BffSessionService first = new BffSessionService(
+                policy,
+                token -> {
+                    presented.add(token);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            firstRefresh, firstRefresh.plusSeconds(3600));
+                },
+                Clock.fixed(firstRefresh, ZoneOffset.UTC));
+        assertThat(first.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+
+        Instant secondRefresh = firstRefresh.plusSeconds(1800);
+        BffSessionService second = new BffSessionService(
+                policy,
+                token -> {
+                    presented.add(token);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-3", null,
+                            secondRefresh, secondRefresh.plusSeconds(3600));
+                },
+                Clock.fixed(secondRefresh, ZoneOffset.UTC));
+        assertThat(second.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
+
+        assertThat(presented)
+                .as("the second refresh must present the rotated token, not the retired one")
+                .containsExactly("refresh-1", "refresh-2");
+    }
+
+    @Test
+    void refreshResultIsDiscardedWhenANewLoginReplacedTheSession() {
+        // A concurrent login installs a new session record while the IdP call
+        // of the old one is still running. The rotated tokens belong to the
+        // old session and must not overwrite the new one.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    stored[0] = replacement;
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(stored[0]).isSameAs(replacement);
+        assertThat(stored[0].accessToken()).isEqualTo("access-new");
+        assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
+        verify(httpSession, never()).invalidate();
+    }
+
+    @Test
+    void refreshResultIsDiscardedWhenTheSameUserSignedInAgain() {
+        // A re-login of the same user keeps the subject but installs a new
+        // refresh token. The old refresh result must still be discarded: the
+        // subject alone does not identify the session.
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-1", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    stored[0] = replacement;
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(stored[0]).isSameAs(replacement);
+        assertThat(stored[0].accessToken()).isEqualTo("access-new");
+        assertThat(stored[0].refreshToken()).isEqualTo("refresh-new");
+        verify(httpSession, never()).invalidate();
+    }
+
+    @Test
+    void successfulRefreshOfAReplacedSessionIsDiscardedAndLeavesTheNewLoginUntouched() {
+        // A new login replaces the session record while the IdP call of the
+        // old one still runs. The successful refresh result belongs to the
+        // old session: it must be discarded, and the new login must stay
+        // untouched - no token overwrite, no clock reset, no invalidation.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    assertThat(token).isEqualTo("refresh-1");
+                    servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
+                    return new TokenResponse(accessTokenWithRoles("user"), "refresh-2", null,
+                            now, now.plusSeconds(3600));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(servletSession.isInvalid())
+                .as("a discarded refresh must not invalidate the session")
+                .isFalse();
+        assertThat(service.load(servletSession)).isSameAs(replacement);
+        assertThat(replacement.accessToken()).isEqualTo("access-new");
+        assertThat(replacement.refreshToken()).isEqualTo("refresh-new");
+        assertThat(replacement.refreshTokenIssuedAt()).isEqualTo(now);
+        assertThat(replacement.lastAccessAt()).isEqualTo(now);
     }
 
     @Test
@@ -129,13 +272,241 @@ class BffSessionServiceTest {
     }
 
     @Test
-    void refusedRefreshDestroysTheSession() {
+    void unchangedReadableAccessTokenIsNotAChange() {
+        assertThat(BffSessionService.rolesChanged(session(START), accessTokenWithRoles("user")))
+                .isFalse();
+    }
+
+    @Test
+    void opaqueAccessTokenIsTreatedAsAChange() {
+        // An unreadable token carries no role information. Treating it as
+        // unchanged would keep stale roles in the session, so it must fail
+        // closed and count as a role change.
+        assertThat(BffSessionService.rolesChanged(session(START), "opaque-access-token"))
+                .isTrue();
+    }
+
+    @Test
+    void jweAccessTokenIsTreatedAsAChange() {
+        // A JWE has five parts; its second part is not a readable JWT payload.
+        String jwe = "eyJhbGciOiJSU0EtT0FFUCJ9."
+                + base64Url("not-a-json-payload") + ".iv.ciphertext.tag";
+
+        assertThat(BffSessionService.rolesChanged(session(START), jwe)).isTrue();
+    }
+
+    @Test
+    void emptyPayloadSegmentIsTreatedAsAChange() {
+        // An empty payload carries no role information and must not throw:
+        // it fails closed like any other unreadable token.
+        assertThat(BffSessionService.rolesChanged(session(START), "header..signature")).isTrue();
+        assertThat(BffSessionService.rolesChanged(session(START), "a..c")).isTrue();
+    }
+
+    @Test
+    void transientIoErrorOnRefreshKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new ResourceAccessException("I/O error on POST request",
+                            new IOException("Connection reset by peer")));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void transientIdpServerErrorOnRefreshKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpServerErrorException.create(
+                            HttpStatus.SERVICE_UNAVAILABLE, "503 Service Unavailable",
+                            HttpHeaders.EMPTY, new byte[0], StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void oauth2ErrorOtherThanInvalidGrantKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new OAuth2AuthenticationException(
+                            new OAuth2Error("temporarily_unavailable")));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void invalidGrantOnRefreshDestroysTheSession() {
+        // The IdP refuses the grant: the refresh token is dead and only a new
+        // sign-in helps. Modelled as the real client reports it - a
+        // RefreshFailedException around the 400 response of the token endpoint.
         BffSessionService service = service(START.plusSeconds(1800), token -> {
-            throw new RefreshFailedException("invalid_grant", null);
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            "{\"error\":\"invalid_grant\",\"error_description\":\"Token is not active\"}"
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
         });
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
         verify(httpSession).invalidate();
+    }
+
+    @Test
+    void unauthorizedInvalidGrantBodyDestroysTheSession() {
+        // The token endpoint may answer 401 as well; the body carries the code.
+        BffSessionService service = service(START.plusSeconds(1800), token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.UNAUTHORIZED, "401 Unauthorized", HttpHeaders.EMPTY,
+                            "{\"error\":\"invalid_grant\"}".getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+    }
+
+    @Test
+    void oauth2InvalidGrantDestroysTheSession() {
+        BffSessionService service = service(START.plusSeconds(1800), token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    new OAuth2AuthenticationException(new OAuth2Error("invalid_grant")));
+        });
+
+        assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.DESTROYED);
+        verify(httpSession).invalidate();
+    }
+
+    @Test
+    void invalidGrantOfAReplacedSessionKeepsTheNewLogin() {
+        // A refresh of user A hangs at the IdP while user B signs in in the
+        // same browser and replaces the session record. When the IdP then
+        // refuses A's grant, only the session that started the refresh may
+        // be destroyed: the fresh login of B must survive.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+        BffSession replacement = new BffSession(
+                "user-2", List.of("ROLE_USER"), "access-new",
+                now, now.plusSeconds(3600), "refresh-new", "id-new", now, now);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    // The parallel login installs the new session while the
+                    // IdP call of the old one is still running.
+                    servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, replacement);
+                    throw new RefreshFailedException("Refresh token grant refused",
+                            HttpClientErrorException.create(
+                                    HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                                    "{\"error\":\"invalid_grant\"}"
+                                            .getBytes(StandardCharsets.UTF_8),
+                                    StandardCharsets.UTF_8));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession)).isEqualTo(BffSessionService.State.ACTIVE);
+        assertThat(servletSession.isInvalid())
+                .as("the new login must not be invalidated by the failed refresh of the old one")
+                .isFalse();
+        assertThat(service.load(servletSession)).isSameAs(replacement);
+    }
+
+    @Test
+    void invalidGrantAfterTheSessionRecordWasRemovedDoesNotInvalidateTheSession() {
+        // A parallel login or logout removes the record while the refresh of
+        // the old session hangs at the IdP. When its grant is then refused,
+        // no record of this refresh is left: the HttpSession may already
+        // carry the parallel login, so it must not be invalidated. Today the
+        // catch destroys it.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        Instant now = START.plusSeconds(1800);
+
+        BffSessionService service = new BffSessionService(
+                policy,
+                token -> {
+                    servletSession.removeAttribute(BffSessionService.SESSION_ATTRIBUTE);
+                    throw new RefreshFailedException("Refresh token grant refused",
+                            HttpClientErrorException.create(
+                                    HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                                    "{\"error\":\"invalid_grant\"}"
+                                            .getBytes(StandardCharsets.UTF_8),
+                                    StandardCharsets.UTF_8));
+                },
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        assertThat(service.ensureFresh(servletSession))
+                .as("a refresh whose record is already gone reports the session as absent")
+                .isEqualTo(BffSessionService.State.ABSENT);
+        assertThat(servletSession.isInvalid())
+                .as("a removed record must not lead to invalidating a possibly replaced session")
+                .isFalse();
+    }
+
+    @Test
+    void badRequestWithAnEmptyBodyKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            new byte[0], StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void badRequestWithANonJsonBodyKeepsTheSession() {
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            "<html><body>Bad Request</body></html>"
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
+    }
+
+    @Test
+    void temporarilyUnavailableWithInvalidGrantInTheDescriptionKeepsTheSession() {
+        // Only the error code decides. The substring in the description is
+        // prose and must not destroy the session.
+        BffSession stored = sessionKeptAcrossRefresh(token -> {
+            throw new RefreshFailedException("Refresh token grant refused",
+                    HttpClientErrorException.create(
+                            HttpStatus.BAD_REQUEST, "400 Bad Request", HttpHeaders.EMPTY,
+                            ("{\"error\":\"temporarily_unavailable\","
+                                    + "\"error_description\":\"upstream said invalid_grant\"}")
+                                    .getBytes(StandardCharsets.UTF_8),
+                            StandardCharsets.UTF_8));
+        });
+
+        assertThat(refreshService.ensureFresh(httpSession))
+                .isEqualTo(BffSessionService.State.ACTIVE);
+        verify(httpSession, never()).invalidate();
+        assertStaleTokensWereNotBookedAsFresh(stored);
     }
 
     @Test
@@ -192,7 +563,7 @@ class BffSessionServiceTest {
         Instant now = START.plusSeconds(1800);
         BffSessionService service = new BffSessionService(
                 policy,
-                token -> new TokenResponse("access-2", "refresh-2",
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2",
                         idTokenWithIssuer("https://evil.example/auth/v1/"),
                         now, now.plusSeconds(3600)),
                 Clock.fixed(now, ZoneOffset.UTC));
@@ -212,14 +583,14 @@ class BffSessionServiceTest {
         Instant now = START.plusSeconds(1800);
         BffSessionService service = new BffSessionService(
                 policy,
-                token -> new TokenResponse("access-2", "refresh-2",
+                token -> new TokenResponse(accessTokenWithRoles("user"), "refresh-2",
                         idTokenWithIssuer("https://idp.example/auth/v1/"),
                         now, now.plusSeconds(3600)),
                 Clock.fixed(now, ZoneOffset.UTC));
 
         assertThat(service.ensureFresh(httpSession)).isEqualTo(BffSessionService.State.REFRESHED);
         verify(httpSession, never()).invalidate();
-        assertThat(stored[0].accessToken()).isEqualTo("access-2");
+        assertThat(stored[0].accessToken()).isEqualTo(accessTokenWithRoles("user"));
     }
 
     @Test
@@ -232,6 +603,61 @@ class BffSessionServiceTest {
 
         assertThat(service.endSession(httpSession)).isEqualTo("id-1");
         verify(httpSession).invalidate();
+    }
+
+    @Test
+    void loadOfAnAlreadyInvalidatedSessionReturnsNull() {
+        // A concurrent logout or the container can invalidate the session
+        // between lookup and read. A real session object rejects the read with
+        // IllegalStateException; load must report it as gone instead.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        servletSession.invalidate();
+        BffSessionService service = new BffSessionService(
+                policy, token -> {
+                    throw new AssertionError("must not refresh");
+                }, Clock.fixed(START, ZoneOffset.UTC));
+
+        assertThat(service.load(servletSession)).isNull();
+    }
+
+    @Test
+    void endSessionOfAnAlreadyInvalidatedSessionDoesNotFail() {
+        // Logout must not answer 500 just because another request or the
+        // container ended the session first; there is no logout hint left.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        servletSession.invalidate();
+        BffSessionService service = new BffSessionService(
+                policy, token -> {
+                    throw new AssertionError("must not refresh");
+                }, Clock.fixed(START, ZoneOffset.UTC));
+
+        assertThat(service.endSession(servletSession)).isNull();
+    }
+
+    /**
+     * Prepares a session whose access token is due for a proactive refresh and
+     * returns the stored record. The service that acts on it is kept in
+     * {@link #refreshService}.
+     */
+    private BffSession sessionKeptAcrossRefresh(TokenRefreshClient client) {
+        BffSession[] stored = new BffSession[1];
+        when(httpSession.getAttribute(BffSessionService.SESSION_ATTRIBUTE))
+                .thenAnswer(invocation -> stored[0]);
+        stored[0] = session(START);
+        Instant now = START.plusSeconds(1800);
+        refreshService = new BffSessionService(policy, client, Clock.fixed(now, ZoneOffset.UTC));
+        return stored[0];
+    }
+
+    /** A failed refresh must leave the old tokens in place, not book them as fresh. */
+    private static void assertStaleTokensWereNotBookedAsFresh(BffSession stored) {
+        assertThat(stored.accessToken()).isEqualTo("access-1");
+        assertThat(stored.refreshToken()).isEqualTo("refresh-1");
+        assertThat(stored.accessTokenIssuedAt()).isEqualTo(START);
+        assertThat(stored.refreshTokenIssuedAt()).isEqualTo(START);
+        assertThat(stored.lastAccessAt()).isEqualTo(START);
     }
 
     /** A JWT-shaped access token whose payload carries the given {@code roles} claim. */

@@ -1,0 +1,61 @@
+name: Coverage
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Coverage reports
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: |
+          if [ -f pom.xml ]; then
+            ./mvnw -B --no-transfer-progress verify
+          else
+            echo "no pom.xml yet - build skipped"
+          fi
+
+      - name: Look for coverage reports
+        id: reports
+        if: always()
+        run: |
+          # Multi-module aggregator: the reports live below each module's
+          # target directory, not in the root target/.
+          found=$(find . -path ./worktrees -prune -o \
+            -type d \( -path '*/target/surefire-reports' \
+              -o -path '*/target/site/jacoco' \) -print -quit)
+          if [ -n "$found" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Reports found, e.g. $found"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No JaCoCo/Surefire reports found - skipping upload."
+          fi
+
+      - name: Upload coverage reports
+        if: always() && steps.reports.outputs.found == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-reports
+          path: |
+            **/target/surefire-reports/
+            **/target/site/jacoco/
+          if-no-files-found: warn

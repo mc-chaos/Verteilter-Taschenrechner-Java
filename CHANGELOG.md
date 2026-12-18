@@ -129,9 +129,28 @@ SemVer is binding for every project. Version tags use the format
 - `SECURITY.md` in the repository root with the vulnerability
   reporting and disclosure policy, maintained by the `governance`
   role.
+- The approved GitHub workflow set (TASK-66) under
+  `.github/workflows/`: dependency-review, shellcheck, markdownlint,
+  actionlint, hadolint, scorecard, commitlint, release, coverage and
+  lychee; see `docs/quality.md` section 9.
+- WebUI JavaScript test gate (TASK-93): the pre-commit hook
+  `.githooks/hooks/pre-commit/060-webui-js-tests` runs
+  `node --test tests/unit/webui/*.test.mjs` (Node's built-in test
+  runner; no package installation needed) and blocks the commit on a
+  failing test. Without `node` on `PATH` the hook skips the check
+  with a notice; see `docs/testing.md` sections 6 and 9.
+- WebUI JavaScript tests in CI (TASK-106): the `CI` workflow
+  (`.github/workflows/ci.yml`) sets up Node 22 and runs
+  `node --test tests/unit/webui/*.test.mjs` in the `build-test` job.
 
 ### Changed
 
+- WebUI JavaScript test gate (`.githooks/hooks/pre-commit/060-webui-js-tests`,
+  TASK-106): the hook runs only when the staged change touches
+  `services/webui/**` or `tests/unit/webui/**`, and tests the index state
+  exported with `git checkout-index` into a scratch directory instead of
+  the working tree, so an unstaged edit cannot make a commit green. Node
+  older than 18 (required by `node --test`) is rejected.
 - Every question, decision or approval item for the human is
   created as a backlog task assigned to `Mensch`.
 - The trigger for `create codemap` is documented as on demand.
@@ -148,6 +167,13 @@ SemVer is binding for every project. Version tags use the format
   lifetime, threshold or project IdP configuration change
   is decided by this entry.
 
+### Removed
+
+- The advanced CodeQL workflow (`.github/workflows/codeql.yml`, TASK-67):
+  it ran next to GitHub's default setup, so GitHub rejected the workflow
+  SARIF uploads and every Analyze check failed on every pull request. The
+  default setup stays active.
+
 ### Fixed
 
 - SPECS.md section 9 traceability: mapped five previously unlisted
@@ -156,6 +182,162 @@ SemVer is binding for every project. Version tags use the format
 - the role-write-scope hook matches its role path patterns
   literally instead of pathname-expanding them, so nested codemap
   paths are accepted for Role: orchestrator
+- BFF role-change check on refresh (`BffSessionService.rolesChanged`,
+  TASK-69): an unreadable refreshed access token (opaque, JWE or
+  otherwise not a readable JWT) now counts as a role change and
+  destroys the session (401, new sign-in required) instead of being
+  treated as unchanged with stale roles kept; readable tokens are
+  still compared by their role set.
+- BFF token refresh on transient IdP errors
+  (`BffSessionService.ensureFresh`, TASK-72): a failed refresh now
+  destroys the BFF session only on `invalid_grant`; transient IdP
+  errors (I/O, 5xx or another OAuth2 error code) leave the session
+  and its tokens unchanged (state `ACTIVE`) instead of forcing a
+  new sign-in.
+- BFF session lock across the IdP refresh call
+  (`BffSessionService.ensureFresh`, TASK-78): the session lock is no
+  longer held while the IdP is called. An in-flight marker allows
+  only one refresh per session; its result is applied under the
+  lock after the IdP returns, and a second request of the same
+  session is served with the current tokens instead of waiting.
+- Hard deadline for the IdP token request
+  (`HttpTokenRefreshClient`, TASK-78): one token request is bounded
+  to 5 seconds. A timeout is a transient error and keeps the
+  session and its tokens, as in TASK-72.
+- BFF handling of an already invalidated `HttpSession`
+  (`BffSessionService.load` / `endSession` and `BffSessionFilter`,
+  TASK-77): `load` returns `null` when reading an invalidated
+  session raises `IllegalStateException`, and `endSession` no longer
+  fails where a concurrent logout or the container already ended
+  the session: the `IllegalStateException` from calling
+  `invalidate()` on the already invalidated session is caught.
+  The filter detects such a session via
+  `BffSessionService.isInvalidated` and answers 401 without
+  continuing the filter chain.
+- IdP trusted proxies now have a single source (TASK-73):
+  `TRUSTED_PROXIES=10.89.0.0/16` in the `idp` service in
+  `podman-compose.yml` is the only effective value; the contradictory
+  `trusted_proxies` entry (`10.89.0.0/24`) in `config/idp/rauthy.cfg`
+  is replaced by a comment pointing to that source (Rauthy's
+  environment overrides the config file, and rootless podman assigns
+  each compose project a /24 out of the 10.89.0.0/16 pool).
+- Missing or invalid correlation header in the backend SOAP endpoint
+  (`CalculationEndpoint`, TASK-76): a request without a correlation
+  header, or with an empty one, is now rejected with a defined
+  SOAP client fault (`MissingCorrelationIdException`,
+  `FaultCode.CLIENT`, reason "The correlation header is missing
+  or empty") instead of an unhandled SOAP fault. A correlation
+  header longer than 255 characters or not in UUID form is
+  likewise rejected with a defined SOAP client fault
+  (`InvalidCorrelationIdException`, `FaultCode.CLIENT`, reason
+  "The correlation header is not a valid UUID"). In the production
+  resolver chain, `SoapFaultAnnotationExceptionResolver` takes
+  precedence over `SimpleSoapExceptionResolver`, so the annotated
+  client faults above are produced as declared. Nothing is stored
+  and no reply is published; the repository and reply publisher
+  paths are unchanged.
+- WebUI result polling and history refresh on an expired session
+  (`services/webui/app.js`, TASK-74): a 401 from `/api/results/{id}`
+  now stops the polling loop at once and a 401 from `/api/history`
+  ends the history refresh; both show the signed-out state and lead
+  back to sign-in instead of continuing to poll until the timeout
+  or silently ignoring the expired session.
+- markdownlint findings in the documentation (TASK-66): the lint
+  findings reported by the new `markdownlint.yml` workflow are fixed
+  in the Markdown files under `docs/`.
+- shellcheck findings in `scripts/demo.sh` (TASK-66): unused
+  variables are removed, so the script passes the ShellCheck check
+  of the new `shellcheck.yml` workflow.
+- Container tmpfs mounts in `podman-compose.yml` (TASK-99):
+  every `/tmp` mount is now explicitly
+  `/tmp:rw,nosuid,nodev,mode=1777` instead of relying on the
+  engine default for a plain `/tmp` mount; without that mode a
+  container restart crashed because the non-root workload could
+  not write its temporary files. Code execution from `/tmp`
+  stays at the engine default (allowed) on purpose: the Java
+  services may extract native libraries to `/tmp` and load
+  them from there, and a `noexec` lock could not be verified
+  without a full-stack test. The `/run/secrets` mounts where
+  present use `/run/secrets:rw,nosuid,nodev,noexec,mode=755`.
+- markdownlint findings in the review reports (TASK-98): the
+  `review/**` exclusion in `markdownlint.yml` is removed and the
+  reports are made markdownlint-conform.
+- BFF filter answers 401 when the session vanished during refresh
+  (`BffSessionFilter`, `BffSessionService.ensureFresh`, TASK-84):
+  `ABSENT` is now treated like `DESTROYED`; a request whose session
+  disappears during the refresh no longer continues the filter chain
+  with the SecurityContext loaded from the dead session.
+- BFF refresh discard on a replaced session
+  (`BffSessionService.ensureFresh`, TASK-85): on `invalid_grant` the
+  stored session is re-read and destroyed only if it is still the one
+  that started the refresh; if a parallel sign-in replaced it meanwhile,
+  the fresh session stays untouched and the result is `ACTIVE`.
+- SOAP token provider treats an invalidated session as absent
+  (`SecurityContextUserTokenProvider`, TASK-88): reading the BFF
+  session from an invalidated `HttpSession` now counts as an absent
+  session and throws the defined `TokenExchangeException` instead
+  of the raw `IllegalStateException`. The endpoint's HTTP
+  behaviour is unchanged: `CalculationController` maps both
+  exceptions (as `RuntimeException`) to 503.
+- BFF filter distinguishes an invalidated session from an absent one
+  (`BffSessionFilter`, TASK-89): when `load` finds no BFF session,
+  the filter probes `isInvalidated` and answers 401 without
+  continuing the filter chain if the session was invalidated
+  between the lookup and the read; a merely absent session still
+  continues. Previously the request could continue with a
+  SecurityContext from the dead session or fail with 500.
+- IdP proxy overwrites client-supplied `X-Forwarded-For`
+  (`services/webui/idp-proxy.conf`, TASK-90): nginx sets the header
+  to `$remote_addr` instead of appending with
+  `$proxy_add_x_forwarded_for`, so a forged client address no
+  longer reaches the IdP; nginx is the only proxy in front of it.
+- WebUI sign-out cleanup (`services/webui/app.js`, TASK-94): the
+  WebUI now clears the result area and the history table on
+  sign-out, so the previous user's visible results and history
+  rows do not remain in the signed-out view.
+- BFF filter decides the session state exhaustively
+  (`BffSessionFilter`, TASK-100): the `ensureFresh` result is now
+  evaluated with a switch expression without a default branch
+  (`ACTIVE`/`REFRESHED` usable, `DESTROYED`/`ABSENT` rejected with
+  401). A future `State` constant therefore fails compilation
+  instead of slipping through fail-open; behaviour for the current
+  states is unchanged. The filter test now drives the real refresh
+  invalidation path and adds an active-session positive control.
+- BFF session locking on the session identity
+  (`BffSessionService`, TASK-101): the session lock and the
+  in-flight marker are now selected by the `HttpSession` object
+  identity instead of its id, so a `changeSessionId()` rotation
+  keeps the same lock for the whole session. `store` (login) and
+  `endSession` (logout) now run under that lock, and the
+  `invalid_grant` catch re-checks the record under the lock
+  before destroying it: a record already gone reports `ABSENT`
+  instead of invalidating a possibly replaced session, and a
+  record replaced by a parallel login stays untouched (`ACTIVE`).
+
+### Security
+
+- SOAP client XML parsing hardening (`SaajSoapMessageFactory` in
+  `SoapClientConfig`, TASK-71): the message factory now sets an
+  explicit maximum message size of 1 MB (`maxMessageSize`), so a SOAP
+  message above that bound is rejected instead of relying on the
+  dependency default. DTD and entity processing remain disabled
+  inside SAAJ (spring-ws 5.1.0 exposes no setter for those parser
+  flags); guard tests cover XXE via an external general entity, an
+  external DTD, entity expansion (Billion Laughs) and the size limit,
+  with a benign small message as the acceptance control
+  (`SoapClientConfigXxeTest`,
+  `SoapClientConfigMaxMessageSizeTest`).
+- SOAP server XML parsing hardening (`SaajSoapMessageFactory` in
+  `WebServiceConfig`, TASK-95): the backend now uses an explicit
+  server-side message factory with a maximum message size of 1 MB
+  (`DataSize.ofMegabytes(1)`) instead of the 10 MB framework default,
+  so a SOAP message above that bound is rejected; SAAJ already
+  refuses DOCTYPE declarations and external entities. Guard tests
+  against the factory from the real Spring context cover the size
+  limit, XXE via an external general entity rejected without leaking
+  the referenced file content into the error, and a small SOAP 1.1
+  message as the acceptance control
+  (`WebServiceConfigMessageFactoryTest`).
 
 ## [1.0.0] - 2026-12-12
 
