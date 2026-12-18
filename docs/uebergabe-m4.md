@@ -3,6 +3,10 @@
 [README](../README.md) → [docs/index.md](index.md) →
 **uebergabe-m4.md**
 
+> **Status:** transferred. The M4 state is carried into
+> [uebergabe.md](uebergabe.md) (TASK-34.8.1); this file remains as the
+> detailed M4 record.
+
 **Date:** 2026-12-13
 **Worktree:**
 `worktrees/M4/task-34-authentication`

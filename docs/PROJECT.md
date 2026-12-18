@@ -13,7 +13,7 @@ and a message queue, computing whole-number arithmetic distributively.
 | Product name | Distributed Calculator |
 | Status | active (concept approved by the human on 2026-12-11) |
 | Owner | `mc-chaos` |
-| Repository | `https://github.com/mc-chaos/Verteilter-Taschenrechner-Java` (planned, not yet created) |
+| Repository | `https://github.com/mc-chaos/Verteilter-Taschenrechner-Java` |
 | Start date | 2026-12-11 |
 | Target date | none |
 
@@ -59,11 +59,12 @@ and a message queue, computing whole-number arithmetic distributively.
 - Unit, integration, E2E and observability tests.
 - CI via GitHub Actions.
 - Containers via `podman compose`.
+- Authenticated multi-user operation since M4: three users and two roles,
+  IdP login page, per-user history
+  ([PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)).
 
 ### Out of scope
 
-- Authentication and multi-user operation are in scope since M4
-  (IdP login page, per-user history; [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)).
 - Per-client reply queues.
 - Production-grade persistence.
 - Per-operator microservices before M3.
@@ -136,7 +137,8 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 
 - **Data source:** H2 stores every calculation with its owner (token
   subject). Display is per user (`user1`/`user2`: own newest 10;
-  `admin` view per [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md));
+  `admin` view per
+  [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md));
   retention keeps the newest 10 for `user1`/`user2` and all `admin`
   entries.
 - **Internal interfaces:** REST between WebUI and frontend; SOAP one-way
@@ -175,10 +177,15 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 
 | ID | Milestone | Target date | Status |
 |----|-----------|-------------|--------|
-| M0 | Infrastructure, tools, backlog, spec, concept | none | active |
-| M1 | Development | none | planned |
-| M2 | Demo | none | planned |
-| M3 | Backend as router for per-operation microservices | none | planned |
+| M0 | Infrastructure, tools, backlog, spec, concept | none | done (epic TASK-10 Done) |
+| M1 | Development | none | done |
+| M2 | Demo | none | done |
+| M3 | Backend as router for per-operation microservices | none | done |
+| M4 | Authentication and authorization for all components | none | done (epic TASK-34 Done, 2026-12-15) |
+| M5 | Human acceptance of the distributed calculator | none | in progress (epic TASK-40) |
+
+The M1 to M3 state is recorded in [uebergabe.md](uebergabe.md), the M4
+state in its M4 section.
 
 ## 12. Risks and assumptions
 
@@ -187,19 +194,19 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 | `scratch` + `jlink` feasibility unknown | Blocks container hardening | Spike in M0 with pass/fail criteria; owner `warden` |
 | H2 TCP mode as shared service | Coupling between services | Dedicated compose service with own credentials |
 | Concurrent use by several users | Cross-user disclosure or mixing | Per-user history with server-side owner checks; correlation-ID isolation |
-| No remote repository yet | No GitHub upload until M0 | Create repository after M0 |
 | `/otlp/` entry | Telemetry flooding with a captured browser token | Authenticated OTLP entry with its own audience; nginx rate bound on `/otlp/` |
 | Tooling gaps in skills | Workflow friction | Document and adapt as needed |
 
 ### Assumptions
 
 - Local JDK 25 and Maven are already installed; no further global installs.
-- The human approves the concept before development starts.
-- The GitHub repository is created after M0.
+- The concept was approved by the human on 2026-12-11.
+- The GitHub repository exists at
+  `https://github.com/mc-chaos/Verteilter-Taschenrechner-Java`.
 
 ## 13. Open questions
 
-- [ ] None blocking. The GitHub repository is created after M0.
+- [ ] None open.
 
 ## 14. References
 

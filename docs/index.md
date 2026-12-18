@@ -14,6 +14,9 @@ index and to `docs/PROJECT.md`.
 | Basic principles | [principles.md](principles.md) | Binding working principles |
 | Project start | [project-start.md](project-start.md) | Walking skeleton, spikes, gates, metrics |
 | Project documentation | [PROJECT.md](PROJECT.md) | Project overview (target picture, scope, architecture) |
+| Product concept (M0) | [concept.md](concept.md) | Approved concept: acceptance criteria, components and stack decisions (TASK-1) |
+| Handover / checkpoint | [uebergabe.md](uebergabe.md) | Orchestrator checkpoint at compact boundaries, incl. the final M4 state (TASK-34.8.1) |
+| Handover M4 (transferred) | [uebergabe-m4.md](uebergabe-m4.md) | Detailed M4 handover, transferred into uebergabe.md (TASK-34.8.1) |
 | Architecture | [architecture.md](architecture.md) | Architecture foundation (C4, interfaces) |
 | Specification | [SPECS.md](SPECS.md) | Requirements and specification foundation |
 | Architecture decisions | [adr/README.md](adr/README.md) | ADR directory, template and process |
@@ -32,12 +35,14 @@ index and to `docs/PROJECT.md`.
 | Acceptance log M4 | [nachweise/TASK-34.8.md](nachweise/TASK-34.8.md) | M4 acceptance protocol with evidence per criterion (TASK-34.8) |
 | Milestone metrics M4 | [nachweise/TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md) | Captured M4 metrics and open metric fields (TASK-34.8) |
 | Retro M4 | [nachweise/TASK-34.8-retro.md](nachweise/TASK-34.8-retro.md) | Retro for M4 from the recorded evidence (TASK-34.8) |
+| Walking skeleton proof | [nachweise/TASK-20.md](nachweise/TASK-20.md) | Evidence for the M1 walking skeleton (TASK-20) |
+| mTLS runtime proof | [nachweise/TASK-34.7.20.md](nachweise/TASK-34.7.20.md) | Runtime proof for mutual TLS between services (TASK-34.7.20) |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
 | Tests | [testing.md](testing.md) | Test strategy and test evidence |
 | Observability | [observability.md](observability.md) | Logs, metrics and traces |
 | Language Server | [lsp.md](lsp.md) | OpenCode configuration and language server |
 | Tools and sources | [tools.md](tools.md) | Sources and project-local procurement of tools |
-| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework ATDD (example removed) |
+| Test automation (ATDD) | [robotframework-atdd.md](robotframework-atdd.md) | Robot Framework ATDD suites, setup and commands |
 | Project guidelines | [../AGENTS.md](../AGENTS.md) | Agent rules and workflow |
 | Judge skill | [../.agents/skills/judge/SKILL.md](../.agents/skills/judge/SKILL.md) | Examination in the Judge gate |
 
@@ -60,6 +65,9 @@ The documents refer to each other in a fixed order:
 
 ```text
 README.md  ->  docs/index.md  ->  docs/PROJECT.md
+README.md  ->  docs/index.md  ->  docs/concept.md
+README.md  ->  docs/index.md  ->  docs/uebergabe.md
+README.md  ->  docs/index.md  ->  docs/uebergabe-m4.md
 README.md  ->  docs/index.md  ->  docs/principles.md
 README.md  ->  docs/index.md  ->  docs/project-start.md
 README.md  ->  docs/index.md  ->  docs/architecture.md
@@ -80,6 +88,8 @@ README.md  ->  docs/index.md  ->  docs/fein-konzept-m4-historie-und-tests.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-metriken.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-retro.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-20.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.7.20.md
 README.md  ->  docs/index.md  ->  docs/task-management.md
 README.md  ->  docs/index.md  ->  docs/templates/feature.md
 README.md  ->  docs/index.md  ->  docs/templates/bug.md
@@ -96,15 +106,18 @@ README.md  ->  docs/index.md  ->  docs/robotframework-atdd.md
 ```
 
 - [README.md](../README.md) links to this index.
-- This index links to all existing documents under `docs/`.
+- This index links all documents under `docs/`; the individual ADRs and
+  PDRs are reachable through [adr/README.md](adr/README.md) and
+  [pdr/README.md](pdr/README.md).
 - The detail docs (`workflow`, `quality`, `security`, `task-management`,
   `project-start`) link back to `AGENTS.md` and this index.
 
-## Planned documents
+## Backlog
 
-- The `backlog/` directory is not yet present after cloning. A project must
-  run `backlog init`; tasks are then located in `backlog/tasks/` (see
-  [Task management](task-management.md)).
+- The backlog lives under `backlog/`; the tasks are in `backlog/tasks/`
+  and are managed with the `backlog` CLI (see
+  [Task management](task-management.md)). A project without a backlog
+  runs `backlog init` first.
 
 ## Notes
 

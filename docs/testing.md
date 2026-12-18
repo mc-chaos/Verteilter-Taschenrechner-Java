@@ -71,26 +71,24 @@ fails because the behavior is still missing or faulty. It proves that the
 requirement is actually tested.
 
 Before implementation the executed command and the meaningful output are
-recorded:
-
-```text
-Command: {{runner-command}} {{test-selection}}
-Expected state: failed
-Output: {{relevant-error-output}}
-```
+recorded: the command, the expected state `failed`, and the relevant error
+output. An example command shape for this project is
+`./mvnw -o -pl frontend test -Dtest=CalculationInputValidatorTest`.
 
 The red test must exist before implementation; it must not be adapted
 afterwards to the already built behavior. The evidence belongs to the gate
-evidence in [Project start, section 6](project-start.md#6-task-completion-and-evidence).
+evidence in
+[Project start, section 6](project-start.md#6-task-completion-and-evidence).
 
-### Red test for newly created crates
+### Red test for newly created modules
 
 Section 4 requires a test that exists **before** implementation and fails
 without it. That presupposes a code base against which the test can run. For
-a crate that does not yet exist on the base, the condition is not fulfillable
-in this form: there can be no test there that compiles against the base.
+a module that does not yet exist on the base, the condition is not
+fulfillable in this form: there can be no test there that compiles against
+the base.
 
-For a newly created crate the equivalent evidence therefore applies:
+For a newly created module the equivalent evidence therefore applies:
 
 1. The tests are written **first** and run. The run fails, usually when
    compiling, because the library is still missing.
@@ -110,21 +108,35 @@ fulfill.
 
 Project-specific convention:
 
-- **Location:** `tests/{{level}}/`
-- **File name:** `{{name}}.test.{{ext}}`
-- **Deviations or additional rules:** `{{test-convention}}`
+- **Location:** the Maven standard layout per module, for example
+  `frontend/src/test/java/`, `backend/src/test/java/` and
+  `backend/operator-service/src/test/java/`. Language-independent suites
+  live under `tests/`: `tests/unit` (bats and Python), `tests/security`
+  (shell), `tests/m4` (Java harness), `tests/observability` (shell) and
+  `tests/e2e` (Robot Framework).
+- **File name:** `*Test.java` for JUnit classes, `*.bats` for shell suites,
+  `*.robot` for E2E suites and `*.test.mjs` for the WebUI JavaScript tests.
+- **Deviations or additional rules:** the WebUI JavaScript tests under
+  `tests/unit/webui/` run with `node --test`.
 
-The project enters its actual directories and naming rules here. The
-placeholders are not a commitment to a language or framework.
+The entries above are the actual directories and naming rules of this
+project.
 
 ## 6. Tools and commands
 
 The project documents the concretely chosen tools and commands:
 
-- **Test framework:** `{{testframework}}`
-- **Assertion library:** `{{assertion-library}}`
-- **Runner command:** `{{runner-command}}`
-- **Command for hook or CI:** `{{gate-test-command}}`
+- **Test framework:** JUnit 5 (`org.junit.jupiter`) via
+  `spring-boot-starter-test`.
+- **Assertion library:** AssertJ; Mockito for test doubles.
+- **Runner command:** `./mvnw test` in a module, `./mvnw verify` for the
+  full build.
+- **Command for hook or CI:** `./mvnw verify` in the Coverage workflow;
+  the shell suites run as `bats tests/unit`, `bash tests/security/run.sh`,
+  `bash tests/m4/run.sh` and
+  `bash tests/observability/trace_propagation.sh`; the E2E suite runs as
+  `.venv/bin/robot --outputdir tmp/robot tests/e2e` against a running
+  stack.
 - **WebUI JavaScript gate command:** `node --test` over every indexed
   `tests/unit/webui/**/*.test.mjs` (nested files included).
   The pre-commit hook `.githooks/hooks/pre-commit/060-webui-js-tests`
@@ -151,11 +163,16 @@ language, runtime or implementation.
 
 ## 8. Coverage
 
-Project requirement: **minimum threshold `{{coverage-threshold}}`**.
+Project status: **no minimum threshold is enforced**. The POMs configure no
+JaCoCo plugin and no coverage limit; the Coverage workflow runs
+`./mvnw verify` and uploads `**/target/site/jacoco/` and the surefire
+reports when they are present. A threshold is therefore a documented
+requirement only once it is configured.
 
-Falling below it requires a documented decision with justification and
-scope. Coverage is a hint about tested code, not proof that the tested
-expectations are technically correct. Per the
+If a threshold is introduced and the measured coverage falls below it, that
+requires a documented decision with justification and scope. Coverage is a
+hint about tested code, not proof that the tested expectations are
+technically correct. Per the
 [basic principles](principles.md#gate-manipulation), coverage exceptions
 without a documented decision already count as a rule violation.
 
