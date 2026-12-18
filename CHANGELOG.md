@@ -139,9 +139,18 @@ SemVer is binding for every project. Version tags use the format
   runner; no package installation needed) and blocks the commit on a
   failing test. Without `node` on `PATH` the hook skips the check
   with a notice; see `docs/testing.md` sections 6 and 9.
+- WebUI JavaScript tests in CI (TASK-106): the `CI` workflow
+  (`.github/workflows/ci.yml`) sets up Node 22 and runs
+  `node --test tests/unit/webui/*.test.mjs` in the `build-test` job.
 
 ### Changed
 
+- WebUI JavaScript test gate (`.githooks/hooks/pre-commit/060-webui-js-tests`,
+  TASK-106): the hook runs only when the staged change touches
+  `services/webui/**` or `tests/unit/webui/**`, and tests the index state
+  exported with `git checkout-index` into a scratch directory instead of
+  the working tree, so an unstaged edit cannot make a commit green. Node
+  older than 18 (required by `node --test`) is rejected.
 - Every question, decision or approval item for the human is
   created as a backlog task assigned to `Mensch`.
 - The trigger for `create codemap` is documented as on demand.

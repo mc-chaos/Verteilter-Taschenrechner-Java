@@ -29,10 +29,9 @@ every configured entry exists and is executable.
 
 ## 2. Checks before commit
 
-`pre-commit` checks only staged files, not the whole tree. The exceptions are
+`pre-commit` checks only staged files, not the whole tree. The exception is
 MegaLinter, which checks the whole tree because this version cannot accept
-a file list, and `060-webui-js-tests`, which runs all WebUI JavaScript unit
-tests.
+a file list.
 
 | Hook | Check | Behavior |
 |------|-------|----------|
@@ -44,7 +43,7 @@ tests.
 | `pre-commit/030-secret-scan` | Staged diff | Local `gitleaks git --staged`, then Podman image, then minimal fallback on the diff |
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
-| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests: `node --test tests/unit/webui/*.test.mjs` | Missing `node`: hint, no blocker; a failing test blocks the commit |
+| `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test tests/unit/webui/*.test.mjs` on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); a failing test blocks the commit |
 
 `pre-commit/020-hygiene` and `commit-msg/020-role-write-scope` require Bash
 4.4 or newer because they use `mapfile -d`. The other hooks with `mapfile`
