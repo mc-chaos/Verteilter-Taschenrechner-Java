@@ -63,7 +63,8 @@ and a message queue, computing whole-number arithmetic distributively.
 ### Out of scope
 
 - Authentication and multi-user operation are in scope since M4
-  (IdP login page, per-user history; [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)).
+  (IdP login page, per-user history;
+  [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md)).
 - Per-client reply queues.
 - Production-grade persistence.
 - Per-operator microservices before M3.
@@ -136,7 +137,8 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 
 - **Data source:** H2 stores every calculation with its owner (token
   subject). Display is per user (`user1`/`user2`: own newest 10;
-  `admin` view per [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md));
+  `admin` view per
+  [PDR-001](pdr/PDR-001-multi-user-roles-and-per-user-history.md));
   retention keeps the newest 10 for `user1`/`user2` and all `admin`
   entries.
 - **Internal interfaces:** REST between WebUI and frontend; SOAP one-way
@@ -175,10 +177,15 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 
 | ID | Milestone | Target date | Status |
 |----|-----------|-------------|--------|
-| M0 | Infrastructure, tools, backlog, spec, concept | none | active |
-| M1 | Development | none | planned |
-| M2 | Demo | none | planned |
-| M3 | Backend as router for per-operation microservices | none | planned |
+| M0 | Infrastructure, tools, backlog, spec, concept | none | done (epic TASK-10 Done) |
+| M1 | Development | none | done |
+| M2 | Demo | none | done |
+| M3 | Backend as router for per-operation microservices | none | done |
+| M4 | Authentication and authorization for all components | none | done (epic TASK-34 Done, 2026-12-15) |
+| M5 | Human acceptance of the distributed calculator | none | in progress (epic TASK-40) |
+
+The M1 to M3 state is recorded in [uebergabe.md](uebergabe.md), the M4
+state in its M4 section.
 
 ## 12. Risks and assumptions
 

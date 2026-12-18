@@ -2,59 +2,235 @@
 
 [README](../README.md) → [docs/index.md](index.md) → **architecture.md**
 
-> Scaffold for the architecture documentation. All placeholders in the format
-> `{{name}}` are to be replaced.
-
 ## 1. Overview
 
-{{short-architecture-description}}
+The Distributed Calculator is a local, multi-user demo of a distributed
+calculation. A browser talks HTTPS to nginx on port 8443. nginx serves the
+static WebUI and proxies `/api/`, `/oauth2/`, `/login/` and `/logout` to the
+frontend, `/otlp/` to the OTel Collector, and only the required OIDC paths
+to the Rauthy identity provider, whose login page is the sign-in page. The
+frontend exposes the REST API, validates input, sends the calculation
+one-way over SOAP (correlation ID in the SOAP header) to the backend, and
+reads the current result from Artemis and the per-user history from H2. The
+backend computes, writes H2 and Artemis, and since M3 dispatches each
+calculation to a stateless per-operator microservice over an internal
+HTTP/JSON hop.
+
+It is a Java 25 Maven multi-module project (modules `contract`, `backend`,
+`frontend` and `backend/operator-service`) built on Spring Boot 4.2.0. The
+repository atlas is [codemap.md](codemap.md); the generated maps
+[../codemap.md](../codemap.md) and the per-module `codemap.md` files hold
+the directory-level detail.
 
 ## 2. Context and goals
 
-- **Business context:** `{{business-context}}`
-- **Technical goals:** `{{technical-goals}}`
-- **Quality attributes:** `{{quality-attributes}}`
+- **Business context:** a compact demo that shows one calculation flowing
+  through browser UI, REST, SOAP, JMS, a database and a message queue end
+  to end, and a reusable, observable reference for distributed calculation
+  runnable locally and in CI ([PROJECT.md](PROJECT.md) section 2).
+- **Technical goals:** whole-number arithmetic, asynchronous SOAP with a
+  JMS request-reply, per-user history, observability via OTLP, containers
+  via `podman compose` and Java services on `scratch` with `jlink`
+  (`PROJECT.md` section 3, NFR-7).
+- **Quality attributes:** a single entry point (NFR-14), a shipped CSP
+  (NFR-15), a bounded operand length (NFR-17), hardened containers
+  (NFR-25), a bounded reply-queue backlog (NFR-26), HTTPS via step-ca
+  (NFR-27), an IdP behind nginx with only OIDC paths (NFR-28) and secrets
+  outside the repository (NFR-29). The full list is in
+  [SPECS.md](SPECS.md) section 7.
 
 ## 3. System context (C4 Level 1)
 
 | Actor/System | Description | Relationship |
 |--------------|-------------|--------------|
-| `{{actor-or-system}}` | `{{description}}` | `{{relationship}}` |
+| Browser user (`admin`, `user1`, `user2`) | Human using the calculator | Signs in at the IdP, submits calculations, reads own history |
+| Rauthy identity provider | OIDC provider in the compose stack | Hosts the login page, issues access, ID and refresh tokens |
+| step-ca | Local certificate authority in the compose stack | Issues short-lived leaf certificates for nginx |
+| `otel-tui`, `otel-mcp` | Observability backends on the host | Receive the collector's OTLP exports |
+| GitHub Actions | CI | Builds and tests the Maven project (NFR-10) |
+
+The system under consideration is the compose stack plus the static WebUI:
 
 ```text
-{{system-context-diagram}}
+browser --> nginx :8443 (TLS, WebUI, reverse proxy)
+              |-- /api/, /oauth2/, /login/, /logout --> frontend
+              |-- /otlp/                           --> otel-collector
+              |-- required OIDC paths              --> idp (Rauthy)
+            frontend --> backend (SOAP one-way) --> operator-* (HTTP/JSON)
+            frontend <--> H2, Artemis;  backend --> H2, Artemis
+browser <--> idp login page (through nginx)
+step-ca --> nginx (leaf certificates, reload after renewal)
+otel-collector --> otel-tui / otel-mcp (host)
 ```
 
 ## 4. Containers/components (C4 Level 2/3)
 
 | Container/Component | Responsibility | Technology |
 |---------------------|----------------|------------|
-| `{{component}}` | `{{responsibility}}` | `{{technology}}` |
+| nginx (`webui`) | Sole entry point and TLS terminator on 8443; serves the static WebUI; proxies `/api/`, `/oauth2/`, `/login/`, `/logout`, `/otlp/` and the OIDC paths; injects the trace tag | nginx 1.27.5 |
+| step-ca | CA with a JWK provisioner (no ACME); issues about 24 h leaf certificates | step-ca 0.28.1 |
+| IdP | Login page, OIDC endpoints, three users, two roles | Rauthy 0.38.3 |
+| frontend | REST API, input validation, SOAP client, JMS reply consumer, H2 reader, BFF session, token exchange, OTLP token endpoint | Spring Boot 4.2.0 |
+| backend | SOAP endpoint `calculate`, computation, H2/Artemis writes, router to the operator services, owner enforcement | Spring Boot 4.2.0 |
+| `operator-add/sub/mul/div` | One stateless operator per instance, selected by `CALCULATOR_OPERATOR` | Spring Boot 4.2.0 |
+| H2 | Calculation history in TCP server mode with a restricted frontend role | H2 2.5.252 |
+| Artemis | Broker carrying the current result on the reply queue | ActiveMQ Artemis 2.57.0 |
+| otel-collector | Receives authenticated OTLP via nginx, exports to `otel-tui` and `otel-mcp` | OpenTelemetry Collector 0.167.0 |
+| cleanup | Manual CLI job applying the retention rule | Spring Boot |
+
+Component packages (from the generated codemaps):
+
+- `frontend`: `api` (REST layer), `validation`, `soap` (outbound client and
+  token exchange), `reply` (JMS consumer), `pending` (in-memory in-flight
+  store), `history` (H2 read access), `cleanup`, `config`, `session`, `otlp`.
+- `backend`: `ws` (SOAP endpoint and servlet/WSDL configuration),
+  `calculation` (validation, arithmetic, persistence, local/remote
+  dispatch), `reply` (JMS publish).
+- `contract`: protocol constants and the exchanged request/response DTOs.
 
 ## 5. Data model
 
-- **Entities:** `{{entities}}`
-- **Relationships:** `{{relationships}}`
-- **Persistence:** `{{data-storage}}`
+**Entities:** one table, `calculation`
+(`backend/src/main/resources/schema.sql`):
+
+| Column | Type | Rule |
+|--------|------|------|
+| `id` | `BIGINT` | auto increment, primary key |
+| `a`, `b` | `VARCHAR(255)` | operands as decimal strings, not null |
+| `operator` | `VARCHAR(8)` | `add`, `sub`, `mul`, `div` |
+| `result` | `VARCHAR(255)` | nullable, `null` for an `error` row |
+| `created_at` | `TIMESTAMP` | default current timestamp |
+| `owner` | `VARCHAR(255)` | token `sub`, not null |
+| `status` | `VARCHAR(255)` | `done`, `error` or `timeout` |
+| `correlation_id` | `VARCHAR(255)` | not null, unique |
+| `error_code` | `VARCHAR(255)` | generic code for error rows |
+| `resolved_at` | `TIMESTAMP` | stamps the resolution decision |
+
+- **Relationships:** no foreign keys; the per-user view is derived from
+  `owner`, the admin union from the admin flag of the caller.
+- **Persistence:** H2 in TCP server mode; the backend owns the schema, the
+  frontend uses the restricted `FRONTEND_CALC` role and may write only
+  timeout rows. Details and the read rule:
+  [per-user history design](design-per-user-history-and-test-design.md).
+- **Retention:** the newest 10 entries per non-admin owner, all admin
+  entries; the cleanup job is a dry-run by default and deletes only with
+  `--apply`.
 
 ## 6. Interfaces
 
 | Interface | Type | Description |
 |-----------|------|-------------|
-| `{{interface}}` | `{{type}}` | `{{description}}` |
+| `POST /api/calculate` | HTTP/JSON | Validates input, arms the reply consumer, sends the SOAP request, answers `202 Accepted` with the correlation ID |
+| `GET /api/results/{correlationId}` | HTTP/JSON | Polls the in-memory snapshot for its owner, then the stored row; every refusal is a uniform 404 |
+| `GET /api/history` | HTTP/JSON | Per-user history; the admin view follows PDR-001 |
+| `GET /api/session` | HTTP/JSON | Subject and roles of the BFF session, `401` without a session |
+| `GET /api/csrf` | HTTP/JSON | CSRF header name, parameter name and token |
+| `POST /logout` | HTTP | Ends the application session and redirects to the IdP end-session endpoint with `id_token_hint` |
+| `POST /api/otlp-token` | HTTP/JSON | Short-lived OTLP browser token with its own audience |
+| `calculate` | SOAP/XML, one-way | frontend to backend, namespace `urn:mcchaos:calculator`, element `calculationRequest`, correlation ID in the SOAP header |
+| Reply message | JMS | Queue `calculator.results`, selector on the correlation ID, 4 s TTL |
+| `POST /calculate` | HTTP/JSON | backend to operator service, payload `{a,b,operator}`, 1 s connect and read timeout |
+| `/otlp/` | OTLP/HTTP | browser to collector via nginx with a Bearer token for the collector audience |
+| OIDC endpoints | HTTP | browser and services to Rauthy through nginx, only the required paths exposed |
+
+The shared SOAP contract lives in
+`contract/src/main/java/io/github/mcchaos/distributedcalculator/contract/`
+(`CalculationContract`, `CalculationRequest`, `CalculationResponse`).
+
+## Data flow (end to end)
+
+Calculation:
+
+```text
+browser --POST /api/calculate--> nginx --> frontend
+frontend: validate, owner = sub, correlation UUID, arm consumer,
+          record timeout decision
+frontend --SOAP one-way (correlation ID)--> backend
+backend: verify token, compute (local or operator-*), write H2,
+         publish reply
+backend --JMS reply--> calculator.results --selector--> frontend consumer
+browser --GET /api/results/{id} (poll)--> frontend: pending, then H2
+frontend --H2 per-user read--> browser: GET /api/history
+```
+
+1. The browser posts the operands through nginx; the BFF session supplies
+   the authenticated user.
+2. The frontend validates the input, binds the owner from the token `sub`,
+   generates a correlation UUID, arms the JMS consumer, records the timeout
+   decision and sends the one-way SOAP request.
+3. The backend verifies the token, computes locally or through an operator
+   service, writes the row to H2 and publishes the reply to
+   `calculator.results`.
+4. The frontend consumer receives the reply by correlation-ID selector and
+   updates the in-memory pending store.
+5. The browser polls `GET /api/results/{correlationId}`; the frontend
+   answers from the pending snapshot for its owner, then from the stored
+   row under the read predicate.
+6. `GET /api/history` reads the per-user history; the admin view follows
+   PDR-001.
+7. At 4 s without a reply the entry becomes `timeout`; a periodic sweep
+   removes resolved entries only after a 60 s grace period (FR-28,
+   FR-29, FR-31).
+
+Sign-in and telemetry:
+
+1. The browser opens `https://localhost:8443` and gets the static shell
+   without data.
+2. The sign-in entry point redirects through nginx to the IdP login page
+   (only the required OIDC paths are exposed).
+3. After the login the IdP redirects back to the frontend with an
+   authorization code (PKCE); the frontend exchanges it, stores the session
+   server-side and sets an `HttpOnly`, `Secure` cookie.
+4. `GET /api/session` reports subject and roles, `GET /api/csrf` hands the
+   CSRF token.
+5. `POST /logout` ends the session and redirects to the IdP end-session
+   endpoint with `id_token_hint`.
+6. For telemetry the WebUI requests a short-lived token from
+   `POST /api/otlp-token` and sends OTLP to `/otlp/`; the collector checks
+   the audience and silently drops invalid telemetry while calculation
+   continues (FR-52).
 
 ## 7. Deployment and operation
 
-- **Environments:** `{{environments}}`
-- **Deployment:** `{{deployment}}`
-- **Observability:** see [Observability concept](observability.md); enter
-  signals, export path, backend and responsible parties here.
+- **Environments:** local `podman compose` stack and GitHub Actions CI.
+- **Deployment:** [podman-compose.yml](../podman-compose.yml) with the
+  services `frontend`, `cleanup`, `backend`, `operator-add`, `operator-sub`,
+  `operator-mul`, `operator-div`, `h2`, `db-init`, `db-init-gate`,
+  `artemis`, `otel-collector`, `step-ca`, `idp`, `idp-bootstrap`,
+  `idp-bootstrap-gate` and `webui`, on the network `calc-net`. Only `webui`
+  publishes a port (`8443:8443`); every other service is reachable only
+  inside the network. Operator values come from the unversioned
+  `.operator-env`; IdP and step-ca secrets live in the unversioned
+  `secrets/` tree (names only: `config/operator-env/README.md`).
+- **Observability:** see [Observability concept](observability.md). The
+  entry point is nginx, which injects a trace tag into the initial HTML and
+  forwards `/otlp/` to the collector.
 
 ## 8. Cross-cutting concerns
 
-- **Security:** `{{security}}`
-- **Error handling:** `{{error-handling}}`
-- **Configuration:** `{{configuration}}`
+- **Security:** every component authenticates, service-to-service included
+  (FR-40). Resource servers check `iss`, `exp`, their own `aud` and
+  `typ: at+jwt`, and never accept an `id_token` as a bearer token (FR-48).
+  The owner always comes from the token `sub` (FR-43); the admin flag is a
+  server-side role check (FR-41, FR-42). nginx is the only entry point, TLS
+  comes from step-ca, the IdP upstream is verified against the step-ca
+  trust anchor, and secrets stay outside the repository (NFR-27 to NFR-29).
+  Decisions: [ADR-010](adr/ADR-010-rauthy-as-identity-provider.md),
+  [ADR-011](adr/ADR-011-step-ca-tls-termination.md),
+  [ADR-012](adr/ADR-012-token-propagation-service-to-service.md),
+  [ADR-013](adr/ADR-013-session-storage.md),
+  [ADR-014](adr/ADR-014-authenticated-otlp-endpoint.md) and
+  [ADR-015](adr/ADR-015-mtls-between-services.md).
+- **Error handling:** REST errors use `{code, message}` with generic
+  codes. Invalid input is a `400` with no writes; a foreign or unknown entry
+  is a uniform `404`; an Artemis or H2 outage is a generic `503`. Business
+  errors travel as an error reply over the same reply queue and are never a
+  SOAP fault or an HTTP `502`; SOAP faults occur only for protocol-level
+  errors before message acceptance (FR-38, FR-39).
+- **Configuration:** Spring Boot properties plus environment variables.
+  Credentials for H2 and Artemis come from environment variables or
+  unversioned local configuration (NFR-24); OIDC client secrets and the
+  step-ca material live in the unversioned `secrets/` tree (NFR-29).
 
 ## M3 microservices view
 
@@ -85,13 +261,17 @@ Important decisions are documented as ADRs:
 
 ## 10. Open questions
 
-- [ ] `{{question}}`
+- None open in this document. Product-level open points are tracked in
+  [SPECS.md](SPECS.md) section 10; the architecture decisions above are
+  settled in the ADR directory.
 
 ## 11. References
 
 - [docs/index.md](index.md) — documentation index
 - [docs/PROJECT.md](PROJECT.md) — project overview
+- [docs/SPECS.md](SPECS.md) — requirements and interfaces
 - [docs/adr/README.md](adr/README.md) — Architecture Decision Records
+- [docs/pdr/README.md](pdr/README.md) — Product Decision Records
 
 ## jlink spike
 
