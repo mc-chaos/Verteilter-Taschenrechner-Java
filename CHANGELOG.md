@@ -313,6 +313,19 @@ SemVer is binding for every project. Version tags use the format
   before destroying it: a record already gone reports `ABSENT`
   instead of invalidating a possibly replaced session, and a
   record replaced by a parallel login stays untouched (`ACTIVE`).
+- BFF session probe under the session lock
+  (`BffSessionService`, TASK-103): `isInvalidated` now reads the
+  session under the same lock as `store`, so a parallel login
+  cannot slip between the read and the decision. When `ensureFresh`
+  finds no BFF record, it probes the session under that lock and
+  reports an invalidated session as `DESTROYED` instead of `ABSENT`.
+  A session that this service ended itself via `destroy` is
+  remembered in a bounded one-slot-per-lock-stripe memory and
+  reported as `ABSENT` to the next request; a stripe collision can
+  only swap the two reports, and both end the request. The tests pin
+  the invalidated and the absent path and prove that a store cannot
+  interleave with the probe read (`BffSessionFilterProbeRaceTest`,
+  `BffSessionServiceTest`).
 
 ### Security
 

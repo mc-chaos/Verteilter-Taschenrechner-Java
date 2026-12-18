@@ -672,6 +672,28 @@ class BffSessionServiceTest {
     }
 
     @Test
+    void ensureFreshOfAnInvalidatedSessionIsNotReportedAsAbsent() {
+        // load() reports an invalidated session as null, exactly like a valid
+        // session without a BFF record. The filter must tell the two apart
+        // (invalidated ends the request, absent continues), so ensureFresh has
+        // to make the difference under the session lock instead of answering
+        // with a plain ABSENT.
+        MockHttpSession servletSession = new MockHttpSession();
+        servletSession.setAttribute(BffSessionService.SESSION_ATTRIBUTE, session(START));
+        servletSession.invalidate();
+        BffSessionService service = new BffSessionService(
+                policy, token -> {
+                    throw new AssertionError("must not refresh");
+                }, Clock.fixed(START, ZoneOffset.UTC));
+
+        assertThat(servletSession.isInvalid()).isTrue();
+        assertThat(service.load(servletSession)).isNull();
+        assertThat(service.ensureFresh(servletSession))
+                .as("an invalidated session must not look like an absent one")
+                .isNotEqualTo(BffSessionService.State.ABSENT);
+    }
+
+    @Test
     void endSessionOfAnAlreadyInvalidatedSessionDoesNotFail() {
         // Logout must not answer 500 just because another request or the
         // container ended the session first; there is no logout hint left.
