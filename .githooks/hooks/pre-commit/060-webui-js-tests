@@ -1,12 +1,24 @@
 #!/bin/bash
 # Linting: shellcheck .githooks/hooks/pre-commit/060-webui-js-tests
-# Testing: bash -n; manually with a staged webui file
+# Testing: bash -n; bats tests/unit/webui-js-gate.bats
 # Frameworks: node (optional)
 #
-# Runs the WebUI JavaScript unit tests with Node's built-in test runner.
+# Runs the WebUI JavaScript unit tests with Node's built-in test runner,
+# but only when the staged change touches the WebUI or its tests:
+# services/webui/** or tests/unit/webui/**. Unrelated commits are not
+# slowed down and do not fail because node is missing or old.
+#
+# The tests run against the INDEX state, not the working tree: only what
+# is committed is gated. `git show :<file>` would give the same content per
+# file, but the tests resolve services/webui/app.js relative to their own
+# location, so the staged subtree is exported with `git checkout-index`
+# into a scratch directory and the tests run from there. An unstaged edit
+# can therefore never make a commit green.
+#
 # The project has no package.json, so nothing has to be installed. If node
-# is missing, the check is skipped with a clear notice (exit 0). A failing
-# test blocks the commit.
+# is missing, the check is skipped with a clear notice (exit 0). Node older
+# than 18 is rejected: `node --test` requires 18 or newer. A failing test
+# blocks the commit.
 #
 # Why here: the Java tests run through Maven in CI, but the node tests have
 # no Maven target and the CI workflow is outside this role's write
@@ -15,15 +27,67 @@
 
 set -euo pipefail
 
-if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
+# `mapfile -d ''` below needs Bash 4.4; same guard as 020-hygiene.
+bash_major="${BASH_VERSINFO[0]:-0}"
+bash_minor="${BASH_VERSINFO[1]:-0}"
+if [ "$bash_major" -lt 4 ] || { [ "$bash_major" -eq 4 ] && [ "$bash_minor" -lt 4 ]; }; then
+  echo "[pre-commit] ERROR: Bash 4.4 or newer required (found: $bash_major.$bash_minor)." >&2
   exit 1
 fi
 
-echo "[pre-commit] WebUI JavaScript tests (node --test)..."
-
-repo_root="$(git rev-parse --show-toplevel)"
+if ! repo_root="$(git rev-parse --show-toplevel)"; then
+  echo "[pre-commit] ERROR: git rev-parse --show-toplevel failed; not inside a work tree." >&2
+  exit 1
+fi
 cd "$repo_root"
+
+tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/webui-js-gate.XXXXXX")"
+trap 'find "$tmpdir" -depth -delete 2>/dev/null || true' EXIT INT TERM
+
+# Staged paths, NUL separated: without -z git quotes non-ASCII, newline and
+# tab paths, so a file like services/webui/ü.js would be missed (F3).
+#
+# Diff filter ACMRTU: T (typechange) and U (unmerged) also gate (F4).
+# D (deleted) is deliberately absent: a deletion removes code and cannot
+# introduce untested source, so it needs no test run. A deletion of a test
+# file is still covered, because the index listing below decides whether
+# tests remain.
+#
+# The exit status of git is checked explicitly. A process substitution
+# would swallow it and the hook would fail open (F6).
+if ! git diff --cached --name-only -z --diff-filter=ACMRTU > "$tmpdir/staged"; then
+  echo "[pre-commit] ERROR: git diff --cached failed; cannot inspect the index." >&2
+  exit 1
+fi
+mapfile -d '' -t staged < "$tmpdir/staged"
+
+# `git diff --cached` may not list unmerged entries at all, so the U filter
+# above alone is not enough. An unmerged index can never be committed: block
+# it explicitly instead of testing a half-merged tree.
+if ! git ls-files -u -z > "$tmpdir/unmerged"; then
+  echo "[pre-commit] ERROR: git ls-files -u failed; cannot inspect the index." >&2
+  exit 1
+fi
+if [ -s "$tmpdir/unmerged" ]; then
+  echo "[pre-commit] ERROR: unmerged entries in the index; resolve the conflict first." >&2
+  exit 1
+fi
+
+webui_source_staged=0
+tests_staged=0
+for path in "${staged[@]}"; do
+  case "$path" in
+    services/webui/*) webui_source_staged=1 ;;
+    tests/unit/webui/*.test.mjs) tests_staged=1 ;;
+  esac
+done
+
+if [ "$webui_source_staged" -eq 0 ] && [ "$tests_staged" -eq 0 ]; then
+  echo "[pre-commit] No staged change under services/webui or tests/unit/webui, JavaScript tests skipped."
+  exit 0
+fi
+
+echo "[pre-commit] WebUI JavaScript tests (node --test) on the staged state..."
 
 if ! command -v node > /dev/null 2>&1; then
   echo "[pre-commit] Hint: node not installed. WebUI JavaScript tests skipped."
@@ -31,12 +95,52 @@ if ! command -v node > /dev/null 2>&1; then
   exit 0
 fi
 
-mapfile -t test_files < <(compgen -G 'tests/unit/webui/*.test.mjs' || true)
-if [ "${#test_files[@]}" -eq 0 ]; then
-  echo "[pre-commit] No tests/unit/webui/*.test.mjs found, JavaScript tests skipped."
+node_major="$(node -p 'process.versions.node.split(".")[0]')"
+case "$node_major" in
+  '' | *[!0-9]*)
+    echo "[pre-commit] ERROR: cannot determine the Node.js version ($(node --version 2>/dev/null || echo unknown))." >&2
+    exit 1
+    ;;
+esac
+if [ "$node_major" -lt 18 ]; then
+  echo "[pre-commit] ERROR: Node 18 or newer required for 'node --test' (found: $(node --version))." >&2
+  echo "[pre-commit]   Installation: https://nodejs.org/ or 'nvm install 18'" >&2
+  exit 1
+fi
+
+# Test files that are actually in the index. Nested files count (F7).
+if ! git ls-files -z -- tests/unit/webui > "$tmpdir/indexed"; then
+  echo "[pre-commit] ERROR: git ls-files failed; cannot inspect the index." >&2
+  exit 1
+fi
+mapfile -d '' -t indexed_paths < "$tmpdir/indexed"
+
+indexed_tests=()
+for path in "${indexed_paths[@]}"; do
+  case "$path" in
+    *.test.mjs) indexed_tests+=("$path") ;;
+  esac
+done
+
+# Staged WebUI source without a single test file in the index: deleting or
+# renaming all tests in the same commit must not silence the gate (F5).
+if [ "$webui_source_staged" -eq 1 ] && [ "${#indexed_tests[@]}" -eq 0 ]; then
+  echo "[pre-commit] ERROR: WebUI source is staged but no tests/unit/webui/**/*.test.mjs is in the index." >&2
+  exit 1
+fi
+
+if [ "${#indexed_tests[@]}" -eq 0 ]; then
+  echo "[pre-commit] No tests/unit/webui/**/*.test.mjs in the index, JavaScript tests skipped."
   exit 0
 fi
 
-node --test "${test_files[@]}"
+# Export the index so the committed state is tested, not the working tree.
+if ! git checkout-index --all --prefix="$tmpdir/work/" > /dev/null; then
+  echo "[pre-commit] ERROR: cannot export the index (unmerged entries?); commit blocked." >&2
+  exit 1
+fi
+
+cd "$tmpdir/work"
+node --test "${indexed_tests[@]}"
 echo "[pre-commit] WebUI JavaScript tests passed."
 exit 0

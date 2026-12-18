@@ -62,8 +62,6 @@ jobs:
             './.agents/skills/linux-hardening/scripts/audit-system.sh:99:56:SC2337'
             './.agents/skills/linux-hardening/scripts/audit-system.sh:109:47:SC2337'
             './.agents/skills/linux-hardening/scripts/audit-system.sh:113:35:SC2337'
-            './tests/m4/run.sh:19:1:SC2164'
-            './tests/security/api_token_checks.sh:13:1:SC2164'
             './tests/security/cert_telemetry.sh:96:46:SC2337'
             './tests/security/cert_telemetry.sh:161:39:SC2337'
           )

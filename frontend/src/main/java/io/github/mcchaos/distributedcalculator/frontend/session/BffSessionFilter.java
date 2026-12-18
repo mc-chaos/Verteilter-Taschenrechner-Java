@@ -45,14 +45,16 @@ public class BffSessionFilter extends OncePerRequestFilter {
                 // compile error instead of letting it slip through fail-open.
                 boolean usable = switch (state) {
                     case ACTIVE, REFRESHED -> true;
-                    case DESTROYED, ABSENT -> false;
+                    case DESTROYED, ABSENT, REPLACED -> false;
                 };
                 if (!usable) {
-                    // The session was invalidated (expired, refused refresh) or
+                    // The session was invalidated (expired, refused refresh),
                     // vanished during the refresh (the IdP call re-read it
-                    // under the session lock and found it gone): the request
-                    // must not continue with the SecurityContext loaded from
-                    // the now dead session.
+                    // under the session lock and found it gone), or was
+                    // replaced by another login: the request must not continue
+                    // with the SecurityContext loaded from the now dead or
+                    // replaced session. REPLACED must not invalidate the
+                    // HttpSession because the new login's session must survive.
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }

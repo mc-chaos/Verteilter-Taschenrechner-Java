@@ -139,9 +139,25 @@ SemVer is binding for every project. Version tags use the format
   runner; no package installation needed) and blocks the commit on a
   failing test. Without `node` on `PATH` the hook skips the check
   with a notice; see `docs/testing.md` sections 6 and 9.
+- WebUI JavaScript tests in CI (TASK-106): the `CI` workflow
+  (`.github/workflows/ci.yml`) sets up Node 22 and runs
+  `node --test tests/unit/webui/*.test.mjs` in the `build-test` job.
 
 ### Changed
 
+- WebUI JavaScript test gate (`.githooks/hooks/pre-commit/060-webui-js-tests`,
+  TASK-106): the hook runs only when the staged change touches
+  `services/webui/**` or `tests/unit/webui/**`, and tests the index state
+  exported with `git checkout-index` into a scratch directory instead of
+  the working tree, so an unstaged edit cannot make a commit green. Node
+  older than 18 (required by `node --test`) is rejected.
+- WebUI JavaScript test gate hardened (TASK-118): the hook now reads staged
+  paths NUL separated, also gates typechange (T) and unmerged (U) entries,
+  blocks on a failing git query instead of skipping, rejects staged WebUI
+  source without any test file in the index, and runs every indexed
+  `tests/unit/webui/**/*.test.mjs` including nested files. A new bats suite
+  `tests/unit/webui-js-gate.bats` pins these bypasses with positive
+  controls; `docs/quality.md` and `docs/testing.md` describe the behavior.
 - Every question, decision or approval item for the human is
   created as a backlog task assigned to `Mensch`.
 - The trigger for `create codemap` is documented as on demand.
@@ -304,6 +320,34 @@ SemVer is binding for every project. Version tags use the format
   before destroying it: a record already gone reports `ABSENT`
   instead of invalidating a possibly replaced session, and a
   record replaced by a parallel login stays untouched (`ACTIVE`).
+- BFF session probe under the session lock
+  (`BffSessionService`, TASK-103): `isInvalidated` now reads the
+  session under the same lock as `store`, so a parallel login
+  cannot slip between the read and the decision. When `ensureFresh`
+  finds no BFF record, it probes the session under that lock and
+  reports an invalidated session as `DESTROYED` instead of `ABSENT`.
+  A session that this service ended itself via `destroy` is
+  remembered in a bounded one-slot-per-lock-stripe memory and
+  reported as `ABSENT` to the next request; a stripe collision can
+  only swap the two reports, and both end the request. The tests pin
+  the invalidated and the absent path and prove that a store cannot
+  interleave with the probe read (`BffSessionFilterProbeRaceTest`,
+  `BffSessionServiceTest`).
+- WebUI sign-out form reset and stale responses
+  (`services/webui/app.js`, TASK-107): sign-out now also clears
+  the calculator form (both operands, the operator and the CSRF
+  field), and an epoch counter drops in-flight calculation and
+  history responses once the session ended, so a late answer can
+  no longer refill the result area or the history table of the
+  previous session.
+- BFF replaced session state (`BffSessionService.ensureFresh`,
+  `BffSessionFilter`, TASK-109): a refresh whose session record was
+  replaced by a parallel login now reports `REPLACED` instead of
+  `ACTIVE`. The filter rejects the request with 401 but does not
+  invalidate the `HttpSession`, so the new login's session survives;
+  previously the request could continue the filter chain with the
+  SecurityContext loaded from the old session. The state switch in the
+  filter stays exhaustive over the enum.
 
 ### Security
 

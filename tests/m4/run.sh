@@ -16,7 +16,7 @@ CP_FILE="$OUT/cp.txt"
 CLASSES="$OUT/classes"
 mkdir -p "$OUT" "$CLASSES"
 
-cd "$WT_ROOT"
+cd "$WT_ROOT" || exit 1
 
 echo "== build classpath =="
 ./mvnw -o -q -pl frontend dependency:build-classpath \
