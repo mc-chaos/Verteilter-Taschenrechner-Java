@@ -169,7 +169,7 @@ passed via `--config`. Gate reports under `review/` are not excluded and
 must be written markdownlint-conform (MD013 with 80 characters, MD018,
 MD038, …).
 
-`shellcheck.yml` keeps a documented baseline: six exact findings
+`shellcheck.yml` keeps a documented baseline: seven exact findings
 (file:line:col:code) outside the workflow owner's write authority
 (`tests/`, `.agents/`) are listed in the workflow script. They are not
 excluded by path, so a new finding or a shifted line still fails the
