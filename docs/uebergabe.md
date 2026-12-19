@@ -2,11 +2,13 @@
 
 Date: 2026-12-12. Milestones M1, M2 and M3 complete. This file is the
 orchestrator's checkpoint at compact boundaries (see `AGENTS.md` section 0).
+Later checkpoints follow below (M4: 2026-12-15, M5: 2026-12-19) and
+supersede the state above.
 
 ## State per task
 
-- M0 (mostly closed): TASK-1..5, 7-9 Done; TASK-6 (agent config cleanup)
-  still `To Do`, awaiting the human's explicit approval; epic TASK-10 `To Do`.
+- M0 (Done): TASK-1..5, 7-9 Done; TASK-6 (agent config cleanup)
+  Done; epic TASK-10 Done.
 - M1 (Done): TASK-19 (skeleton), TASK-20 (walking skeleton), TASK-21
   (breadth/error cases), TASK-22 (hardening/proof), TASK-27 (LSP setup),
   TASK-28 (gate findings) Done.
@@ -49,8 +51,8 @@ be removed (permission).
 
 ## Next steps
 
-- Close TASK-6 with the human.
-- Finish the backlog language (TASK-25).
+- Close TASK-6 with the human. (Done)
+- Finish the backlog language (TASK-25). (Done)
 - Optional final cleanup: remove the local dispatch fallback.
 - Keep the demo documentation current.
 
@@ -104,10 +106,10 @@ aktuellere Stand und ersetzt sie.
 
 ### Akzeptanzkriterien zu TASK-34.8
 
-- [ ] #1 Jedes M4-Kriterium mit verlinktem Beleg geprüft.
+- [x] #1 Jedes M4-Kriterium mit verlinktem Beleg geprüft.
 - [x] #2 E2E-Lauf belegt Browser-Anmeldung und API-Zugriff
   mit Token.
-- [ ] #3 Meilenstein-Metriken erfasst.
+- [x] #3 Meilenstein-Metriken erfasst.
 - [x] #4 Retro zu M4 aufgezeichnet.
 
 ### mTLS (TASK-34.7.20)
@@ -124,7 +126,7 @@ die späteren Commits ändern die geprüften mTLS-Hops nicht.
 
 ### Restbefunde TASK-68 bis TASK-78
 
-Alle elf Tasks stehen auf `To Do`:
+Alle elf Tasks sind Done:
 
 - TASK-68: Cleanup-Job kann mit seiner Datenbankrolle nicht
   löschen.
@@ -145,16 +147,18 @@ Alle elf Tasks stehen auf `To Do`:
 
 ### Offene Punkte
 
-- TASK-34.8 AC 1: Jedes M4-Kriterium mit verlinktem Beleg
-  geprüft — offen, solange Epic-Kriterium 6 offen ist.
-- TASK-34.8 AC 3: Meilenstein-Metriken erfassen — offen;
-  verfügbare Zahlen liegen in der Metrik-Datei, Pflichtfelder
-  fehlen noch.
-- Epic-Abschluss: Epic TASK-34 ist noch offen.
-- TASK-34.8.1: `docs/uebergabe-m4.md` liegt im M4-Branch vor.
-  Die Übertragung in diese Datei ist im Worktree vorbereitet;
-  Merge in `main`, Entfernen oder Markieren der M4-Datei und
-  der Nachweis-Kommentar im Backlog folgen danach.
+Keine offenen Punkte aus M4 (Stand 2026-12-15):
+
+- Epic TASK-34 ist Done; alle sechs Epic-Akzeptanzkriterien sind
+  abgehakt, Judge-PASS und Governance-Abschluss sind im Task
+  dokumentiert.
+- TASK-34.8 ist Done, die Akzeptanzkriterien 1 bis 4 sind abgehakt
+  (AC 1 Belege je M4-Kriterium, AC 3 Meilenstein-Metriken in
+  [TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md)).
+- TASK-34.8.1 ist Done: [uebergabe-m4.md](uebergabe-m4.md) trägt den
+  Vermerk „transferred" und bleibt als ausführliche M4-Historie
+  erhalten. Sie ist keine Statusquelle mehr; maßgeblich sind diese
+  Datei und das Backlog.
 
 ### Bekannte Fallstricke
 
@@ -176,3 +180,66 @@ Im Worktree ausführen:
 - `tmp/m4browser/venv/bin/robot --dryrun tests/e2e/m4`
 - `markdownlint docs/uebergabe.md`
 - `git status --porcelain`
+
+## M5-Abschlussstand (TASK-133) — 2026-12-19
+
+Stand: 2026-12-19. Dieser Abschnitt aktualisiert den M5-Stand auf den
+Abschlussstand. Die älteren Abschnitte oben bleiben unverändert
+erhalten, damit kein Inhalt der anderen Sessions verloren geht.
+
+### Zustand
+
+- Alle Tasks sind Done (Abfrage im Haupt-Checkout, 2026-12-19).
+- Epic TASK-40 ist vom Menschen vollständig abgenommen (alle 11
+  Akzeptanzkriterien).
+- TASK-40.13 ist geschlossen: Befund F7 (git-Rechte des Orchestrators
+  in der Host-Konfiguration) wurde vom Menschen abgelehnt, das
+  Restrisiko ist akzeptiert.
+- TASK-40.14 und TASK-40.15 sind abgenommen.
+- TASK-55 ist entschieden: 1A (kein zusätzlicher Queue-Bound-Test),
+  2A (keine Aufteilung).
+- TASK-42.1 Done (Governance-Host-Recht für `SECURITY.md`).
+- TASK-111 und TASK-117 Done (Presets).
+- TASK-130 Done (`X-Forwarded-For` in nginx überschrieben,
+  `clientAddress`-Vertrauensgrenze).
+- TASK-131 Done (lychee-Hook verarbeitet Nicht-ASCII-Pfade).
+- TASK-132 Done (MegaLinter auf die gestagten Dateien begrenzt).
+- TASK-133: dieses Update am M5-Grenzpunkt.
+- Die PRs #108-#115 sind auf GitHub `main` gemergt.
+- Backlog: als `6a86715` auf `backlog/2026-12-19` committet und als
+  `ba91ce1` in das lokale `main` gemergt. Ein abschließender
+  Sync-Commit für die späteren Änderungen (TASK-40/40.13-Abschluss,
+  TASK-133) steht noch aus.
+
+### Offene Punkte und Entscheidungen
+
+- F7 ist ein akzeptiertes Risiko: `AGENTS.md` sagt, der Orchestrator
+  hat keine Shell; die Host-Konfiguration erlaubt ihm aber weiterhin
+  git worktree/merge/branch. Der Mensch hat die Verschärfung
+  abgelehnt.
+- Im Haupt-Checkout liegen unversionierte Dateien `review/`,
+  `judge/` und `TASK-40.13*.md`.
+- Das lokale `main` ist hinter `origin/main` und trägt zusätzlich
+  nicht gemergte Backlog-Commits. Agenten können `main` nicht
+  nachziehen, weil der Push auf `main` gesperrt ist.
+
+### Bekannte Fallstricke
+
+- Der Push auf `main` ist gesperrt; Änderungen laufen über Branch
+  und PR.
+- Das Backlog wird im Haupt-Checkout über die `backlog`-CLI
+  gepflegt, nicht im Worktree.
+- Ein Worktree sieht nur den Backlog-Stand von dem Zeitpunkt, an
+  dem er angelegt wurde.
+
+### Verifikation (M5)
+
+Im Haupt-Checkout ausführen:
+
+- `backlog task list --plain`
+- `git log --oneline -5`
+- `git status --porcelain`
+
+Im Worktree ausführen:
+
+- `markdownlint docs/uebergabe.md`

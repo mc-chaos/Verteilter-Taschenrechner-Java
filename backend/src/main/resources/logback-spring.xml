@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Console output keeps the Spring Boot defaults; the OTEL appender forwards
+    every log record to the OpenTelemetry log SDK, which stamps it with the
+    trace ID and span ID of the active request. The SDK is installed by
+    OtlpLoggingConfig once the Spring context is up; the appender buffers the
+    early records until then.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <appender name="OTEL" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+        <!-- Keep the MDC correlation keys as attributes as well, so a log
+             record stays correlatable even where no OTel context is active. -->
+        <captureMdcAttributes>traceId,spanId</captureMdcAttributes>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="OTEL"/>
+    </root>
+</configuration>

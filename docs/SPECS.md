@@ -435,37 +435,58 @@ after the table.
 
 ## 10. Open points
 
-- Exact REST polling path and JSON field names to be finalised in M1.
-- Queue names subject to Artemis naming constraints (M1).
-- `scratch` + `jlink` feasibility validated by M0 spike (owner `warden`).
-- Multi-user operation is decided for M4 (FR-22, FR-40 to
-  FR-52); the following M4 questions were routed as follows:
+- REST polling path and JSON field names: finalised and implemented.
+  `POST /api/calculate` answers `202` with `{"correlationId": ...}`;
+  polling is `GET /api/results/{correlationId}` (`202` with
+  `{"status": "pending"}` while pending, otherwise `200` with
+  `{"status", "result", "errorCode"}`); the history is
+  `GET /api/history` with rows `{id, a, b, operator, result, status,
+  correlationId, owner}`. Error bodies are `{"code", "message"}`
+  (`ApiModels.java`, `CalculationController.java`). The status values
+  are `pending`, `done`, `error` and `timeout` (`PendingResults.java`).
+- Queue names: finalised. The JMS reply queue is `calculator.results`
+  (`CalculationContract.REPLY_QUEUE`, `CalculationContract.java:30`);
+  the one-way SOAP request reaches the backend over HTTP at `/ws`.
+- `scratch` + `jlink`: validated by the M0 spike (TASK-9, Done) and
+  accepted in [ADR-004](adr/ADR-004-scratch-with-jlink.md); the runtime
+  is built by `scripts/build-jlink-runtime.sh`.
+- Multi-user operation (FR-22, FR-40 to FR-52) is implemented in M4
+  (TASK-34, Done 2026-12-15); the former M4 questions are answered in
+  the M4 documents:
   - Per-user retention is implemented (section 5): the cleanup job
     groups stored rows by `owner` and takes the exempt admin `sub`
     from the bootstrap properties file (marker and generation,
-    fail closed; stories 34.5 and 34.6, PDR-001 C4).
-  - How a token is physically carried on the SOAP and JMS
-    hops, and the concrete audience and scope per workload —
-    story 34.5 (ADR-012).
-  - Whether the session cookie carries tokens or references a
-    server-side session, which store it uses, and numeric
-    token and session lifetimes — story 34.5 (ADR-013).
-  - How the browser obtains and refreshes its OTLP token —
-    story 34.5 (ADR-014 decision on the endpoint stands).
-  - How concurrent requests of several users are isolated
-    technically — stories 34.5 and 34.6 (PDR-001, Q2).
-  - The never-spiked operational core of step-ca: JWK
-    provisioner, renewal daemon with reload and fallback
-    path — story 34.7 (ADR-011).
-  - Verification of silent refresh, whose mechanism is not
-    proven — story 34.5 (ADR-013, FR-47).
-  - Bootstrap of `allowed_resources` via the IdP admin
-    API — stories 34.5 and 34.7 (ADR-010, ADR-012).
+    fail closed; PDR-001 C4, TASK-48 decision).
+  - Token carrier on the SOAP and JMS hops, and audience and scope
+    per workload:
+    [ADR-012](adr/ADR-012-token-propagation-service-to-service.md)
+    with addendum (TASK-34.4.9).
+  - Session store and cookie: a server-side Servlet `HttpSession`,
+    absolute bound 8 h and idle bound 1 h (`SessionPolicy.java:21-22`);
+    [ADR-013](adr/ADR-013-session-storage.md) with addendum
+    (TASK-34.4.10, TASK-47 decision).
+  - Browser OTLP token:
+    [ADR-014](adr/ADR-014-authenticated-otlp-endpoint.md), minted at
+    `POST /api/otlp-token` (`OtlpTokenController.java:43`).
+  - Concurrent requests of several users are isolated per user in
+    stories 34.5 and 34.6 (PDR-001, Q2). The reply-queue backlog
+    (NFR-26) remains a documented accepted limitation; the human
+    decided on 2026-12-19 (TASK-55, Done) against an automated
+    exhaustion test (option 1A).
+  - The operational core of step-ca (JWK provisioner, renewal daemon
+    with reload, fallback):
+    [ADR-011](adr/ADR-011-step-ca-tls-termination.md), story 34.7.
+  - Silent refresh: [ADR-013](adr/ADR-013-session-storage.md), FR-47,
+    story 34.5.
+  - Bootstrap of `allowed_resources` via the IdP admin API:
+    [ADR-010](adr/ADR-010-rauthy-as-identity-provider.md),
+    [ADR-012](adr/ADR-012-token-propagation-service-to-service.md),
+    stories 34.5 and 34.7.
   - The FR-40 interpretation for the static WebUI shell and the
-    actuator endpoints is decided and recorded in FR-40 and
-    section 4 (TASK-34.7.11): status-only `health` on internal
-    management ports only, `info` not exposed over the web, no
-    actuator path routed by nginx (NFR-14 holds).
+    actuator endpoints is decided and recorded in FR-40 and section 4
+    (TASK-34.7.11): status-only `health` on internal management ports
+    only, `info` not exposed over the web, no actuator path routed by
+    nginx (NFR-14 holds).
 
 ## 11. References
 

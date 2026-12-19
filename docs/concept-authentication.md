@@ -161,12 +161,14 @@ explicitly not part of M4; another session handles it.
   2026-12-12.
 - How the OTLP endpoint is secured. Product behaviour is decided in
   PDR-001: telemetry without a valid token is silently dropped, while
-  calculating continues. Owner: story 34.4. Due: before story 34.4 starts.
-- Whether and where a session is stored. Owner: story 34.5. Due: before
-  story 34.5 starts.
+  calculating continues. Owner: story 34.4. Decided: ADR-014 (accepted,
+  2026-12-12, TASK-34.4.5), which supersedes ADR-006.
+- Whether and where a session is stored. Owner: story 34.5. Decided:
+  ADR-013 (accepted, 2026-12-12, TASK-34.4.4).
 - If the OTLP endpoint authenticates, the browser SDK needs a token — a
   design question for story 34.5, not mere server configuration. Owner:
-  story 34.5. Due: before story 34.5 starts.
+  story 34.5. Decided: ADR-014 and invariant I5 (own short-lived audience,
+  never the API token).
 
 ## 8. Security invariants
 

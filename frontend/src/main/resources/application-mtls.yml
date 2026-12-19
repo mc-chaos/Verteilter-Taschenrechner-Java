@@ -16,10 +16,6 @@ server:
   ssl:
     bundle: mtls
     client-auth: need
-calculator:
+app:
   backend:
-    # The SOAP client reads calculator.backend.uri (SoapClientConfig,
-    # SoapCalculationClient). A profile-specific value has higher precedence
-    # than the ${BACKEND_WS_URL:...} placeholder in application.yml, so the
-    # compose environment does not override it.
     uri: https://backend:8081/ws

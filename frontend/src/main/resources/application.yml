@@ -35,12 +35,16 @@ spring:
   security:
     oauth2:
       # Browser login: Authorization Code + PKCE S256 against Rauthy.
+      # Deployment requirement (TASK-128): the IdP must issue access tokens as
+      # signed, readable JWTs carrying the `roles` claim. The BFF session
+      # derives the user's roles from that token; an opaque or encrypted token
+      # fails closed and ends the session, and the browser returns to the login.
       client:
         registration:
           rauthy:
             provider: rauthy
             client-id: ${IDP_FRONTEND_CLIENT_ID:frontend}
-            "client-secret": ${IDP_FRONTEND_CLIENT_SECRET:}
+            "client-secret": ${IDP_FRONTEND_CLIENT_SECRET:replace-me}
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_basic
             redirect-uri: ${IDP_REDIRECT_URI:https://localhost:8443/login/oauth2/code/rauthy}
@@ -76,9 +80,11 @@ management:
     enabled: true
     sampling:
       probability: 1.0
-  otlp:
-    tracing:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
+  # One OTLP target for every signal: Boot appends /v1/traces, /v1/metrics
+  # and /v1/logs. OTEL_EXPORTER_OTLP_ENDPOINT (set per service) overrides it.
+  opentelemetry:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318}
 
 calculator:
   backend:
@@ -92,7 +98,7 @@ calculator:
     # RFC 8693 exchange of the user token for a backend-audience token (FR-50).
     token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
     client-id: ${IDP_FRONTEND_CLIENT_ID:frontend}
-    "client-secret": ${IDP_FRONTEND_CLIENT_SECRET:}
+    "client-secret": ${IDP_FRONTEND_CLIENT_SECRET:replace-me}
     # RP-initiated logout: browser-facing IdP endpoint and the fixed,
     # registered post-logout redirect.
     end-session-uri: ${IDP_END_SESSION_URI:https://localhost:8443/auth/v1/oidc/logout}

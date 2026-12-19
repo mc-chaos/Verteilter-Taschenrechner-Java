@@ -89,6 +89,24 @@
    Meilenstein-Abschlüssen ist laut TASK-34.8 ausdrücklich
    nicht Teil von M4 und bleibt bei einer anderen Session.
 
+### Disposition je Punkt (Stand 2026-12-19)
+
+1. **Geschlossen.** Epic TASK-34 ist Done (2026-12-15), AC6 ist
+   abgehakt; TASK-34.8 ist Done mit AC1 bis AC4 abgehakt
+   (`docs/uebergabe.md`: „Keine offenen Punkte aus M4").
+2. **Durch den Menschen akzeptiert am 2026-12-15.** TASK-79 (Done):
+   die M4-Metriken werden als nicht erhoben akzeptiert.
+3. **Teilweise geschlossen, Rest durch den Menschen akzeptiert am
+   2026-12-19.** markdownlint der Nachweisdateien lief am 2026-12-19
+   mit Exit 0. Die Nachmessung der Testzahlen und die Prüfung des
+   Git-Status sind nicht erledigt (M4-Worktree nicht sauber); sie sind
+   mit den verbleibenden Punkten akzeptiert (TASK-34.8, Kommentar #7).
+   Owner bleibt eine Lane mit Shell-Zugriff.
+4. **Durch den Menschen akzeptiert am 2026-12-19.** Der Cleanup
+   bleibt bei einer anderen Session; die M4-Worktrees existieren am
+   2026-12-19 noch. Er ist mit den verbleibenden Punkten akzeptiert
+   (TASK-34.8, Kommentar #7).
+
 ## 5. Verwandte Dokumente
 
 - Akzeptanzprotokoll: [TASK-34.8.md](TASK-34.8.md)

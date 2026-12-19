@@ -284,18 +284,51 @@ test("a new calculation rotates the trace ID and the old ID is not reused", asyn
     `a new calculation must export under a rotated trace ID ${ROTATED_TRACE}, got:\n${describeSpans(spans)}`,
   );
   assert.notEqual(firstTrace, ROTATED_TRACE);
+  const rotatedMeta = app.meta.getAttribute("content");
+  assert.ok(
+    rotatedMeta.startsWith(`00-${ROTATED_TRACE}-`),
+    `the HTML trace ID must be rotated with the new calculation, got "${rotatedMeta}"`,
+  );
+
+  // TASK-40.5: the WebUI is the first service of the rotated trace. It must
+  // mint its own span, not inherit the span id of the previous trace: a
+  // parent id is only meaningful inside its own trace.
+  const rotatedParent = rotatedMeta.split("-")[2];
+  assert.notEqual(
+    rotatedParent,
+    HTML_PARENT,
+    `the rotated trace must not reuse the previous trace's span id ${HTML_PARENT} as its parent (meta "${rotatedMeta}")`,
+  );
+  const rotatedSpans = spans.filter((s) => s.traceId === ROTATED_TRACE);
   assert.equal(
-    app.meta.getAttribute("content"),
-    `00-${ROTATED_TRACE}-${HTML_PARENT}-01`,
-    "the HTML trace ID must be rotated with the new calculation",
+    rotatedSpans.length,
+    1,
+    `precondition: one WebUI span in the rotated trace, got:\n${describeSpans(spans)}`,
+  );
+  assert.equal(
+    rotatedSpans[0].parentSpanId,
+    "",
+    `the WebUI span of the rotated trace is its root and must have no parent from the previous trace, got ${rotatedSpans[0].parentSpanId}`,
   );
 
   const laterRequests = app.requests.slice(firstRequestCount);
   for (const request of laterRequests) {
+    // The OTLP export itself is telemetry transport, not an application
+    // request of the round, so it carries no trace context.
+    if (request.url.startsWith("/otlp/")) continue;
     const header = request.headers.traceparent || "";
     assert.ok(
       !header.includes(firstTrace),
       `${request.method} ${request.url} after the rotation still carries the old trace ID ${firstTrace} (${header})`,
+    );
+    assert.ok(
+      header.startsWith(`00-${ROTATED_TRACE}-`),
+      `${request.method} ${request.url} after the rotation must carry the rotated trace ID ${ROTATED_TRACE}, sent "${header || "<missing>"}"`,
+    );
+    assert.notEqual(
+      header.split("-")[2],
+      HTML_PARENT,
+      `${request.method} ${request.url} after the rotation must not reference the previous trace's span ${HTML_PARENT} ("${header}")`,
     );
   }
 });

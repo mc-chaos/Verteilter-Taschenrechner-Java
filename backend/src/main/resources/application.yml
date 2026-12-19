@@ -44,9 +44,11 @@ management:
     enabled: true
     sampling:
       probability: 1.0
-  otlp:
-    tracing:
-      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318/v1/traces}
+  # One OTLP target for every signal: Boot appends /v1/traces, /v1/metrics
+  # and /v1/logs. OTEL_EXPORTER_OTLP_ENDPOINT (set per service) overrides it.
+  opentelemetry:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318}
 
 calculator:
   reply:
@@ -69,7 +71,7 @@ calculator:
   idp:
     token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
     client-id: ${IDP_BACKEND_CLIENT_ID:backend}
-    "client-secret": ${IDP_BACKEND_CLIENT_SECRET:}
+    "client-secret": ${IDP_BACKEND_CLIENT_SECRET:replace-me}
   operator-service:
     audience: operator-service
     # Binding scope name: Rauthy rejects dots, so operator:invoke is used.

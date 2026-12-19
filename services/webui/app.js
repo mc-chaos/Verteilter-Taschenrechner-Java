@@ -69,6 +69,19 @@ let sessionPollTimer = null;
 // with and are dropped once it changed, so a late answer cannot refill the
 // result area or the history table of the previous session.
 let epoch = 0;
+// Counts started calculations. The first round keeps the page's trace ID;
+// every further round rotates it first (see rotateTraceId in otel.js).
+let calcRound = 0;
+
+// Attaches the trace context of the current round to every API request, so
+// nginx, frontend, backend/operator, DB, MQ, reply and WebUI of one
+// calculation are exported under one trace ID.
+function apiFetch(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  const traceparent = window.currentTraceparent ? window.currentTraceparent() : null;
+  if (traceparent) headers.traceparent = traceparent;
+  return fetch(url, { ...options, headers });
+}
 
 function stopSessionPolling() {
   if (sessionPollTimer !== null) {
@@ -82,7 +95,7 @@ function startSessionPolling() {
   const myEpoch = epoch;
   sessionPollTimer = setInterval(async () => {
     try {
-      const r = await fetch("/api/session");
+      const r = await apiFetch("/api/session");
       // A poll answer of the previous session must not sign out the next one.
       if (myEpoch !== epoch) return;
       if (r.status === 401) showSignedOut();
@@ -121,7 +134,7 @@ function showSignedOut() {
 async function loadCsrf() {
   const myEpoch = epoch;
   try {
-    const r = await fetch("/api/csrf");
+    const r = await apiFetch("/api/csrf");
     if (!r.ok) return null;
     const data = await r.json();
     // A late answer of the previous session must neither restore its token nor
@@ -155,7 +168,7 @@ async function showSignedIn(session) {
 async function refreshSession() {
   let r;
   try {
-    r = await fetch("/api/session", { headers: { "Accept": "application/json" } });
+    r = await apiFetch("/api/session", { headers: { "Accept": "application/json" } });
   } catch (e) {
     showSignedOut();
     return;
@@ -193,6 +206,10 @@ const resultArea = document.getElementById("result-area");
 
 async function calculate(a, b, operator) {
   resultArea.textContent = "";
+  // A new calculation starts a new trace: rotate the global trace ID before
+  // the first request of this round so the old ID is not reused.
+  if (calcRound > 0 && window.rotateTraceId) window.rotateTraceId();
+  calcRound += 1;
   const myEpoch = epoch;
   const c = csrf || await loadCsrf();
   if (myEpoch !== epoch) return;
@@ -200,7 +217,7 @@ async function calculate(a, b, operator) {
     showSignedOut();
     return;
   }
-  const res = await fetch("/api/calculate", {
+  const res = await apiFetch("/api/calculate", {
     method: "POST",
     headers: { "Content-Type": "application/json", [c.headerName]: c.token },
     body: JSON.stringify({ a, b, operator }),
@@ -224,7 +241,7 @@ async function calculate(a, b, operator) {
   let done = false;
   while (!done && Date.now() - start < 5000) {
     await new Promise(r => setTimeout(r, 500));
-    const r = await fetch("/api/results/" + encodeURIComponent(correlationId));
+    const r = await apiFetch("/api/results/" + encodeURIComponent(correlationId));
     if (myEpoch !== epoch) return;
     if (r.status === 401) {
       // The session expired: stop polling and lead back to sign-in instead
@@ -249,7 +266,7 @@ async function calculate(a, b, operator) {
 
 async function loadHist() {
   const myEpoch = epoch;
-  const r = await fetch("/api/history");
+  const r = await apiFetch("/api/history");
   if (myEpoch !== epoch) return;
   if (r.status === 401) {
     // The session expired while refreshing the history: lead back to sign-in.
@@ -280,6 +297,22 @@ document.getElementById("calc-form").addEventListener("submit", e => {
   const operator = document.getElementById("operator").value;
   calculate(a, b, operator);
 });
+
+// --- Client address behind the own edge proxy ------------------------------
+//
+// X-Forwarded-For is set by the client as well and must never be believed on
+// its own. Only a request that comes from one of our own proxies may carry a
+// trustworthy header; every other peer is reported with its real address.
+function clientAddress({ remoteAddress, forwardedFor, trustedProxies }) {
+  const fromTrustedProxy = Array.isArray(trustedProxies) && trustedProxies.includes(remoteAddress);
+  if (!fromTrustedProxy || !forwardedFor) return remoteAddress;
+  // The header grows from left to right: each proxy appends the address it
+  // saw. The left entries are the ones a client can forge, the rightmost is
+  // the one the nearest proxy (our own) set, so only the last entry counts.
+  const entries = forwardedFor.split(",");
+  const last = entries[entries.length - 1].trim();
+  return last || remoteAddress;
+}
 
 applyLang();
 refreshSession();

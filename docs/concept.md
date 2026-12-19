@@ -249,3 +249,18 @@ precondition for any multi-user change.
 `scratch`+`jlink` feasibility, H2 TCP mode as shared service, single-user
 assumption, no remote yet (GitHub upload after M0). OTLP trace flooding out
 of scope for the demo (accepted risk).
+
+Disposition as of 2026-12-19:
+
+- `scratch`+`jlink` feasibility: closed. ADR-004 is accepted after the M0
+  spike (TASK-9) passed on 2026-12-11; evidence in `docs/architecture.md`
+  section "jlink spike".
+- H2 TCP mode as shared service: closed with the realised mitigation. H2
+  runs as its own compose service (`podman-compose.yml`, service `h2`) and
+  each workload has its own credentials, as ADR-001 proposed.
+- Single-user assumption: closed. Multi-user operation with roles and
+  per-user history since M4 (PDR-001, `docs/PROJECT.md`).
+- No remote yet: closed. `origin` exists
+  (`https://github.com/mc-chaos/Verteilter-Taschenrechner-Java.git`).
+- OTLP trace flooding: accepted risk, unchanged (TASK-16 decision,
+  PA-F16).

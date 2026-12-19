@@ -32,6 +32,12 @@ receivers:
         endpoint: 0.0.0.0:4317
         auth:
           authenticator: oidc
+  # nginx performance counters (TASK-40.9): stub_status is served on the
+  # internal 8081 listener of the webui (TASK-40.8), unpublished by compose.
+  # The nginx receiver scrapes it and turns the counters into OTLP metrics.
+  nginx:
+    endpoint: http://webui:8081/stub_status
+    collection_interval: 10s
 
 exporters:
   otlp:
@@ -68,7 +74,7 @@ service:
       receivers: [otlp]
       exporters: [otlp, otlphttp, debug]
     metrics:
-      receivers: [otlp]
+      receivers: [otlp, nginx]
       exporters: [otlp, otlphttp, debug]
     logs:
       receivers: [otlp]

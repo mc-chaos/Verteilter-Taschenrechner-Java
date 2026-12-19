@@ -26,10 +26,13 @@ public class OtlpTokenController {
 
     private final BffSessionService sessions;
     private final OtlpTokenService otlpTokens;
+    private final OtlpTokenHolder tokenHolder;
 
-    public OtlpTokenController(BffSessionService sessions, OtlpTokenService otlpTokens) {
+    public OtlpTokenController(BffSessionService sessions, OtlpTokenService otlpTokens,
+                               OtlpTokenHolder tokenHolder) {
         this.sessions = sessions;
         this.otlpTokens = otlpTokens;
+        this.tokenHolder = tokenHolder;
     }
 
     /** Response body; the WebUI reads {@code token} and {@code expires_in}. */
@@ -49,8 +52,11 @@ public class OtlpTokenController {
         OtlpTokenService.MintResult result =
                 otlpTokens.mint(httpSession.getId(), session.accessToken());
         return switch (result.outcome()) {
-            case MINTED -> ResponseEntity.ok(
-                    new OtlpTokenResponse(result.token(), result.expiresInSeconds()));
+            case MINTED -> {
+                tokenHolder.store(result.token(), result.expiresInSeconds());
+                yield ResponseEntity.ok(
+                        new OtlpTokenResponse(result.token(), result.expiresInSeconds()));
+            }
             case RATE_LIMITED -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body(GENERIC_ERROR);
             case UNAVAILABLE -> ResponseEntity.status(HttpStatus.BAD_GATEWAY)

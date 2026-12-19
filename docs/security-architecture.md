@@ -93,6 +93,12 @@ webui, frontend, backend, operator-* --TB9--> step-ca / secrets
   documented exception: its extension checks no token type, so
   an `id_token` is kept out by the endpoint's own audience,
   which an `id_token` cannot carry (TASK-59 option (c), R3).
+- **Readable access tokens (TASK-128).** The IdP must issue access
+  tokens as signed, readable JWTs carrying the `roles` claim. Role
+  detection is fail-closed: an opaque or JWE access token cannot be
+  read for roles, so the frontend invalidates the session and
+  redirects to the login page with a return URL. Opaque or JWE
+  access token deployments are therefore not supported.
 - **mTLS scope (ADR-015).** Mutual TLS covers nginx to frontend,
   frontend to backend and backend to operator services. It is
   CA-level: it proves "a certificate of this CA", not a specific

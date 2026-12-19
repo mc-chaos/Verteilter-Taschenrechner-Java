@@ -5,8 +5,10 @@ Runs in the idp-bootstrap compose service after the IdP is healthy:
 
 1. looks up the ``admin`` user through the Admin API and reads its ``sub``;
 2. sets ``allowed_resources`` of the ``frontend`` client to ``backend`` and
-   ``otlp-collector`` and of the ``backend`` client to ``operator-service``
-   (idempotent: writes only on a difference);
+   ``otlp-collector``, of the ``backend`` client to ``operator-service`` and
+   ``otlp-collector`` and of the ``operator-service`` client to
+   ``operator-service`` and ``otlp-collector`` (idempotent: writes only on a
+   difference);
 3. writes the retention admin sub with marker and generation, and the two
    JMS HMAC key slots, into the bootstrap volume the Java services mount
    read-only.
@@ -37,7 +39,8 @@ RETENTION_FILE = OUT_DIR / "retention-admin-sub.properties"
 JMS_FILE = OUT_DIR / "jms-hmac-slots.properties"
 READY_FILE = OUT_DIR / "idp-bootstrap.ok"
 DESIRED_RESOURCES = ["backend", "otlp-collector"]
-DESIRED_BACKEND_RESOURCES = ["operator-service"]
+DESIRED_BACKEND_RESOURCES = ["operator-service", "otlp-collector"]
+DESIRED_OPERATOR_RESOURCES = ["operator-service", "otlp-collector"]
 
 MAX_ATTEMPTS = 12
 BACKOFF_START = 2
@@ -185,6 +188,10 @@ def provision_backend_resources():
     return provision_client_resources("backend", DESIRED_BACKEND_RESOURCES)
 
 
+def provision_operator_resources():
+    return provision_client_resources("operator-service", DESIRED_OPERATOR_RESOURCES)
+
+
 def provision_hmac_slots():
     current = read_properties(JMS_FILE)
     generation = int(current.get("generation", "0"))
@@ -212,6 +219,7 @@ def main():
         sub_result, sub_generation = provision_admin_sub()
         resource_result = provision_resources()
         backend_resource_result = provision_backend_resources()
+        operator_resource_result = provision_operator_resources()
         hmac_result, hmac_generation = provision_hmac_slots()
     except Permanent as error:
         log("failed", "error", str(error))
@@ -220,6 +228,7 @@ def main():
     print(
         f"idp-bootstrap result=ok admin-sub={sub_result} generation={sub_generation} "
         f"allowed-resources={resource_result} backend-allowed-resources={backend_resource_result} "
+        f"operator-allowed-resources={operator_resource_result} "
         f"jms-slots={hmac_result} generation={hmac_generation}",
         flush=True,
     )
