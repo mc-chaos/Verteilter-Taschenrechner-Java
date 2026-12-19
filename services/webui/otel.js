@@ -10,6 +10,29 @@ function readTraceparent() {
   return { traceId: parts[1], parentId: parts[2], flags: parts[3] };
 }
 
+// The W3C traceparent of the current calculation round. nginx injects it into
+// the page; every API request of the round carries it and the OTLP span uses
+// it, so the whole round stays one trace.
+function currentTraceparent() {
+  const ctx = readTraceparent();
+  if (!ctx) return null;
+  return `00-${ctx.traceId}-${ctx.parentId}-${ctx.flags}`;
+}
+
+// Starts a new round: advances the global trace ID so the next calculation,
+// its result and its history requests are not attributed to the previous
+// trace. The 128-bit ID advances nibble by nibble, so it changes on every
+// round and an old ID is never handed out again.
+function rotateTraceId() {
+  const ctx = readTraceparent();
+  if (!ctx) return null;
+  const traceId = ctx.traceId.replace(/[0-9a-f]/gi, (c) =>
+    ((parseInt(c, 16) + 1) & 0xf).toString(16));
+  const m = document.querySelector('meta[name="traceparent"]');
+  if (m) m.setAttribute("content", `00-${traceId}-${ctx.parentId}-${ctx.flags}`);
+  return traceId;
+}
+
 function nowNs() { return (BigInt(Date.now()) * 1000000n).toString(); }
 
 // --- In-memory OTLP token ---------------------------------------------------
@@ -173,6 +196,10 @@ async function sendCalculateSpan(correlationId) {
 // The correlation id is only known after the POST response, so app.js calls
 // this once it has one; the span stays fire-and-forget.
 window.sendCalculateSpan = sendCalculateSpan;
+// app.js tags its API requests with the round's traceparent and rotates the
+// trace ID when a new calculation starts.
+window.currentTraceparent = currentTraceparent;
+window.rotateTraceId = rotateTraceId;
 
 // Called by app.js on logout or when the session is gone; drops the token and
 // the pending renewal so no telemetry leaves the page afterwards.
