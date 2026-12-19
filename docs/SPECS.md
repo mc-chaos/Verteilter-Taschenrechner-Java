@@ -470,9 +470,9 @@ after the table.
     `POST /api/otlp-token` (`OtlpTokenController.java:43`).
   - Concurrent requests of several users are isolated per user in
     stories 34.5 and 34.6 (PDR-001, Q2). The reply-queue backlog
-    (NFR-26) remains a documented accepted limitation; whether it
-    gets an automated exhaustion test is still open with the human in
-    TASK-55 (`To Do`).
+    (NFR-26) remains a documented accepted limitation; the human
+    decided on 2026-12-19 (TASK-55, Done) against an automated
+    exhaustion test (option 1A).
   - The operational core of step-ca (JWK provisioner, renewal daemon
     with reload, fallback):
     [ADR-011](adr/ADR-011-step-ca-tls-termination.md), story 34.7.
