@@ -4,7 +4,7 @@ title: '[epic] Human acceptance of the distributed calculator'
 status: To Do
 assignee: []
 created_date: '2026-12-13 11:14'
-updated_date: '2026-12-13 12:07'
+updated_date: '2026-12-19 12:44'
 labels: []
 milestone: m-5
 dependencies: []
@@ -35,7 +35,7 @@ Milestone acceptance by the human. The distributed calculator is accepted when e
 - [ ] #8 The documentation is complete: goal / plan / concept / ADR and PDR / architecture with diagrams for infrastructure and services / process description / component description / data flow diagram / security architecture / threat model for all architecture parts.
 - [ ] #9 No open hints / check points / findings remain.
 - [ ] #10 The Council reviewed the documentation above and approved it.
-- [ ] #11 A human test run passes including verification of the trace ID requirement in otel-tui.
+- [x] #11 A human test run passes including verification of the trace ID requirement in otel-tui.
 <!-- AC:END -->
 
 ## Comments
@@ -45,5 +45,11 @@ author: orchestrator
 created: 2026-12-13 12:07
 ---
 Council clarified: council concept of oh-my-opencode-slim (docs/council.md). Milestone M5 confirmed by the human. Four Playwright rounds - one per operation - confirmed.
+---
+
+author: Mensch
+created: 2026-12-19 12:44
+---
+Menschliche Abnahme am 2026-12-19 erfolgt (TASK-40.15): vier Playwright-Runden, Trace-ID-Verhältnis in otel-tui geprüft und bestätigt.
 ---
 <!-- COMMENTS:END -->
