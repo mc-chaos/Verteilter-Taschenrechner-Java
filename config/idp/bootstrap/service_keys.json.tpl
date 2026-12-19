@@ -15,6 +15,12 @@
         "access_rights": [
           "read"
         ]
+      },
+      {
+        "group": "Secrets",
+        "access_rights": [
+          "update"
+        ]
       }
     ]
   }
