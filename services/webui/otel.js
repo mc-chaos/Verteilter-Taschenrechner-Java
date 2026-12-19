@@ -19,17 +19,31 @@ function currentTraceparent() {
   return `00-${ctx.traceId}-${ctx.parentId}-${ctx.flags}`;
 }
 
+// A fresh 64-bit span id in the lowercase hex form W3C traceparent expects.
+function newSpanId() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+  }
+  return ("" + Math.random()).slice(2, 18);
+}
+
+// The span id minted by the last rotation: the WebUI is the root of that
+// trace, so its calculate span reuses this id and has no parent.
+let rotatedRootSpanId = null;
+
 // Starts a new round: advances the global trace ID so the next calculation,
 // its result and its history requests are not attributed to the previous
 // trace. The 128-bit ID advances nibble by nibble, so it changes on every
-// round and an old ID is never handed out again.
+// round and an old ID is never handed out again. The previous trace's span id
+// is not a valid parent in the new trace, so a fresh root span id is minted.
 function rotateTraceId() {
   const ctx = readTraceparent();
   if (!ctx) return null;
   const traceId = ctx.traceId.replace(/[0-9a-f]/gi, (c) =>
     ((parseInt(c, 16) + 1) & 0xf).toString(16));
+  rotatedRootSpanId = newSpanId();
   const m = document.querySelector('meta[name="traceparent"]');
-  if (m) m.setAttribute("content", `00-${traceId}-${ctx.parentId}-${ctx.flags}`);
+  if (m) m.setAttribute("content", `00-${traceId}-${rotatedRootSpanId}-${ctx.flags}`);
   return traceId;
 }
 
@@ -164,7 +178,11 @@ async function sendSpan(body) {
 async function sendCalculateSpan(correlationId) {
   const ctx = readTraceparent();
   if (!ctx) return;
-  const spanId = (crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "").slice(0, 16) : ("" + Math.random()).slice(2, 18);
+  // After a rotation the WebUI is the root of the trace: the span carries the
+  // minted root id and has no parent from the previous trace.
+  const isRotatedRoot = rotatedRootSpanId !== null && ctx.parentId === rotatedRootSpanId;
+  const spanId = isRotatedRoot ? rotatedRootSpanId : newSpanId();
+  const parentSpanId = isRotatedRoot ? "" : ctx.parentId;
   const attributes = [{ key: "operation", value: { stringValue: "calculate" } }];
   if (correlationId) {
     attributes.push({ key: "correlation.id", value: { stringValue: correlationId } });
@@ -179,7 +197,7 @@ async function sendCalculateSpan(correlationId) {
           spans: [{
             traceId: ctx.traceId,
             spanId: spanId,
-            parentSpanId: ctx.parentId,
+            parentSpanId: parentSpanId,
             name: "calculate",
             kind: 3,
             startTimeUnixNano: start,
