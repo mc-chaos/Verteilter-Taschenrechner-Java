@@ -152,3 +152,29 @@ run_hook() {
 
 	[ "$status" -eq 0 ]
 }
+
+@test "governance accepts SECURITY.md" {
+	stage SECURITY.md
+	write_msg governance
+
+	run_hook
+
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"within write ownership"* ]]
+}
+
+@test "every non-governance role rejects SECURITY.md" {
+	stage SECURITY.md
+	local role
+	for role in orchestrator smith prover warden backlog judge; do
+		write_msg "$role"
+
+		run_hook
+
+		if [ "$status" -ne 1 ]; then
+			fail "role '$role' was not rejected (status $status): $output"
+		fi
+		[[ "$output" == *"may not write these paths"* ]]
+		[[ "$output" == *"SECURITY.md"* ]]
+	done
+}
