@@ -78,6 +78,19 @@ barrier. A widening affects every project below the session root, not only
 the current one. If a change extends a role's write authority beyond the
 project, the orchestrator points that out explicitly.
 
+### Council votes are autonomous
+
+The orchestrator conducts Council votes on the agent bus **fully
+autonomously**: it may decide and send a Council vote in answer to a
+request from a sibling project without asking the human. The human has
+delegated this permanently.
+
+- The vote names the questions and the chosen options in one line
+  (e.g. `F2:A F3:A F4:B F7:B`) plus a short reason per choice.
+- The orchestrator records the vote it gave in its answer to the human.
+- A Council vote is the opinion of this project as a Council member, not
+  a binding decision for the asking project; the vote says so.
+
 ### The orchestrator manages no worktrees
 
 The orchestrator may change only `AGENTS.md` and the codemap artifacts.
