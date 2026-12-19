@@ -67,6 +67,19 @@ Dokumentations-Aufgabe.
 3. Klären, ob die Differenz 211 zu 224 vollständig den Commits
    bis `491f21c` zuzuordnen ist.
 
+### Disposition je Punkt (Stand 2026-12-19)
+
+1. **Durch den Menschen akzeptiert am 2026-12-15.** TASK-79 (Done):
+   „Die M4-Metriken werden als nicht erhoben akzeptiert." Die
+   Felder bleiben ohne Zahlen und werden nicht nachträglich als
+   Pflichtnachweis geführt.
+2. **Offen.** Die Nachmessung von 224, 19/19, 3/3 und 1/1 ist nicht
+   belegt. Owner: eine Lane mit Shell-Zugriff.
+3. **Offen.** Die Differenz 211 zu 224 ist den Commits bis
+   `491f21c` nicht zugeordnet. `docs/uebergabe.md` nennt 224 nur als
+   aktuelleren Stand, der 211 ersetzt, ohne Zuordnung. Owner: eine
+   Lane mit Shell-Zugriff.
+
 ## 5. Verwandte Dokumente
 
 - Akzeptanzprotokoll: [TASK-34.8.md](TASK-34.8.md)
