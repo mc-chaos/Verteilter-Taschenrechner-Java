@@ -864,6 +864,20 @@
         "task": "deny"
       }
     },
+    "governance": {
+      "permission": {
+        "edit": {
+          "*": "deny",
+          "SECURITY.md": "allow",
+          "worktrees/**/SECURITY.md": "allow"
+        },
+        "write": {
+          "*": "deny",
+          "SECURITY.md": "allow",
+          "worktrees/**/SECURITY.md": "allow"
+        }
+      }
+    },
     "orchestrator": {
       "description": "Projekt-Leiter. Verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach gruenen Gates. Schreibt ausschliesslich AGENTS.md und den Agent-Bus (.bus/), sonst keine Datei.",
       "permission": {
