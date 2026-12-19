@@ -74,7 +74,9 @@ public class ClientCredentialsTokenProvider implements ServiceTokenProvider {
         }
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", CLIENT_CREDENTIALS_GRANT);
-        form.add("scope", scope);
+        if (scope != null && !scope.isBlank()) {
+            form.add("scope", scope);
+        }
         // Rauthy reads the client credentials from the form body and takes
         // the target audience from `resource` (proven against the stack).
         form.add("resource", audience);

@@ -27,6 +27,28 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- OpenTelemetry SDK, Micrometer tracing bridge and the OTLP
+             trace/metric/log exporters, all wired by Spring Boot. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <!-- The starter brings these two at runtime only; the exporter auth
+             customizers compile against their builder types. -->
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-otlp</artifactId>
+        </dependency>
+        <!-- Logback bridge feeding log records (with the active span context)
+             into the OpenTelemetry log SDK. -->
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+        </dependency>
         <!-- Bearer-token resource server for the operator calculate endpoint. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

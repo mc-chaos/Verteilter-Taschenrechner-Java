@@ -257,6 +257,9 @@ services:
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
       - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # OTLP token identity (client_credentials), same pattern as backend.
+      - ./secrets/idp/operator-client.conf
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
@@ -296,6 +299,9 @@ services:
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
       - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # OTLP token identity (client_credentials), same pattern as backend.
+      - ./secrets/idp/operator-client.conf
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
@@ -335,6 +341,9 @@ services:
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
       - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # OTLP token identity (client_credentials), same pattern as backend.
+      - ./secrets/idp/operator-client.conf
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z
@@ -374,6 +383,9 @@ services:
       # combined truststore (cacerts plus step-ca root) keeps verification
       # on; it is built by scripts/service-truststore.sh.
       - JDK_JAVA_OPTIONS=-Djavax.net.ssl.trustStore=/run/secrets/service-truststore.pkcs12 -Djavax.net.ssl.trustStoreType=PKCS12 -Djavax.net.ssl.trustStorePassword=public
+    env_file:
+      # OTLP token identity (client_credentials), same pattern as backend.
+      - ./secrets/idp/operator-client.conf
     volumes:
       # step-ca root folded into the JVM truststore (service-truststore.sh).
       - ./secrets/backend/truststore.pkcs12:/run/secrets/service-truststore.pkcs12:ro,z

@@ -147,6 +147,13 @@ SemVer is binding for every project. Version tags use the format
   signals share the OTLP receiver and the `otlp`, `otlphttp` and `debug`
   exporters, so nginx `/otlp/` covers `/v1/traces`, `/v1/metrics` and
   `/v1/logs` uniformly.
+- OTLP export and log correlation for all services (TASK-40.3): backend,
+  operator-service and frontend export traces, metrics and logs to one
+  collector target; a logback appender forwards log records to the
+  OpenTelemetry SDK so entries carry the trace and span IDs from the MDC
+  (`OtlpLoggingConfig`); the exporters authenticate with a collector token
+  obtained via `client_credentials`, the frontend reuses the browser token
+  through `OtlpTokenHolder` / `OtlpTokenController`.
 
 ### Changed
 

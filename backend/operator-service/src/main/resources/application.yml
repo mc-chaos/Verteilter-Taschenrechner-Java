@@ -25,8 +25,24 @@ management:
   endpoint:
     health:
       show-details: never
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
+  # One OTLP target for every signal: Boot appends /v1/traces, /v1/metrics
+  # and /v1/logs. OTEL_EXPORTER_OTLP_ENDPOINT (set per service) overrides it.
+  opentelemetry:
+    otlp:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://otel-collector:4318}
 
 calculator:
+  # Identity for the OTLP token (client_credentials, never a user token).
+  # A missing secret leaves the exporters unauthenticated; the collector then
+  # drops the telemetry, which never affects the calculation.
+  idp:
+    token-uri: ${IDP_TOKEN_URI:https://idp:8443/auth/v1/oidc/token}
+    client-id: ${IDP_OPERATOR_CLIENT_ID:operator-service}
+    "client-secret": ${IDP_OPERATOR_CLIENT_SECRET:replace-me}
   # Exactly one operator per instance: add, sub, mul or div.
   operator: ${CALCULATOR_OPERATOR:add}
   # The operator services accept only the backend client's assigned azp; the

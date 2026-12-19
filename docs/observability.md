@@ -81,6 +81,13 @@ should not be used as high-cardinality metric dimensions for this.
 Correlation must make it possible to assign an error in logs and metrics to a
 flow without transmitting unnecessary or personal data.
 
+In this project the backend, operator-service and frontend add an
+OpenTelemetry appender to their logback configuration. `OtlpLoggingConfig`
+installs it with the SDK once the Spring context is up, so exported log
+records carry the trace and span IDs of the active request; the `traceId` and
+`spanId` MDC keys are kept as attributes as well. A log entry is thus
+assignable to its trace without logging request content.
+
 ## 7. Observability-driven testing
 
 Observability-driven testing treats produced telemetry as a test quantity.
@@ -128,6 +135,12 @@ podman compose -f podman-compose.yml logs -f otel-collector
 The collector configuration is
 [config/otel-collector.yaml](../config/otel-collector.yaml); the backend is a
 compose service and needs no separate start.
+
+The backend and operator-service OTLP exporters authenticate against the
+collector with a short-lived bearer token acquired by `client_credentials`
+for the `otlp-collector` audience (`OtlpExporterAuthConfig`); the frontend
+reuses the browser token minted at `POST /api/otlp-token` through
+`OtlpTokenHolder`. Without a valid token the collector drops the telemetry.
 
 ## 9. SLOs and alerts
 
