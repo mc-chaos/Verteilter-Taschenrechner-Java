@@ -49,7 +49,9 @@ def init_rounds(seed="", max_operand=100):
     """
     global _rng, _max_operand
     text = str(seed).strip()
-    _rng = random.Random(int(text) if text else None)
+    # Non-cryptographic on purpose: a seeded Mersenne Twister reproduces
+    # test operands exactly; it never generates secrets.
+    _rng = random.Random(int(text) if text else None)  # devskim: ignore DS148264
     _max_operand = int(max_operand)
     if _max_operand < 1:
         raise ValueError("max_operand must be at least 1")

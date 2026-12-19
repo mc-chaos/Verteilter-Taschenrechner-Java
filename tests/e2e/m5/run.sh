@@ -48,7 +48,7 @@ run_rounds() {
         echo "IDP_TEST_PASSWORD is not set; refusing to run the rounds" >&2
         return 2
     fi
-    echo "== four acceptance rounds against ${M5_BASE_URL:-https://localhost:8443} =="
+    echo "== four acceptance rounds against ${M5_BASE_URL:-the BASE_URL from resources/m5_variables.resource} =="
     "$ROBOT" --outputdir "$OUT/rounds" "$SUITE_DIR/acceptance_rounds.robot"
     local rc=$?
     echo "rounds exit=$rc"
