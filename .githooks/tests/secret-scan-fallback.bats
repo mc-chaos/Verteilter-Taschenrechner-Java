@@ -31,7 +31,7 @@ setup() {
 
 	# --template= suppresses global hook templates.
 	git init -q --template= "$TEST_REPO"
-	cd "$TEST_REPO"
+	cd "$TEST_REPO" || return 1
 
 	# Reduced PATH for the hook: it must not find a real gitleaks and the
 	# stub podman must report no image, so the fallback is always
