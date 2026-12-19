@@ -110,6 +110,32 @@ Metrik-Felder nachgemessen sind.
    Branches sowie Meilenstein-Abschlüsse sind laut TASK-34.8
    ausdrücklich nicht Teil dieser Aufgabe.
 
+### Disposition je Punkt (Stand 2026-12-19)
+
+1. **Geschlossen.** Epic TASK-34 ist Done (2026-12-15), AC6 ist
+   abgehakt; TASK-34.8 ist Done mit AC1 bis AC4 abgehakt.
+   `docs/uebergabe.md` nennt „Keine offenen Punkte aus M4" und
+   verweist auf Judge-PASS und Governance-Abschluss im Task.
+2. **Durch den Menschen akzeptiert am 2026-12-15.** TASK-79 (Done):
+   „Die M4-Metriken werden als nicht erhoben akzeptiert." TASK-34.8
+   AC3 ist abgehakt; die Felder werden nicht mehr als offene
+   Nachmessung geführt.
+3. **Offen.** Eine eigene Nachmessung der Zahlen ist nicht belegt;
+   `docs/uebergabe.md` sagt ausdrücklich, dass in der
+   Dokumentations-Lane nicht nachgemessen wurde. Owner: eine Lane
+   mit Shell-Zugriff (`validator` oder `fast-generic`).
+4. **Markdown-Lint geschlossen, Git-Status offen.** markdownlint
+   über die drei TASK-34.8-Nachweisdateien lief am 2026-12-19 mit
+   Exit 0 (`.markdownlint.yaml`). Der M4-Worktree
+   `worktrees/M4/task-34-authentication` ist nicht sauber:
+   `git status` zeigt eine geänderte Backlog-Datei zu TASK-34.8.
+   Den Git-Status zu bereinigen bleibt offen, Owner:
+   `fast-generic`.
+5. **Commit geschlossen, Cleanup offen.** Die Dokumentation wurde
+   von der verantwortlichen Lane committet (`a201209`, AC1-Nachtrag
+   `3b78b98`). Der Cleanup bleibt laut TASK-34.8 bei einer anderen
+   Session; die M4-Worktrees existieren am 2026-12-19 noch.
+
 ## 6. Verwandte Dokumente
 
 - Epic: `backlog/tasks/task-34 - epic-M4-...md`
