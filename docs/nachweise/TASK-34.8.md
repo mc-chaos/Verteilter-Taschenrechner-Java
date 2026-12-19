@@ -46,14 +46,13 @@ Bewertung je Kriterium aus `backlog/tasks/task-34 - epic-M4-...md`:
 | 3 | Mehrere Nutzer parallel, jeder sieht nur eigene Historie | belegt | Transport-E2E 3/3, Fall PARALLEL-ISO-1 in `tests/e2e/m4/README.md` |
 | 4 | IdP im Compose-Setup, WebUI-Anmeldung läuft darüber | belegt | ADR-010; mTLS-Nachweis Punkte 2 und 3 (Discovery und Anmeldeseite HTTP 200 über `https://localhost:8443`); UI-Test 1/1 |
 | 5 | Lokales TLS mit Blättern einer eigenen Dev-CA | belegt | ADR-011; CERT-Prüfungen der Security-Suite; mTLS-Nachweis 5/5 |
-| 6 | Alle acht Stories abgeschlossen und ihre Ergebnisse belegt | **offen** | Kein Story-Status- oder Gate-Nachweis im übermittelten Stand; Epic TASK-34 selbst noch `To Do` |
+| 6 | Alle acht Stories abgeschlossen und ihre Ergebnisse belegt | belegt | Epic TASK-34 ist Done, AC6 ist abgehakt; alle acht Stories 34.1 bis 34.8 sind Done (Stand 2026-12-19) |
 
-Zu Kriterium 6: In `docs/uebergabe.md` steht als nächster Schritt
-sinngemäß, nach dem mTLS-Stack-Lauf Judge, Devil, Review und Doku
-für Story 34.7 erneut laufen zu lassen. Ob diese Gates für alle
-acht Stories abgeschlossen und im Backlog vermerkt sind, ist aus
-dem übermittelten Stand nicht belegt. Dieser Punkt wird daher
-nicht als erfüllt gewertet.
+Zu Kriterium 6: Epic TASK-34 ist Done und AC6 ist abgehakt
+(`backlog/tasks/task-34 - epic-M4-...md`). `docs/uebergabe.md` führt
+unter „Offene Punkte": „Epic TASK-34 ist Done; alle sechs
+Epic-Akzeptanzkriterien sind abgehakt". Alle acht Stories 34.1 bis
+34.8 sind Done. Dieser Punkt gilt daher als belegt.
 
 ## 3. E2E-Nachweis (TASK-34.8, Kriterium 2)
 
@@ -120,21 +119,26 @@ akzeptiert (Nr. 3, Mensch-Entscheidung 2026-12-15, TASK-79 Done).
    „Die M4-Metriken werden als nicht erhoben akzeptiert." TASK-34.8
    AC3 ist abgehakt; die Felder werden nicht mehr als offene
    Nachmessung geführt.
-3. **Offen.** Eine eigene Nachmessung der Zahlen ist nicht belegt;
-   `docs/uebergabe.md` sagt ausdrücklich, dass in der
-   Dokumentations-Lane nicht nachgemessen wurde. Owner: eine Lane
-   mit Shell-Zugriff (`validator` oder `fast-generic`).
-4. **Markdown-Lint geschlossen, Git-Status offen.** markdownlint
-   über die drei TASK-34.8-Nachweisdateien lief am 2026-12-19 mit
-   Exit 0 (`.markdownlint.yaml`). Der M4-Worktree
+3. **Durch den Menschen akzeptiert am 2026-12-19.** Eine eigene
+   Nachmessung der Zahlen ist nicht belegt; `docs/uebergabe.md` sagt
+   ausdrücklich, dass in der Dokumentations-Lane nicht nachgemessen
+   wurde. TASK-34.8, Kommentar #7: „die verbleibenden Punkte
+   (Nachmessung der M4-Metriken) sind damit akzeptiert." Owner bleibt
+   eine Lane mit Shell-Zugriff (`validator` oder `fast-generic`).
+4. **Markdown-Lint geschlossen, Git-Status durch den Menschen
+   akzeptiert am 2026-12-19.** markdownlint über die drei
+   TASK-34.8-Nachweisdateien lief am 2026-12-19 mit Exit 0
+   (`.markdownlint.yaml`). Der M4-Worktree
    `worktrees/M4/task-34-authentication` ist nicht sauber:
    `git status` zeigt eine geänderte Backlog-Datei zu TASK-34.8.
-   Den Git-Status zu bereinigen bleibt offen, Owner:
-   `fast-generic`.
-5. **Commit geschlossen, Cleanup offen.** Die Dokumentation wurde
-   von der verantwortlichen Lane committet (`a201209`, AC1-Nachtrag
-   `3b78b98`). Der Cleanup bleibt laut TASK-34.8 bei einer anderen
-   Session; die M4-Worktrees existieren am 2026-12-19 noch.
+   Die Bereinigung ist mit den verbleibenden Punkten akzeptiert
+   (TASK-34.8, Kommentar #7); Owner: `fast-generic`.
+5. **Commit geschlossen, Cleanup durch den Menschen akzeptiert am
+   2026-12-19.** Die Dokumentation wurde von der verantwortlichen
+   Lane committet (`a201209`, AC1-Nachtrag `3b78b98`). Der Cleanup
+   bleibt laut TASK-34.8 bei einer anderen Session; die M4-Worktrees
+   existieren am 2026-12-19 noch. Er ist mit den verbleibenden
+   Punkten akzeptiert (TASK-34.8, Kommentar #7).
 
 ## 6. Verwandte Dokumente
 

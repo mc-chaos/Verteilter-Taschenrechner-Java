@@ -248,9 +248,10 @@ the same files.
   the tasks as conditions. The Documentation gate is this
   lane. All routed conditions from the earlier gates are
   thus decided or anchored in tasks.
-- Open with the human: TASK-55, with the two remaining
-  decisions — the queue-limits test and the split of
-  TASK-34.7.3.2 (whose density for one session was noted).
+- TASK-55 (two decisions, both taken by the human on
+  2026-12-19): the queue-limits test is 1A (no extra
+  queue-bound exhaustion test) and TASK-34.7.3.2 is not split
+  (2A, already Done); its density for one session stays noted.
 - Notes without a blocker: the release of AC 7 of story
   34.7 is evidenced only indirectly via FR-48; task
   34.7.5.1 reads densely for a single session; the six
@@ -411,15 +412,16 @@ M4 epic TASK-34 is `Done` (2026-12-15). Per point, the state today:
 
 - G1–G4 (stories 34.3 to 34.6): historical, the owning stories are Done.
 - G5 (story 34.7): the operating-effort items were worked in story 34.7
-  (Done); the split decision is still open with the human in TASK-55
-  (`To Do`).
+  (Done); the split of TASK-34.7.3.2 is decided (TASK-55, Done,
+  2026-12-19: option 2A, no split because it is already Done).
 - N1, N2 (stories 34.3, 34.5, 34.6): historical, the owning stories are
   Done.
 - C4–C7, C9–C12 (stories 34.3 to 34.7): historical, the owning stories
   are Done.
 - C8 (story 34.6): per-user isolation is implemented in M4; the
-  reply-queue backlog NFR-26 is a documented accepted limitation whose
-  exhaustion test is still open with the human in TASK-55 (`To Do`).
+  reply-queue backlog NFR-26 is a documented accepted limitation. The
+  exhaustion test is decided (TASK-55, Done, 2026-12-19: option 1A, no
+  extra queue-bound exhaustion test).
 - R1–R6, D1–D7, 34.4-R1–R5, condition 1 (stories 34.3 to 34.7):
   historical, the owning stories are Done. Condition 1 (actuator
   endpoints) is recorded in FR-40 and section 10 of
@@ -683,9 +685,9 @@ In the order in which they are due:
    green: Test PASS (final round 6 without open findings),
    Judge PASS, Devil re-vote Go (S1 to S14 closed), Review
    re-vote PASS without a blocker; the Documentation gate
-   is this lane. Open with the human: TASK-55 (queue-limits
-   test and split of TASK-34.7.3.2). The notes without a
-   blocker are recorded under TASK-34.6 above.
+   is this lane. TASK-55 is decided (Done, 2026-12-19): 1A, no
+   extra queue-limits test, and 2A, no split of TASK-34.7.3.2.
+   The notes without a blocker are recorded under TASK-34.6 above.
 4. Next follows the implementation of story 34.7 with
    tasks 34.7.1 to 34.7.11 and their subtasks, treating
    conditions D1, D2, D5 and D7 and findings 34.4-R1,

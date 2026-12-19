@@ -96,12 +96,16 @@
    (`docs/uebergabe.md`: „Keine offenen Punkte aus M4").
 2. **Durch den Menschen akzeptiert am 2026-12-15.** TASK-79 (Done):
    die M4-Metriken werden als nicht erhoben akzeptiert.
-3. **Teilweise geschlossen.** markdownlint der Nachweisdateien lief
-   am 2026-12-19 mit Exit 0. Die Nachmessung der Testzahlen und die
-   Prüfung des Git-Status sind offen (M4-Worktree nicht sauber);
-   Owner: eine Lane mit Shell-Zugriff.
-4. **Offen.** Der Cleanup bleibt bei einer anderen Session; die
-   M4-Worktrees existieren am 2026-12-19 noch.
+3. **Teilweise geschlossen, Rest durch den Menschen akzeptiert am
+   2026-12-19.** markdownlint der Nachweisdateien lief am 2026-12-19
+   mit Exit 0. Die Nachmessung der Testzahlen und die Prüfung des
+   Git-Status sind nicht erledigt (M4-Worktree nicht sauber); sie sind
+   mit den verbleibenden Punkten akzeptiert (TASK-34.8, Kommentar #7).
+   Owner bleibt eine Lane mit Shell-Zugriff.
+4. **Durch den Menschen akzeptiert am 2026-12-19.** Der Cleanup
+   bleibt bei einer anderen Session; die M4-Worktrees existieren am
+   2026-12-19 noch. Er ist mit den verbleibenden Punkten akzeptiert
+   (TASK-34.8, Kommentar #7).
 
 ## 5. Verwandte Dokumente
 
