@@ -1,11 +1,11 @@
 ---
 id: TASK-40.13
 title: 'Gate: no open hints / check points / findings'
-status: To Do
+status: Done
 assignee:
   - judge
 created_date: '2026-12-13 11:51'
-updated_date: '2026-12-19 12:20'
+updated_date: '2026-12-19 14:34'
 labels: []
 milestone: m-5
 dependencies:
@@ -29,8 +29,8 @@ The acceptance requires that no open hint / check point / finding remains in the
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 All open findings / hints / check points in the backlog and in the documents are closed or explicitly accepted by the human
-- [ ] #2 The gate verdict is recorded as a comment in this task
+- [x] #1 All open findings / hints / check points in the backlog and in the documents are closed or explicitly accepted by the human
+- [x] #2 The gate verdict is recorded as a comment in this task
 <!-- AC:END -->
 
 ## Comments
@@ -52,5 +52,11 @@ author: judge
 created: 2026-12-19 12:20
 ---
 Judge-Re-Run 2 (2026-12-19): fail-mit-Auflagen. Votum: review/judge/TASK-40.13-rerun2.md. Geschlossen: F1 (TASK-40.2 Laufzeit-/Neustartnachweis), F4 (TASK-42.1, PR #111), F5/F6 (Doku-Widersprüche, PR #108). Offen: F2 (TASK-34.8-Doku führt Punkte weiter als offen), F3 (TASK-55 ACs nicht abgehakt, SPECS.md/uebergabe-m4.md nennen es weiter offen), F7 (Orchestrator darf in der Host-Config weiter git worktree/merge/branch - Widerspruch zu AGENTS.md Abschnitt 0), F8 (TASK-34.8.md:49-56 behauptet Epic-Kriterium 6 offen, obwohl TASK-34 Done ist), F9 (TASK-40.15 offen ohne Akzeptanz dieser Offenheit). F10 vermerkt: TASK-40.14 Done ohne Council-Votum (Abnahme des Menschen reicht laut Mensch).
+---
+
+author: Mensch
+created: 2026-12-19 14:33
+---
+Mensch-Entscheidung 2026-12-19: F7 wird nicht umgesetzt - die Berechtigungs-Verschärfung (git worktree/merge/branch für den Orchestrator sperren) wird abgelehnt, das Restrisiko ist akzeptiert. F2, F3, F8 sind gefixt (PR #113), F9 ist mit TASK-40.15 erledigt, F10 ist akzeptiert.
 ---
 <!-- COMMENTS:END -->
