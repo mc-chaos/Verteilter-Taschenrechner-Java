@@ -193,7 +193,7 @@ assert_overwritten() {
 
 	[ "$(printf '%s\n' "$output" | grep -c '^XFF=' || true)" -eq 1 ] ||
 		{ echo "expected exactly one X-Forwarded-For directive for /api/" >&2; return 1; }
-	[ "$(printf '%s\n' "$output" | sed -n 's/^XFF=//p')" = '$remote_addr' ] ||
+	[ "$(printf '%s\n' "$output" | sed -n 's/^XFF=//p')" = "\$remote_addr" ] ||
 		{ echo "/api/ must set X-Forwarded-For to \$remote_addr" >&2; return 1; }
 	! printf '%s\n' "$output" | grep -q '^FORBIDDEN=' ||
 		{ echo "/api/ passes through or appends a client-supplied address" >&2; return 1; }
@@ -206,7 +206,7 @@ assert_overwritten() {
 
 	[ "$(printf '%s\n' "$output" | grep -c '^XFF=' || true)" -eq 1 ] ||
 		{ echo "expected exactly one X-Forwarded-For directive for /otlp/" >&2; return 1; }
-	[ "$(printf '%s\n' "$output" | sed -n 's/^XFF=//p')" = '$remote_addr' ] ||
+	[ "$(printf '%s\n' "$output" | sed -n 's/^XFF=//p')" = "\$remote_addr" ] ||
 		{ echo "/otlp/ must set X-Forwarded-For to \$remote_addr" >&2; return 1; }
 	! printf '%s\n' "$output" | grep -q '^FORBIDDEN=' ||
 		{ echo "/otlp/ passes through or appends a client-supplied address" >&2; return 1; }
