@@ -124,7 +124,7 @@ die späteren Commits ändern die geprüften mTLS-Hops nicht.
 
 ### Restbefunde TASK-68 bis TASK-78
 
-Alle elf Tasks stehen auf `To Do`:
+Alle elf Tasks sind Done:
 
 - TASK-68: Cleanup-Job kann mit seiner Datenbankrolle nicht
   löschen.

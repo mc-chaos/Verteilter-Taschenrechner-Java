@@ -84,14 +84,14 @@ Nachweis bleibt auf Unit-/BFF-Ebene (siehe Abschnitt „Limits“ in
 
 | Nr. | Kriterium | Bewertung |
 | --- | --- | --- |
-| 1 | Jedes M4-Kriterium mit verlinktem Beleg geprüft | offen, solange Epic-Kriterium 6 offen ist; die Prüfung selbst liegt in Abschnitt 2 vor |
+| 1 | Jedes M4-Kriterium mit verlinktem Beleg geprüft | erfüllt: Epic TASK-34 ist Done, AC6 ist abgehakt, TASK-34.8 ist Done mit AC1 bis AC4 abgehakt; die Prüfung selbst liegt in Abschnitt 2 vor |
 | 2 | E2E-Lauf belegt Browser-Anmeldung und API-Token | erfüllt, Belege in Abschnitt 3 |
-| 3 | Meilenstein-Metriken erfasst | teilweise: verfügbare Zahlen in [TASK-34.8-metriken.md](TASK-34.8-metriken.md); die Pflichtfelder aus `docs/project-start.md` Abschnitt 7 sind nicht alle belegt |
+| 3 | Meilenstein-Metriken erfasst | als nicht erhoben akzeptiert (Mensch-Entscheidung 2026-12-15, TASK-79 Done): verfügbare Zahlen in [TASK-34.8-metriken.md](TASK-34.8-metriken.md); die Pflichtfelder aus `docs/project-start.md` Abschnitt 7 werden nicht mehr als offene Nachmessung geführt |
 | 4 | Retro zu M4 aufgezeichnet | erfüllt als Aufzeichnung in [TASK-34.8-retro.md](TASK-34.8-retro.md); Teilnahme und Zeiten sind nicht belegt |
 
-Abgehakt werden im Backlog nur Nr. 2 und Nr. 4. Nr. 1 und Nr. 3
-bleiben offen, bis Epic-Kriterium 6 belegt ist und die fehlenden
-Metrik-Felder nachgemessen sind.
+Im Backlog sind Nr. 1 bis Nr. 4 abgehakt: Epic TASK-34 ist Done und
+AC6 ist abgehakt (Nr. 1), und die M4-Metriken sind als nicht erhoben
+akzeptiert (Nr. 3, Mensch-Entscheidung 2026-12-15, TASK-79 Done).
 
 ## 5. Offene Punkte
 
