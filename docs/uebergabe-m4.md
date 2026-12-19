@@ -402,6 +402,47 @@ decisions of 2026-12-13 follow at the end of this section.
 
 ## 4. Open points and conditions
 
+### State of these points (2026-12-19)
+
+This file is the detailed M4 record; the status note says it was
+transferred to [uebergabe.md](uebergabe.md). The points below are kept as
+written. Every routing target (stories 34.3 to 34.8) is `Done`, and the
+M4 epic TASK-34 is `Done` (2026-12-15). Per point, the state today:
+
+- G1–G4 (stories 34.3 to 34.6): historical, the owning stories are Done.
+- G5 (story 34.7): the operating-effort items were worked in story 34.7
+  (Done); the split decision is still open with the human in TASK-55
+  (`To Do`).
+- N1, N2 (stories 34.3, 34.5, 34.6): historical, the owning stories are
+  Done.
+- C4–C7, C9–C12 (stories 34.3 to 34.7): historical, the owning stories
+  are Done.
+- C8 (story 34.6): per-user isolation is implemented in M4; the
+  reply-queue backlog NFR-26 is a documented accepted limitation whose
+  exhaustion test is still open with the human in TASK-55 (`To Do`).
+- R1–R6, D1–D7, 34.4-R1–R5, condition 1 (stories 34.3 to 34.7):
+  historical, the owning stories are Done. Condition 1 (actuator
+  endpoints) is recorded in FR-40 and section 10 of
+  [SPECS.md](SPECS.md) (TASK-34.7.11, Done).
+- Condition 2 and 34.3-F1 (smith permissions): closed by the human
+  decision of 2026-12-13 (section 3).
+- 34.3-F2 (actuator): see condition 1.
+- 34.3-F3 (content of an `error` entry): implemented in story 34.7
+  (Done).
+- 34.3-F4: closed by commit `69caaa6`.
+- 34.3-F5 (CHANGELOG): part of the documentation gate of story 34.3
+  (Done).
+- 34.3-F6 (orchestrator permissions): **still open.** The project-local
+  `.opencode/oh-my-opencode-slim.json` still allows `git worktree`,
+  `git merge` and `git branch` in `bash`, while `AGENTS.md` section 0
+  says the orchestrator has no shell and manages no worktrees. Owner:
+  the human / host configuration.
+- 34.3-R1 (backfill of migrated rows): routed to stories 34.5 and 34.7
+  (Done).
+
+The current source is [uebergabe.md](uebergabe.md) and the named backlog
+task.
+
 - Story 34.2: gate chain up to Documentation complete (this
   gate); AC 1 to 5 checked. Merge and push stay with the
   other session. Open conditions and findings from its Devil
