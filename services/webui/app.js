@@ -298,5 +298,21 @@ document.getElementById("calc-form").addEventListener("submit", e => {
   calculate(a, b, operator);
 });
 
+// --- Client address behind the own edge proxy ------------------------------
+//
+// X-Forwarded-For is set by the client as well and must never be believed on
+// its own. Only a request that comes from one of our own proxies may carry a
+// trustworthy header; every other peer is reported with its real address.
+function clientAddress({ remoteAddress, forwardedFor, trustedProxies }) {
+  const fromTrustedProxy = Array.isArray(trustedProxies) && trustedProxies.includes(remoteAddress);
+  if (!fromTrustedProxy || !forwardedFor) return remoteAddress;
+  // The header grows from left to right: each proxy appends the address it
+  // saw. The left entries are the ones a client can forge, the rightmost is
+  // the one the nearest proxy (our own) set, so only the last entry counts.
+  const entries = forwardedFor.split(",");
+  const last = entries[entries.length - 1].trim();
+  return last || remoteAddress;
+}
+
 applyLang();
 refreshSession();
