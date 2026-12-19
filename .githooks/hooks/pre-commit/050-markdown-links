@@ -9,8 +9,10 @@
 
 set -euo pipefail
 
-if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
-  echo "[pre-commit] ERROR: Bash 4 or newer required (found: $BASH_VERSION)." >&2
+bash_major="${BASH_VERSINFO[0]:-0}"
+bash_minor="${BASH_VERSINFO[1]:-0}"
+if [ "$bash_major" -lt 4 ] || { [ "$bash_major" -eq 4 ] && [ "$bash_minor" -lt 4 ]; }; then
+  echo "[pre-commit] ERROR: Bash 4.4 or newer required (found: $bash_major.$bash_minor)." >&2
   exit 1
 fi
 
@@ -21,7 +23,10 @@ echo "[pre-commit] Link check (Markdown, offline)..."
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
-mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.md')
+# NUL separated: without -z git quotes non-ASCII paths (core.quotePath),
+# so a file like "würdig.md" would reach lychee as an octal-escaped quoted
+# name and fail with "Cannot parse inputs from arguments".
+mapfile -d '' -t files < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.md')
 if [ "${#files[@]}" -eq 0 ]; then
   echo "[pre-commit] No staged Markdown files, link check skipped."
   exit 0
