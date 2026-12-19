@@ -77,7 +77,10 @@ fi
 # --- MegaLinter: only when installed, still blocking ---
 if command -v megalinter > /dev/null 2>&1; then
   echo "[pre-commit] Running MegaLinter (all languages)..."
-  megalinter run --runtimes auto
+  # MEGALINTER_FILES_TO_LINT expects a comma-separated list; it takes
+  # precedence over VALIDATE_ALL_CODEBASE and the git diff mode.
+  staged_list="$(IFS=,; printf '%s' "${staged[*]}")"
+  MEGALINTER_FILES_TO_LINT="$staged_list" megalinter run --runtimes auto
   echo "[pre-commit] MegaLinter finished."
 else
   echo "[pre-commit] Hint: megalinter not installed. MegaLinter check skipped."
