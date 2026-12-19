@@ -229,6 +229,7 @@ host_reachable() {
 	}
 }
 
+# shellcheck disable=SC2317 # bats invokes @test blocks indirectly
 @test "the metrics pipeline routes the nginx counters to a host-reachable OTLP exporter" {
 	mapfile -t scrapes < <(scrape_targets "$COLLECTOR")
 	[ "${#scrapes[@]}" -gt 0 ] ||
@@ -237,7 +238,7 @@ host_reachable() {
 
 	mapfile -t endpoints < <(exporter_endpoints "$COLLECTOR")
 
-	while IFS=$'\t' read -r pipeline receivers exporters processors; do
+	while IFS=$'\t' read -r pipeline receivers exporters _; do
 		IFS=',' read -ra names <<<"$receivers"
 		routed=""
 		for name in "${names[@]}"; do
@@ -263,12 +264,13 @@ host_reachable() {
 
 	{
 		echo "no metrics pipeline routes the nginx scrape receiver to an OTLP exporter" >&2
-		echo "scrape receivers: $(printf '%s ' $scrape_receivers)" >&2
+		echo "scrape receivers: $(printf '%s\n' "$scrape_receivers" | tr '\n' ' ')" >&2
 		metrics_pipelines "$COLLECTOR" >&2
 		return 1
 	}
 }
 
+# shellcheck disable=SC2317 # bats invokes @test blocks indirectly
 @test "the collector does not drop the nginx performance metrics before export" {
 	mapfile -t scrapes < <(scrape_targets "$COLLECTOR")
 	[ "${#scrapes[@]}" -gt 0 ] ||
