@@ -5,8 +5,8 @@ orchestrator's checkpoint at compact boundaries (see `AGENTS.md` section 0).
 
 ## State per task
 
-- M0 (mostly closed): TASK-1..5, 7-9 Done; TASK-6 (agent config cleanup)
-  still `To Do`, awaiting the human's explicit approval; epic TASK-10 `To Do`.
+- M0 (Done): TASK-1..5, 7-9 Done; TASK-6 (agent config cleanup)
+  Done; epic TASK-10 Done.
 - M1 (Done): TASK-19 (skeleton), TASK-20 (walking skeleton), TASK-21
   (breadth/error cases), TASK-22 (hardening/proof), TASK-27 (LSP setup),
   TASK-28 (gate findings) Done.
@@ -49,8 +49,8 @@ be removed (permission).
 
 ## Next steps
 
-- Close TASK-6 with the human.
-- Finish the backlog language (TASK-25).
+- Close TASK-6 with the human. (Done)
+- Finish the backlog language (TASK-25). (Done)
 - Optional final cleanup: remove the local dispatch fallback.
 - Keep the demo documentation current.
 
@@ -104,10 +104,10 @@ aktuellere Stand und ersetzt sie.
 
 ### Akzeptanzkriterien zu TASK-34.8
 
-- [ ] #1 Jedes M4-Kriterium mit verlinktem Beleg geprüft.
+- [x] #1 Jedes M4-Kriterium mit verlinktem Beleg geprüft.
 - [x] #2 E2E-Lauf belegt Browser-Anmeldung und API-Zugriff
   mit Token.
-- [ ] #3 Meilenstein-Metriken erfasst.
+- [x] #3 Meilenstein-Metriken erfasst.
 - [x] #4 Retro zu M4 aufgezeichnet.
 
 ### mTLS (TASK-34.7.20)
@@ -145,16 +145,18 @@ Alle elf Tasks stehen auf `To Do`:
 
 ### Offene Punkte
 
-- TASK-34.8 AC 1: Jedes M4-Kriterium mit verlinktem Beleg
-  geprüft — offen, solange Epic-Kriterium 6 offen ist.
-- TASK-34.8 AC 3: Meilenstein-Metriken erfassen — offen;
-  verfügbare Zahlen liegen in der Metrik-Datei, Pflichtfelder
-  fehlen noch.
-- Epic-Abschluss: Epic TASK-34 ist noch offen.
-- TASK-34.8.1: `docs/uebergabe-m4.md` liegt im M4-Branch vor.
-  Die Übertragung in diese Datei ist im Worktree vorbereitet;
-  Merge in `main`, Entfernen oder Markieren der M4-Datei und
-  der Nachweis-Kommentar im Backlog folgen danach.
+Keine offenen Punkte aus M4 (Stand 2026-12-15):
+
+- Epic TASK-34 ist Done; alle sechs Epic-Akzeptanzkriterien sind
+  abgehakt, Judge-PASS und Governance-Abschluss sind im Task
+  dokumentiert.
+- TASK-34.8 ist Done, die Akzeptanzkriterien 1 bis 4 sind abgehakt
+  (AC 1 Belege je M4-Kriterium, AC 3 Meilenstein-Metriken in
+  [TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md)).
+- TASK-34.8.1 ist Done: [uebergabe-m4.md](uebergabe-m4.md) trägt den
+  Vermerk „transferred" und bleibt als ausführliche M4-Historie
+  erhalten. Sie ist keine Statusquelle mehr; maßgeblich sind diese
+  Datei und das Backlog.
 
 ### Bekannte Fallstricke
 
