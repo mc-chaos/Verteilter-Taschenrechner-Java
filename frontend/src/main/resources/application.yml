@@ -35,6 +35,10 @@ spring:
   security:
     oauth2:
       # Browser login: Authorization Code + PKCE S256 against Rauthy.
+      # Deployment requirement (TASK-128): the IdP must issue access tokens as
+      # signed, readable JWTs carrying the `roles` claim. The BFF session
+      # derives the user's roles from that token; an opaque or encrypted token
+      # fails closed and ends the session, and the browser returns to the login.
       client:
         registration:
           rauthy:
