@@ -91,6 +91,7 @@ location_path() {
 	spec="${spec#~* }"
 	spec="${spec#~ }"
 	spec="${spec#^}"
+	# shellcheck disable=SC2086 # intentional: split the spec into words, only the first is used
 	set -- $spec
 	printf '%s' "${1:-/}"
 }
