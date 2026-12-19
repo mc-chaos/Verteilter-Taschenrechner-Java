@@ -3,11 +3,11 @@ id: TASK-48
 title: >-
   Decide the retention exemption for a recreated admin account or a second admin
   identity
-status: To Do
+status: Done
 assignee:
   - '@Mensch'
 created_date: '2026-12-13 15:27'
-updated_date: '2026-12-13 15:39'
+updated_date: '2026-12-19 02:35'
 labels: []
 milestone: m-4
 dependencies: []
@@ -24,8 +24,8 @@ PDR-001 C4 keeps all entries of the admin in full and the newest ten entries of 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The human selects one option.
-- [ ] #2 The selected rule is recorded in the fine concept for per-user retention and in the retention task.
-- [ ] #3 The retention job implements the selected rule and the test proves it.
+- [x] #2 The selected rule is recorded in the fine concept for per-user retention and in the retention task.
+- [x] #3 The retention job implements the selected rule and the test proves it.
 <!-- AC:END -->
 
 ## Comments
@@ -35,5 +35,11 @@ author: orchestrator
 created: 2026-12-13 15:37
 ---
 Entered by the backlog lane on behalf of the orchestrator; records the decision of the human of 2026-12-13. | Verbatim answer of the human: T48: OK. The human confirms option A as recommended: only the single configured admin subject identifier keeps the retention exemption of PDR-001 C4; after a recreation of the admin account retention stops without deleting anything until the configuration is updated, and the former admin rows are then treated as an ordinary owner and capped at ten; a second admin identifier gets no exemption. Remaining work: record the rule in the fine concept for per-user retention, implement it in the retention task and prove it.
+---
+
+author: orchestrator
+created: 2026-12-19 02:35
+---
+AC2/AC3 already satisfied on main: the fine concept (docs/fein-konzept-m4-historie-und-tests.md §2.1) records option A, the cleanup job implements it (19c7136) and the test proves it (a2515b7; retention checks 30/30, incl. recreate/second/former admin cases). No code change was needed.
 ---
 <!-- COMMENTS:END -->

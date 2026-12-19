@@ -3,10 +3,11 @@ id: TASK-129
 title: >-
   Refine the fallback secret scan pattern to avoid false positives on code
   assignments
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-18 19:36'
+updated_date: '2026-12-19 00:35'
 labels: []
 milestone: m-4
 dependencies: []
@@ -26,3 +27,13 @@ Follow-up of TASK-87 (decision B). The minimal fallback of .githooks/hooks/pre-c
 - [ ] #2 String literals and high-entropy values are still flagged
 - [ ] #3 Existing test cases of the hook are extended and green
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-19 00:35
+---
+Merged via PR #95. Status set to Done per the human's direction. AC#1-#3 left unchecked (not runtime-verified in this session; no test/hook execution performed here). Verify hook behavior/tests if needed before treating ACs as proven.
+---
+<!-- COMMENTS:END -->

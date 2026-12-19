@@ -4,7 +4,7 @@ title: '[story] M4 acceptance with E2E proof and metrics and retro'
 status: Done
 assignee: []
 created_date: '2026-12-12 15:38'
-updated_date: '2026-12-15 16:07'
+updated_date: '2026-12-19 09:21'
 labels: []
 milestone: m-4
 dependencies: []
@@ -94,5 +94,11 @@ author: governance
 created: 2026-12-15 16:07
 ---
 AC1: Akzeptanzprotokoll mit Nachtrag zum finalen Stand (3b78b98), alle M4-Stories 34.1 bis 34.8 und Übergabe 34.8.1 abgeschlossen.
+---
+
+author: Mensch
+created: 2026-12-19 09:21
+---
+T34.8: akzeptiert (Mensch, 2026-12-19) - die verbleibenden Punkte (Nachmessung der M4-Metriken) sind damit akzeptiert.
 ---
 <!-- COMMENTS:END -->
