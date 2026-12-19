@@ -5,14 +5,14 @@
 # MegaLinter läuft hier im "Native Mode" (ohne Docker).
 # Die auszuführenden Linter müssen in NATIVE_LINTERS stehen.
 
-# MegaLinter kennt in dieser Version keine Option, um eine Dateiliste zu
-# übergeben: Der Hook ruft `megalinter run` ohne Dateiargument auf.
-# VALIDATE_ALL_CODEBASE: false würde die Dateien über
-# `git diff origin/<default-branch>...` ermitteln und damit ein Remote
-# voraussetzen; ohne Remote bricht der Lauf ab. Deshalb prüft MegaLinter den
-# gesamten Baum. Das ist die einzige Ausnahme von der Beschränkung der
-# übrigen pre-commit-Prüfungen auf gestagte Dateien.
-VALIDATE_ALL_CODEBASE: true
+# Nur geänderte Dateien prüfen statt des gesamten Baums.
+# Der pre-commit-Hook übergibt die gestagten Dateien explizit über die
+# Umgebungsvariable MEGALINTER_FILES_TO_LINT (kommasepariert); die hat
+# Vorrang vor dieser Einstellung. Ohne diese Variable ermittelt MegaLinter
+# die Dateien über `git diff origin/<default-branch>...` und setzt damit
+# ein Remote voraus; schlägt das fehl, fällt es auf den gesamten Baum
+# zurück.
+VALIDATE_ALL_CODEBASE: false
 
 # Native-Mode: Diese Linter werden ohne Docker ausgeführt.
 NATIVE_LINTERS:
