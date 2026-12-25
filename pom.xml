@@ -28,7 +28,7 @@
     <properties>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
-        <spring-boot.version>4.2.0</spring-boot.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
         <!-- Bridges Logback events into the OpenTelemetry log SDK provided by
              Spring Boot, so exported log records carry the active trace. -->
         <opentelemetry-logback-appender.version>2.25.0-alpha</opentelemetry-logback-appender.version>
