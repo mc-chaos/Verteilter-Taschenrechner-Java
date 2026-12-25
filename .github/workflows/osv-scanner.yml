@@ -22,6 +22,8 @@ on:
     branches: ["main"]
 
 permissions:
+  # Read actions data required by the reusable OSV-Scanner workflows
+  actions: read
   # Require writing security events to upload SARIF file to security tab
   security-events: write
   # Read commit contents
