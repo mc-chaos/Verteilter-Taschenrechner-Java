@@ -15,7 +15,8 @@
 # pnpm-lock.yaml, tsconfig.json. The prover writes tests, not manifests;
 # manifests are smith's concern.
 #
-# `Role: orchestrator` may write exactly one file: `AGENTS.md`.
+# `Role: orchestrator` may write `AGENTS.md`, the codemap artifacts and
+# `backlog/`.
 #
 # Without a `Role:` trailer the commit is rejected once the project
 # has `backlog/`. Before that the pre-project exception applies.
@@ -106,7 +107,7 @@ fi
 role_paths=""
 case "$role" in
 orchestrator)
-  role_paths="AGENTS.md codemap.md */codemap.md **/codemap.md .slim/codemap.json"
+  role_paths="AGENTS.md codemap.md */codemap.md **/codemap.md .slim/codemap.json backlog/"
   ;;
 governance)
   role_paths="docs/ README.md CHANGELOG.md .agents/ CLAUDE.md SECURITY.md"

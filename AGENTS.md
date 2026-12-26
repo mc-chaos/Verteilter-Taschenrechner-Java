@@ -35,33 +35,40 @@ hook additionally checks the `Role:` trailer.
 | Return findings | `subagent` with `sessionID` to the **same** role |
 | Maintain `AGENTS.md` | `edit`, `write` |
 | Generate and update the codemaps (`create codemap`) | `edit`, `write` |
+| Maintain the backlog | `backlog`, `scripts/backlog.sh` |
+| Read the history | `git log` |
 | Ask the human | — |
 
 That is the complete list.
 
-### The orchestrator runs no commands
+### The orchestrator runs only named commands
 
-The orchestrator has **no shell**. It runs neither `git` nor `backlog` nor
-any checking tool itself. Every command execution goes to `fast-generic`,
-which has `bash` but no `edit` and no `write` — it can run commands but
-cannot write files.
+The orchestrator has **no general shell**. It runs only these commands
+itself: `git log*`, `backlog *` and `*backlog.sh*` (the backlog CLI and
+the wrapper `scripts/backlog.sh`, which keeps the CLI in the git root).
+Every other command execution goes to `fast-generic`, which has `bash`
+but no `edit` and no `write` — it can run commands but cannot write files.
 
 | Activity | Who |
 | --- | --- |
-| Query status (`backlog task list --plain`) | `fast-generic` |
+| Query status (`backlog task list --plain`) | orchestrator or `fast-generic` |
+| Create and maintain backlog tasks (`backlog`, `scripts/backlog.sh`) | orchestrator or `fast-generic` |
+| Read the history (`git log`) | orchestrator or `fast-generic` |
 | Create and clean up branches and worktrees | `fast-generic` |
 | Merge after green gates | `fast-generic` |
 | Check runs (`cargo test`, `bats`, linters) | `fast-generic`, `validator` |
-| Write a file | the responsible role, never the orchestrator |
+| Write a file | the responsible role, never the orchestrator; the `backlog` CLI writes `backlog/**` |
 
-The orchestrator depends on the feedback. It does not query by itself;
-it commissions `fast-generic` with a status query and reads the answer.
-That is not a deficiency but the role: the orchestrator distributes and
-routes, execution is its own role.
+For everything else the orchestrator still depends on the feedback. It
+does not run checks itself; it commissions `fast-generic` or `validator`
+and reads the answer. That is not a deficiency but the role: the
+orchestrator distributes and routes, execution is its own role.
 
-**Why not grant the shell:** a blanket grant would let the orchestrator
-write files with `echo > file` or `sed -i` and bypass the `edit`/`write`
-barrier. The barrier is only tight if the orchestrator has no shell at all.
+**Why not grant the shell broadly:** a blanket grant would let the
+orchestrator write files with `echo > file` or `sed -i` and bypass the
+`edit`/`write` barrier. The barrier stays tight because the host
+permission admits only the named patterns; the `backlog` CLI and
+`scripts/backlog.sh` change only `backlog/**`.
 
 ### Permission changes need approval
 
@@ -93,14 +100,15 @@ delegated this permanently.
 
 ### The orchestrator manages no worktrees
 
-The orchestrator may change only `AGENTS.md` and the codemap artifacts.
+The orchestrator may change only `AGENTS.md`, the codemap artifacts and —
+through the `backlog` CLI or `scripts/backlog.sh` — paths under `backlog/`.
 It needs no worktree of its own for that, and it creates none — it cannot.
 
 The order for a change to `AGENTS.md` is:
 
 1. The orchestrator edits `AGENTS.md` directly in the main checkout.
 2. `fast-generic` commits it with the `Role: orchestrator` trailer; the
-   push to `main` stays locked.
+    push to `main` stays locked.
 
 For every other file the rule is unchanged: the worktree and branch belong
 to the role that writes the file.
@@ -164,18 +172,19 @@ that table technically. If a role's write authority changes, the table in
 
 ### What the orchestrator must not do
 
-- Write, change or delete a file — except `AGENTS.md` and the generated
-  codemap artifacts. For every other file: not even "just one line", "just
-  a correction" or "just so the gate turns green".
+- Write, change or delete a file — except `AGENTS.md`, the generated
+  codemap artifacts and what the `backlog` CLI (or `scripts/backlog.sh`)
+  writes under `backlog/`. For every other file: not even "just one line",
+  "just a correction" or "just so the gate turns green".
 - Put anything but codemap artifacts into a codemap commit.
 - Fix a finding itself. A finding goes back as a message to the lane that
   wrote the file. That lane has the context and fixes it itself.
 - Correct an indentation, a formatting or a comment itself.
 - Write or transcribe a vote, a proof or a handover.
-- Read a task's content in order to understand it. It reads
-  `backlog task list --plain` and routes. The task file is the lane's
-  business.
-- Set a task's status. The lane that finished the work does that.
+- Read a task's content beyond maintaining it (create, edit fields, set
+  status through the `backlog` CLI); the technical work in the task file
+  is the lane's business.
+- Set a task's status outside the `backlog` CLI or `scripts/backlog.sh`.
 
 ### Why this is not a recommendation
 
@@ -183,16 +192,17 @@ A rule that only lives in a markdown file is not followed. That is why it
 is enforced in three places:
 
 1. **Hook:** `.githooks/hooks/commit-msg/020-role-write-scope` reads the
-   `Role:` trailer of the commit message and rejects every commit whose
-   paths lie outside that role's write authority. For
-   `Role: orchestrator` only `AGENTS.md` and the codemap artifacts are
-   allowed.
+    `Role:` trailer of the commit message and rejects every commit whose
+    paths lie outside that role's write authority. For
+    `Role: orchestrator` only `AGENTS.md`, the codemap artifacts and
+    `backlog/` are allowed.
 2. **Test gate:** the validator checks that no commit changes a file whose
-   role is not that of the committer.
+    role is not that of the committer.
 3. **Host permissions:** the host gives the orchestrator `deny` on all
-   write tools except `edit` and `write` on `AGENTS.md` and the codemap
-   artifacts, and `deny` on every shell. That is the only barrier that cannot
-   be bypassed and must be set up in the environment, not in the project.
+    write tools except `edit` and `write` on `AGENTS.md` and the codemap
+    artifacts, and `deny` on every shell except `git log*`, `backlog *`
+    and `*backlog.sh*`. That is the only barrier that cannot be bypassed
+    and must be set up in the environment, not in the project.
 
 ### Project handover on context loss
 
@@ -248,7 +258,9 @@ Long proofs that do not fit into a comment live as a file under
 `docs/nachweise/<task-id>.md` and are linked from the task. The verdict
 itself always lives in the task.
 
-The orchestrator reads none of it. It queries the status and routes.
+The orchestrator maintains the lifecycle through the `backlog` CLI
+(create and edit tasks, set status) and routes the work; the technical
+content stays with the lanes.
 
 ## Rules for This Agent
 
@@ -373,8 +385,8 @@ Details: [docs/security.md](docs/security.md).
 - Quality and tools: [docs/quality.md](docs/quality.md).
 - Task management: [docs/task-management.md](docs/task-management.md).
 - Write authority of the roles: [docs/workflow.md](docs/workflow.md)
-  section 7. The orchestrator is listed there with exactly one path:
-  `AGENTS.md`.
+  section 7. The orchestrator is listed there with `AGENTS.md`, the
+  codemap artifacts and `backlog/` (maintained through the `backlog` CLI).
 - From project start every change has a task; every branch and worktree
   belongs to exactly one task. As long as `backlog/` does not exist, the
   pre-project exception without a task id applies.
@@ -396,9 +408,11 @@ Details: [docs/security.md](docs/security.md).
 - **Milestone order:** a new milestone (> 1) is only started when the
   previous one is fully finished. Open tasks, conditions or gates of the
   previous milestone block the start of the next one.
-- **The orchestrator changes only `AGENTS.md` and the codemap artifacts
-  (`codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json`).**
-  For every other path in the repository it has no write authority. Details:
+- **The orchestrator changes only `AGENTS.md`, the codemap artifacts
+  (`codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json`) and,
+  through the `backlog` CLI or `scripts/backlog.sh`, paths under
+  `backlog/`.** For every other path in the repository it has no write
+  authority. Details:
   [Section 0](#0-the-orchestrator-does-nothing-itself) and
   [docs/project-start.md](docs/project-start.md).
 - Tools such as language servers are installed **project-locally**. Global

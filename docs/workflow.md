@@ -30,12 +30,13 @@ Additionally, the daily branch `backlog/<YYYY-MM-DD>` is permitted for the
 backlog. It is an exception from the task branch and needs no own worktree:
 
 1. During the day the backlog is changed in the main checkout and always
-   through the `backlog` CLI — even by lanes working in a worktree.
+    through the `backlog` CLI or `scripts/backlog.sh` — even by lanes working
+    in a worktree. The orchestrator maintains `backlog/` this way as well.
 2. At the end of the working day, at the latest before a handover,
-   `fast-generic` creates the branch `backlog/<date>` in the main checkout
-   and commits the backlog state there with the trailer `Role: backlog`.
+    `fast-generic` creates the branch `backlog/<date>` in the main checkout
+    and commits the backlog state there with the trailer `Role: backlog`.
 3. This commit may contain only paths under `backlog/`. Any other path in the
-   same commit falls under the golden rule.
+    same commit falls under the golden rule.
 4. The branch is merged into `main` with `git merge --no-ff`.
 
 Until the merge the backlog changes are visible only in the main checkout.
@@ -243,7 +244,7 @@ requested via a task.
 
 | Role | Write right | Agent |
 | --- | --- | --- |
-| `orchestrator` | `AGENTS.md`, `codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json` | `orchestrator` |
+| `orchestrator` | `AGENTS.md`, `codemap.md`, `*/codemap.md`, `**/codemap.md`, `.slim/codemap.json`, `backlog/` (via `backlog` CLI or `scripts/backlog.sh`) | `orchestrator` |
 | `governance` | `docs/`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `.agents/`, `CLAUDE.md` | `chronicler`, `documenter` |
 | `smith` | `src/`, `crates/`, `backend/`, `frontend/`, `contract/`, `services/backend/`, `services/frontend/`, `services/webui/`, `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `pnpm-lock.yaml`, `tsconfig.json`, `tests/Cargo.toml`, `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/`, `VERSION` | `smith` |
 | `prover` | `tests/`, `**/src/test/**` | `prover` |
@@ -270,7 +271,10 @@ checks the base names `Cargo.toml`, `Cargo.lock`, `package.json`,
 commit by `prover` contains such a file under `tests/` or `**/src/test/**`,
 it is rejected.
 
-- The orchestrator writes **only** `AGENTS.md`. No other file; see
+- The orchestrator writes **only** `AGENTS.md`, the codemap artifacts and
+  `backlog/**` through the `backlog` CLI or `scripts/backlog.sh`. The host
+  permission allows it `git log*`, `backlog *` and `*backlog.sh*`;
+  everything else is `deny`. See
   [AGENTS.md, section 0](../AGENTS.md#0-the-orchestrator-does-nothing-itself).
 - **Smith and Prover do not write into each other.** The Prover does not
   touch `src/` outside `**/src/test/**`, the Smith does not touch `tests/`.
@@ -289,8 +293,9 @@ it is rejected.
   table.
 - There is **no** pre-project exception for write authority. The same table
   applies before the first commit.
-- The status of a task is set by the role that finishes the work, not by
-  the orchestrator.
+- The orchestrator maintains the backlog through the `backlog` CLI or
+  `scripts/backlog.sh` (create and edit tasks, set status). The lane that
+  finishes the work reports the result.
 
 ### Role boundaries
 
