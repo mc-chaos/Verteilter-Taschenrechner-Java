@@ -1,11 +1,11 @@
 ---
 id: TASK-140
 title: '[bug] Make the local contract module resolvable for OSV-Scanner'
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-25 23:00'
-updated_date: '2026-12-25 23:00'
+updated_date: '2026-12-26 02:00'
 labels: []
 dependencies: []
 references:
@@ -22,7 +22,17 @@ Nach TASK-139 (PR #125, Merge 0c4b377) startet der OSV-Scanner-Workflow, scheite
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 OSV-Scanner-Workflow läuft auf main grün ohne Auflösungsfehler
-- [ ] #2 Kein Scan-Verlust (kein --no-resolve, keine Excludes)
-- [ ] #3 PR- und Push-Lauf des Workflows sind grün
+- [x] #1 OSV-Scanner-Workflow läuft auf main grün ohne Auflösungsfehler
+- [x] #2 Kein Scan-Verlust (kein --no-resolve, keine Excludes)
+- [x] #3 PR- und Push-Lauf des Workflows sind grün
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-26 02:00
+---
+Nachweis: PR #126 (M5/task-140-osv-scanner-contract-resolution) gemergt, Merge-Commit aae1c31 (Commits 4824da1, b1d9c37). Lokales contract-Modul für OSV-Scanner-Maven-Auflösung installierbar gemacht. OSV-Scanner Push-Lauf auf main 51880185127 (Commit b9d2664) = success (scan-scheduled grün).
+---
+<!-- COMMENTS:END -->

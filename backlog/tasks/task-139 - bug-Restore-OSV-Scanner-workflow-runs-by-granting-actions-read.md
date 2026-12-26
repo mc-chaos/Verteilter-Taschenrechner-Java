@@ -1,7 +1,7 @@
 ---
 id: TASK-139
 title: '[bug] Restore OSV-Scanner workflow runs by granting actions: read'
-status: To Do
+status: Done
 assignee:
   - warden
 created_date: '2026-12-25 21:58'
@@ -21,6 +21,16 @@ The workflow .github/workflows/osv-scanner.yml fails on every run with startup_f
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The permissions block of .github/workflows/osv-scanner.yml contains actions: read alongside security-events: write and contents: read.
-- [ ] #2 After the fix the OSV-Scanner workflow starts without startup_failure on push or pull_request and finishes successfully (green).
+- [x] #1 The permissions block of .github/workflows/osv-scanner.yml contains actions: read alongside security-events: write and contents: read.
+- [x] #2 After the fix the OSV-Scanner workflow starts without startup_failure on push or pull_request and finishes successfully (green).
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-26 02:00
+---
+Nachweis: PR #125 (M5/task-139-osv-scanner-actions-read) gemergt, Merge-Commit 0c4b377. Fix: actions: read im permissions-Block von .github/workflows/osv-scanner.yml. OSV-Scanner Push-Lauf auf main 51880185127 (Commit b9d2664) = success (scan-scheduled grün).
+---
+<!-- COMMENTS:END -->
