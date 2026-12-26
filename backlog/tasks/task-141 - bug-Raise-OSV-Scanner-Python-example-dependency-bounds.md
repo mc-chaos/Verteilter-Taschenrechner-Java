@@ -1,11 +1,11 @@
 ---
 id: TASK-141
 title: '[bug] Raise the OSV-Scanner Python example dependency bounds'
-status: To Do
+status: Done
 assignee:
   - chronicler
 created_date: '2026-12-26 12:00'
-updated_date: '2026-12-26 12:00'
+updated_date: '2026-12-26 02:00'
 labels: []
 dependencies: []
 references:
@@ -26,7 +26,17 @@ Ursache: Die Beispiel-Requirements enthalten nur Untergrenzen (`robotframework>=
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `.agents/skills/rf-setup/assets/examples/requirements.txt` enthält Untergrenzen/Constraints, die die gemeldeten verwundbaren Versionen (requests < 2.33.0, docutils < 0.23.1) ausschließen
-- [ ] #2 Der OSV-Scanner-Push-Lauf auf main ist grün (keine offenen Findings für die Datei), ohne --no-resolve, Excludes oder Ignore-Regeln
-- [ ] #3 Kein Scan-Verlust: der Scanner scannt die Datei weiterhin
+- [x] #1 `.agents/skills/rf-setup/assets/examples/requirements.txt` enthält Untergrenzen/Constraints, die die gemeldeten verwundbaren Versionen (requests < 2.33.0, docutils < 0.23.1) ausschließen
+- [x] #2 Der OSV-Scanner-Push-Lauf auf main ist grün (keine offenen Findings für die Datei), ohne --no-resolve, Excludes oder Ignore-Regeln
+- [x] #3 Kein Scan-Verlust: der Scanner scannt die Datei weiterhin
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-26 02:00
+---
+Nachweis: PR #127 (M5/task-141-osv-python-example-bounds) gemergt, Merge-Commit b9d2664 (Commits 110e124, 4ad7ddb). Python-Example-Dependency-Bounds (requests/docutils/certifi/idna) angehoben. OSV-Scanner Push-Lauf auf main 51880185127 = success (scan-scheduled grün, scan-pr grün).
+---
+<!-- COMMENTS:END -->
