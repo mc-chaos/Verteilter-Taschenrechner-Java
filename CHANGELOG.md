@@ -157,6 +157,12 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Orchestrator backlog access (TASK-142): the orchestrator may run the
+  `backlog` CLI, the wrapper `scripts/backlog.sh` and `git log`; role
+  `orchestrator` may write `backlog/` through the CLI. The hook
+  `.githooks/hooks/commit-msg/020-role-write-scope`, `opencode.jsonc` and
+  the role rules in `docs/workflow.md`, `docs/quality.md` and
+  `docs/task-management.md` are aligned.
 - Security documentation completed for the M4 acceptance (TASK-40.12):
   `docs/architecture.md` gains an infrastructure view and a services
   view; the new `docs/security-architecture.md` describes the security
