@@ -36,13 +36,15 @@
   //   "typescript": { "disabled": true }
   // }
 
-  // Der Orchestrator dieses Projekts darf Git-Befehle ausführen und den
-  // Agent-Bus über dessen MCP-Werkzeuge beschreiben. Dateien schreibt er
-  // sonst nur über AGENTS.md; eine Git-Ausführung kann den Schreibschutz
-  // dennoch umgehen (checkout, restore, commit). Die Schreibhoheit der Rollen
-  // setzt deshalb der Rollen-Hook durch, nicht diese Schranke. Ohne diesen
-  // Block fällt das Projekt auf die Grundregel des Plugins zurück, die jede
-  // nicht abgedeckte Aktion erlaubt.
+  // Der Orchestrator dieses Projekts darf Git-Befehle, die Backlog-CLI
+  // (`backlog`) samt Wrapper (`scripts/backlog.sh`) und `git log` ausführen
+  // sowie den Agent-Bus über dessen MCP-Werkzeuge beschreiben. `backlog`
+  // schreibt dabei ausschließlich unter `backlog/**` (im Haupt-Checkout).
+  // Dateien schreibt er sonst nur über AGENTS.md; eine Git-Ausführung kann
+  // den Schreibschutz dennoch umgehen (checkout, restore, commit). Die
+  // Schreibhoheit der Rollen setzt deshalb der Rollen-Hook durch, nicht
+  // diese Schranke. Ohne diesen Block fällt das Projekt auf die Grundregel
+  // des Plugins zurück, die jede nicht abgedeckte Aktion erlaubt.
   "agent": {
     "orchestrator": {
       "permission": {
@@ -74,12 +76,18 @@
         "bash": {
           "*": "deny",
           "*git *": "allow",
-          "*codemap.mjs*": "allow"
+          "*codemap.mjs*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
+          "git log*": "allow"
         },
         "shell": {
           "*": "deny",
           "*git *": "allow",
-          "*codemap.mjs*": "allow"
+          "*codemap.mjs*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
+          "git log*": "allow"
         }
       }
     }
