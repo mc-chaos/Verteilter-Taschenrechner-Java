@@ -978,6 +978,9 @@
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
           "*backlog milestone list*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
+          "git log*": "allow",
           "*codemap.mjs*": "allow"
         },
         "shell": {
@@ -994,6 +997,9 @@
           "*backlog task list*": "allow",
           "*backlog task view*": "allow",
           "*backlog milestone list*": "allow",
+          "backlog *": "allow",
+          "*backlog.sh*": "allow",
+          "git log*": "allow",
           "*codemap.mjs*": "allow"
         }
       },
