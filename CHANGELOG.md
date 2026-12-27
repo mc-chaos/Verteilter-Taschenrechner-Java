@@ -157,6 +157,12 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- OMO agent permissions migrated 1:1 (TASK-144): the per-agent
+  `permission` blocks from `.opencode/oh-my-opencode-slim.json` now live
+  as native `agents.<id>.permissions` in `opencode.jsonc` (agents `judge`,
+  `orchestrator`, `smith`, `prover` and `warden`). The `permission` key is
+  removed from the plugin config; the ineffective `governance` entry is
+  dropped. `scripts/doctor.sh` checks `agents.orchestrator.permissions`.
 - Orchestrator backlog access (TASK-142): the orchestrator may run the
   `backlog` CLI, the wrapper `scripts/backlog.sh` and `git log`; role
   `orchestrator` may write `backlog/` through the CLI. The hook
