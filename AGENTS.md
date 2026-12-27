@@ -72,9 +72,9 @@ permission admits only the named patterns; the `backlog` CLI and
 
 ### Permission changes need approval
 
-Changes to host permissions and approval patterns — the `permission`
-blocks in `.opencode/oh-my-opencode-slim.json` and in a project's
-`opencode.jsonc` — need the express approval of the human.
+Changes to host permissions and approval patterns — the native
+`agents.<id>.permissions` arrays in a project's `opencode.jsonc` — need
+the express approval of the human.
 
 This holds even when a subagent performs the change. The orchestrator does
 not decide such an order itself. It proposes it, names the affected
@@ -341,9 +341,10 @@ Details: [docs/security.md](docs/security.md).
   is reserved for projects that install the skill there.
 - **Fourth exception:** `.opencode/oh-my-opencode-slim.json` is also
   versioned. The file is the project-local configuration of
-  oh-my-opencode-slim: agents, models, permissions and multiplexer. It is
-  shipped so that a project has the same agent setup as the environment it
-  came from. `.gitignore` holds the exception
+  oh-my-opencode-slim: agents, models and multiplexer. Agent permissions
+  live in `opencode.jsonc` as native `agents.<id>.permissions` arrays. It
+  is shipped so that a project has the same agent setup as the environment
+  it came from. `.gitignore` holds the exception
   `!.opencode/oh-my-opencode-slim.json` behind the pattern `.opencode/*`.
 - Only portable files are versioned: `AGENTS.md`, the slim Claude entry
   `CLAUDE.md`, `.agents/` as well as `.opencode/plugins/`,
