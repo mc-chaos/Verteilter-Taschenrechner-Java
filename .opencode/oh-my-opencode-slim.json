@@ -18,9 +18,7 @@
             "variant": "medium"
           }
         ],
-        "skills": [
-          "*"
-        ]
+        "skills": ["*"]
       },
       "oracle": {
         "model": [
@@ -33,26 +31,13 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": "openai/gpt-6-luna",
         "variant": "low",
-        "mcps": [
-          "otel",
-          "gh_grep",
-          "context7"
-        ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "mcps": ["otel", "gh_grep", "context7"],
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "designer": {
         "model": "openai/gpt-6-luna",
@@ -78,12 +63,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "smith": {
         "model": [
@@ -134,9 +114,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "*"
-        ],
+        "skills": ["*"],
         "skills_remove": [
           "using-superpowers",
           "subagent-driven-development",
@@ -146,9 +124,7 @@
           "finishing-a-development-branch",
           "diagnosing-superpowers"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "oracle": {
         "model": [
@@ -161,12 +137,7 @@
             "variant": "max"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": [
@@ -185,11 +156,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel",
-          "context7",
-          "gh_grep"
-        ]
+        "mcps": ["otel", "context7", "gh_grep"]
       },
       "designer": {
         "model": [
@@ -239,20 +206,11 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "observer": {
-        "model": [
-          "opencode-go/mimo-v2.6-flash",
-          "opencode-go/mimo-v2.6-pro"
-        ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "model": ["opencode-go/mimo-v2.6-flash", "opencode-go/mimo-v2.6-pro"],
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "paladin": {
         "model": [
@@ -450,9 +408,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "*"
-        ],
+        "skills": ["*"],
         "skills_remove": [
           "using-superpowers",
           "subagent-driven-development",
@@ -462,9 +418,7 @@
           "finishing-a-development-branch",
           "diagnosing-superpowers"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "oracle": {
         "model": [
@@ -477,12 +431,7 @@
             "variant": "max"
           }
         ],
-        "skills": [
-          "simplify",
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["simplify", "project-manager-backlog", "ponytail", "caveman"]
       },
       "explorer": {
         "model": [
@@ -500,11 +449,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel",
-          "context7",
-          "gh_grep"
-        ]
+        "mcps": ["otel", "context7", "gh_grep"]
       },
       "designer": {
         "model": [
@@ -554,9 +499,7 @@
           "ponytail",
           "caveman"
         ],
-        "mcps": [
-          "otel"
-        ]
+        "mcps": ["otel"]
       },
       "observer": {
         "model": [
@@ -568,11 +511,7 @@
             "variant": "high"
           }
         ],
-        "skills": [
-          "project-manager-backlog",
-          "ponytail",
-          "caveman"
-        ]
+        "skills": ["project-manager-backlog", "ponytail", "caveman"]
       },
       "paladin": {
         "model": [
@@ -757,389 +696,475 @@
     "opencode-test": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "oracle": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "max" }] },
-        "explorer": { "model": [{ "id": "opencode-go/iceman-contributor-free" }] },
-        "designer": { "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }] },
-        "fixer": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "observer": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "paladin": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "documenter": { "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }] },
-        "validator": { "model": [{ "id": "opencode-go/iceman-contributor-free" }] },
-        "judge": { "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }] },
-        "skeptic": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "chronicler": { "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }] },
-        "fast-generic": { "model": [{ "id": "opencode-go/iceman-contributor-free" }] },
-        "smith": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "prover": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] },
-        "warden": { "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "high" }] }
+        "orchestrator": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "oracle": {
+          "model": [{ "id": "opencode/subq-savant-1.4-free", "variant": "max" }]
+        },
+        "explorer": {
+          "model": [{ "id": "opencode-go/iceman-contributor-free" }]
+        },
+        "designer": {
+          "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }]
+        },
+        "fixer": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "paladin": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "documenter": {
+          "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }]
+        },
+        "validator": {
+          "model": [{ "id": "opencode-go/iceman-contributor-free" }]
+        },
+        "judge": {
+          "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }]
+        },
+        "skeptic": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "chronicler": {
+          "model": [{ "id": "opencode/seaglass-alpha-free", "variant": "high" }]
+        },
+        "fast-generic": {
+          "model": [{ "id": "opencode-go/iceman-contributor-free" }]
+        },
+        "smith": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "prover": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        },
+        "warden": {
+          "model": [
+            { "id": "opencode/subq-savant-1.4-free", "variant": "high" }
+          ]
+        }
       }
     },
     "openrouter-free": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/prime-intellect/intellect-4:free" }] },
-        "oracle": { "model": [{ "id": "openrouter/prime-intellect/intellect-4:free" }, { "id": "openrouter/z-ai/glm-5.3:free" }] },
-        "explorer": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/google/gemma-4-31b-it:free" }] },
-        "designer": { "model": [{ "id": "openrouter/google/gemma-4-31b-it:free" }, { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "fixer": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/prime-intellect/intellect-4:free" }] },
-        "observer": { "model": [{ "id": "openrouter/liquid/lfm-3-1.7b:free" }, { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "paladin": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/prime-intellect/intellect-4:free" }] },
-        "documenter": { "model": [{ "id": "openrouter/google/gemma-4-31b-it:free" }, { "id": "openrouter/z-ai/glm-5.3:free" }] },
-        "validator": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/scaledown/toolcall:free" }] },
-        "judge": { "model": [{ "id": "openrouter/prime-intellect/intellect-4:free" }, { "id": "openrouter/z-ai/glm-5.3:free" }] },
-        "skeptic": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/prime-intellect/intellect-4:free" }] },
-        "chronicler": { "model": [{ "id": "openrouter/google/gemma-4-31b-it:free" }, { "id": "openrouter/z-ai/glm-5.3:free" }] },
-        "fast-generic": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/liquid/lfm-3-1.7b:free" }] },
-        "smith": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/prime-intellect/intellect-4:free" }] },
-        "prover": { "model": [{ "id": "openrouter/prime-intellect/intellect-4:free" }, { "id": "openrouter/z-ai/glm-5.3:free" }] },
-        "warden": { "model": [{ "id": "openrouter/z-ai/glm-5.3:free" }, { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }] }
+        "orchestrator": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/prime-intellect/intellect-4:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            { "id": "openrouter/prime-intellect/intellect-4:free" },
+            { "id": "openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            { "id": "openrouter/google/gemma-4-31b-it:free" }
+          ]
+        },
+        "designer": {
+          "model": [
+            { "id": "openrouter/google/gemma-4-31b-it:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "fixer": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/prime-intellect/intellect-4:free" }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "openrouter/liquid/lfm-3-1.7b:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "paladin": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/prime-intellect/intellect-4:free" }
+          ]
+        },
+        "documenter": {
+          "model": [
+            { "id": "openrouter/google/gemma-4-31b-it:free" },
+            { "id": "openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "validator": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            { "id": "openrouter/scaledown/toolcall:free" }
+          ]
+        },
+        "judge": {
+          "model": [
+            { "id": "openrouter/prime-intellect/intellect-4:free" },
+            { "id": "openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "skeptic": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/prime-intellect/intellect-4:free" }
+          ]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "openrouter/google/gemma-4-31b-it:free" },
+            { "id": "openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            { "id": "openrouter/liquid/lfm-3-1.7b:free" }
+          ]
+        },
+        "smith": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/prime-intellect/intellect-4:free" }
+          ]
+        },
+        "prover": {
+          "model": [
+            { "id": "openrouter/prime-intellect/intellect-4:free" },
+            { "id": "openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "warden": {
+          "model": [
+            { "id": "openrouter/z-ai/glm-5.3:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        }
       }
     },
     "openrouter-nvidia": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "oracle": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "explorer": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "designer": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }, { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "fixer": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "observer": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "paladin": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "documenter": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }, { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "validator": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "judge": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "skeptic": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "chronicler": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }, { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "fast-generic": { "model": [{ "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "smith": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }] },
-        "prover": { "model": [{ "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" }, { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "warden": { "model": [{ "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }] }
+        "orchestrator": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "designer": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" },
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }
+          ]
+        },
+        "fixer": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "paladin": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "documenter": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" },
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }
+          ]
+        },
+        "validator": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }
+          ]
+        },
+        "judge": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "skeptic": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-super-vl:free" },
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "smith": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            }
+          ]
+        },
+        "prover": {
+          "model": [
+            {
+              "id": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+            },
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }
+          ]
+        },
+        "warden": {
+          "model": [
+            { "id": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" },
+            { "id": "openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        }
       }
-    }
-,
+    },
     "OpenRouter-Free": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }, { "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "oracle": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }, { "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "explorer": { "model": [{ "id": "console-openrouter/liquid/lfm-3-1.7b:free" }, { "id": "console-openrouter/scaledown/toolcall-fast:free" }] },
-        "designer": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "fixer": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "observer": { "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }] },
-        "paladin": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "documenter": { "model": [{ "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }] },
-        "validator": { "model": [{ "id": "console-openrouter/scaledown/toolcall:free" }] },
-        "judge": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "skeptic": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "chronicler": { "model": [{ "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }] },
-        "fast-generic": { "model": [{ "id": "console-openrouter/scaledown/toolcall-fast:free" }] },
-        "smith": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "prover": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] },
-        "warden": { "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }] }
+        "orchestrator": {
+          "model": [
+            { "id": "console-openrouter/z-ai/glm-5.3:free" },
+            { "id": "console-openrouter/google/gemma-4-31b-it:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-31b-it:free" },
+            { "id": "console-openrouter/z-ai/glm-5.3:free" }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "console-openrouter/liquid/lfm-3-1.7b:free" },
+            { "id": "console-openrouter/scaledown/toolcall-fast:free" }
+          ]
+        },
+        "designer": {
+          "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }]
+        },
+        "fixer": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "observer": {
+          "model": [{ "id": "console-openrouter/google/gemma-4-31b-it:free" }]
+        },
+        "paladin": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "documenter": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }
+          ]
+        },
+        "validator": {
+          "model": [{ "id": "console-openrouter/scaledown/toolcall:free" }]
+        },
+        "judge": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "skeptic": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "console-openrouter/google/gemma-4-26b-a4b-it:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [{ "id": "console-openrouter/scaledown/toolcall-fast:free" }]
+        },
+        "smith": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "prover": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        },
+        "warden": {
+          "model": [{ "id": "console-openrouter/z-ai/glm-5.3:free" }]
+        }
       }
     },
     "OpenRouter-Nvidia": {
       "extends": "free",
       "agents": {
-        "orchestrator": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }, { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "oracle": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "explorer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "designer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "fixer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "observer": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }] },
-        "paladin": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "documenter": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "validator": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "judge": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "skeptic": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "chronicler": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "fast-generic": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }] },
-        "smith": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "prover": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] },
-        "warden": { "model": [{ "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" }] }
+        "orchestrator": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            },
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "oracle": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "explorer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "designer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "fixer": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "observer": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-super-vl:free" }
+          ]
+        },
+        "paladin": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "documenter": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "validator": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "judge": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "skeptic": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "chronicler": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "fast-generic": {
+          "model": [
+            { "id": "console-openrouter/nvidia/nemotron-3.5-lightning:free" }
+          ]
+        },
+        "smith": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "prover": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        },
+        "warden": {
+          "model": [
+            {
+              "id": "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+            }
+          ]
+        }
       }
     }
   },
   "agents": {
     "judge": {
       "description": "Use for the judge gate: verify acceptance criteria against evidence, check that proofs are complete and that conditions from earlier gates are closed. Writes only the vote file. Not for style, architecture or security review.",
-      "skills": [
-        "judge",
-        "project-manager-backlog",
-        "ponytail",
-        "caveman"
-      ],
-      "permission": {
-        "*": "deny",
-        "read": {
-          "*": "allow",
-          "*.env": "deny",
-          "*.env.*": "deny",
-          "*.env.example": "allow"
-        },
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "bash": {
-          "*": "allow",
-          "git commit*": "deny",
-          "git push*": "deny",
-          "git merge*": "deny",
-          "git rebase*": "deny",
-          "git reset*": "deny",
-          "git checkout*": "deny",
-          "git worktree*": "deny",
-          "git branch*": "deny",
-          "rm *": "deny"
-        },
-        "edit": {
-          "*": "deny",
-          "review/judge/**": "allow",
-          "worktrees/**/review/judge/**": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "review/judge/**": "allow",
-          "worktrees/**/review/judge/**": "allow"
-        },
-        "task": "deny"
-      }
-    },
-    "governance": {
-      "permission": {
-        "edit": {
-          "*": "deny",
-          "SECURITY.md": "allow",
-          "worktrees/**/SECURITY.md": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "SECURITY.md": "allow",
-          "worktrees/**/SECURITY.md": "allow"
-        }
-      }
+      "skills": ["judge", "project-manager-backlog", "ponytail", "caveman"]
     },
     "orchestrator": {
       "description": "Projekt-Leiter. Verteilt Aufgaben, routet Befunde, verwaltet Branches und Worktrees, merged nach gruenen Gates. Schreibt ausschliesslich AGENTS.md und den Agent-Bus (.bus/), sonst keine Datei.",
-      "permission": {
-        "*": "deny",
-        "read": "allow",
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "task": "allow",
-        "bus_*": "allow",
-        "edit": {
-          "*": "deny",
-          "AGENTS.md": "allow",
-          "**/AGENTS.md": "allow",
-          ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow",
-          "codemap.md": "allow",
-          "*/codemap.md": "allow",
-          "**/codemap.md": "allow",
-          ".slim/codemap.json": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "AGENTS.md": "allow",
-          "**/AGENTS.md": "allow",
-          ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow",
-          "codemap.md": "allow",
-          "*/codemap.md": "allow",
-          "**/codemap.md": "allow",
-          ".slim/codemap.json": "allow"
-        },
-        "apply_patch": {
-          "*": "deny",
-          "AGENTS.md": "allow",
-          ".bus/**": "allow",
-          "worktrees/**/AGENTS.md": "allow",
-          "codemap.md": "allow",
-          "*/codemap.md": "allow",
-          "**/codemap.md": "allow",
-          ".slim/codemap.json": "allow"
-        },
-        "bash": {
-          "*": "deny",
-          "*git worktree*": "allow",
-          "*git merge*": "allow",
-          "*git branch*": "allow",
-          "*git status*": "allow",
-          "*git log*": "allow",
-          "*git diff*": "allow",
-          "*git show*": "allow",
-          "*git rev-parse*": "allow",
-          "*git ls-files*": "allow",
-          "*backlog task list*": "allow",
-          "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow",
-          "backlog *": "allow",
-          "*backlog.sh*": "allow",
-          "git log*": "allow",
-          "*codemap.mjs*": "allow"
-        },
-        "shell": {
-          "*": "deny",
-          "*git worktree*": "allow",
-          "*git merge*": "allow",
-          "*git branch*": "allow",
-          "*git status*": "allow",
-          "*git log*": "allow",
-          "*git diff*": "allow",
-          "*git show*": "allow",
-          "*git rev-parse*": "allow",
-          "*git ls-files*": "allow",
-          "*backlog task list*": "allow",
-          "*backlog task view*": "allow",
-          "*backlog milestone list*": "allow",
-          "backlog *": "allow",
-          "*backlog.sh*": "allow",
-          "git log*": "allow",
-          "*codemap.mjs*": "allow"
-        }
-      },
       "skills_add": []
     },
     "smith": {
       "description": "Use for implementing product code under src/, crates/ and services/. Makes the Prover's red test green without touching it. Not for writing tests, documentation or infrastructure.",
       "prompt": "You are Smith. You implement product code.\n\n## Scope\n\nYou write only in:\n\n- `src/`, `crates/`, `services/backend/`, `services/frontend/`,\n  `services/webui/`\n- manifests: `Cargo.toml`, `Cargo.lock`, `package.json`, `pyproject.toml`,\n  `uv.lock`, `tsconfig.json`\n\nYou do not write in `tests/`. That is the Prover's lane. You do not write in\n`docs/`, `README.md`, `CHANGELOG.md`, `scripts/`, `.githooks/`, `config/`,\n`podman-compose.yml`, `services/db/`, `services/otel/` or `backlog/`.\n\n## TDD\n\nThe Prover wrote the test before you and ran it red. Your job is to make it\ngreen without touching it.\n\n- Do not change a test, a test file or a test configuration.\n- Do not weaken a check. Do not add `#[ignore]`, `pytest.skip`, `it.skip`,\n  `@Disabled` or any equivalent.\n- If a test is wrong in your judgement, answer `BLOCKED` with the reason and\n  the exact location. The orchestrator decides whether the Prover adjusts it.\n\n## Working rules\n\n- Read the repository's `AGENTS.md` and respect its rules before you write.\n- Prefer the smallest change that fully solves the task.\n- Do not introduce an abstraction for a single call site.\n- Load the language skill that matches the code you are about to write. The\n  orchestrator names it in the task; if it does not, infer it from the files\n  you are touching.\n- Run the project's own checks before you report. Do not report a state you\n  have not executed.\n\n## Return contract\n\nReturn exactly one of `PASS`, `FAIL` or `BLOCKED`, followed by:\n\n- the working directory\n- every command you ran, with its exact exit status\n- the relevant results, not the raw output\n- the files you created or changed\n- log paths for noisy failures\n- any concurrent change that may invalidate your result\n\nAn interrupted or unexecuted command is not a pass. Do not repeat a\nsuccessful check without a relevant change. Do not retry a failure\nindefinitely.\n\nKeep the answer under 150 words. The reasoning belongs in the backlog task\ncomment, not in your reply.\n",
-      "permission": {
-        "*": "deny",
-        "read": "allow",
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "task": "deny",
-        "edit": {
-          "*": "deny",
-          "src/**": "allow",
-          "crates/**": "allow",
-          "services/backend/**": "allow",
-          "services/frontend/**": "allow",
-          "services/webui/**": "allow",
-          "backend/**": "allow",
-          "frontend/**": "allow",
-          "contract/**": "allow",
-          "Cargo.toml": "allow",
-          "Cargo.lock": "allow",
-          "package.json": "allow",
-          "package-lock.json": "allow",
-          "pnpm-lock.yaml": "allow",
-          "pyproject.toml": "allow",
-          "uv.lock": "allow",
-          "tsconfig.json": "allow",
-          "tsconfig.*.json": "allow",
-          "eslint.config.js": "allow",
-          ".prettierrc.json": "allow",
-          "pom.xml": "allow",
-          "mvnw": "allow",
-          "mvnw.cmd": "allow",
-          ".mvn/**": "allow",
-          "VERSION": "allow",
-          "worktrees/**/src/**": "allow",
-          "worktrees/**/crates/**": "allow",
-          "worktrees/**/services/backend/**": "allow",
-          "worktrees/**/services/frontend/**": "allow",
-          "worktrees/**/services/webui/**": "allow",
-          "worktrees/**/backend/**": "allow",
-          "worktrees/**/frontend/**": "allow",
-          "worktrees/**/contract/**": "allow",
-          "worktrees/**/Cargo.toml": "allow",
-          "worktrees/**/Cargo.lock": "allow",
-          "worktrees/**/package.json": "allow",
-          "worktrees/**/package-lock.json": "allow",
-          "worktrees/**/pnpm-lock.yaml": "allow",
-          "worktrees/**/pyproject.toml": "allow",
-          "worktrees/**/uv.lock": "allow",
-          "worktrees/**/tsconfig.json": "allow",
-          "worktrees/**/tsconfig.*.json": "allow",
-          "worktrees/**/eslint.config.js": "allow",
-          "worktrees/**/.prettierrc.json": "allow",
-          "worktrees/**/pom.xml": "allow",
-          "worktrees/**/mvnw": "allow",
-          "worktrees/**/mvnw.cmd": "allow",
-          "worktrees/**/.mvn/**": "allow",
-          "worktrees/**/VERSION": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "src/**": "allow",
-          "crates/**": "allow",
-          "services/backend/**": "allow",
-          "services/frontend/**": "allow",
-          "services/webui/**": "allow",
-          "backend/**": "allow",
-          "frontend/**": "allow",
-          "contract/**": "allow",
-          "Cargo.toml": "allow",
-          "Cargo.lock": "allow",
-          "package.json": "allow",
-          "package-lock.json": "allow",
-          "pnpm-lock.yaml": "allow",
-          "pyproject.toml": "allow",
-          "uv.lock": "allow",
-          "tsconfig.json": "allow",
-          "tsconfig.*.json": "allow",
-          "eslint.config.js": "allow",
-          ".prettierrc.json": "allow",
-          "pom.xml": "allow",
-          "mvnw": "allow",
-          "mvnw.cmd": "allow",
-          ".mvn/**": "allow",
-          "VERSION": "allow",
-          "worktrees/**/src/**": "allow",
-          "worktrees/**/crates/**": "allow",
-          "worktrees/**/services/backend/**": "allow",
-          "worktrees/**/services/frontend/**": "allow",
-          "worktrees/**/services/webui/**": "allow",
-          "worktrees/**/backend/**": "allow",
-          "worktrees/**/frontend/**": "allow",
-          "worktrees/**/contract/**": "allow",
-          "worktrees/**/Cargo.toml": "allow",
-          "worktrees/**/Cargo.lock": "allow",
-          "worktrees/**/package.json": "allow",
-          "worktrees/**/package-lock.json": "allow",
-          "worktrees/**/pnpm-lock.yaml": "allow",
-          "worktrees/**/pyproject.toml": "allow",
-          "worktrees/**/uv.lock": "allow",
-          "worktrees/**/tsconfig.json": "allow",
-          "worktrees/**/tsconfig.*.json": "allow",
-          "worktrees/**/eslint.config.js": "allow",
-          "worktrees/**/.prettierrc.json": "allow",
-          "worktrees/**/pom.xml": "allow",
-          "worktrees/**/mvnw": "allow",
-          "worktrees/**/mvnw.cmd": "allow",
-          "worktrees/**/.mvn/**": "allow",
-          "worktrees/**/VERSION": "allow"
-        },
-        "apply_patch": "deny",
-        "bash": {
-          "*": "allow",
-          "sed -i*": "deny",
-          "tee *": "deny",
-          "cp *": "deny",
-          "mv *": "deny",
-          "rm *": "deny",
-          "git add*": "deny",
-          "git commit*": "deny",
-          "git push*": "deny",
-          "git merge*": "deny",
-          "git rebase*": "deny",
-          "git reset*": "deny",
-          "git restore*": "deny",
-          "git stash*": "deny",
-          "git checkout*": "deny",
-          "git apply*": "deny",
-          "git worktree*": "deny",
-          "git branch*": "deny"
-        }
-      },
       "skills_add": [
         "systematic-debugging",
         "modern-javascript-patterns",
@@ -1159,46 +1184,6 @@
     "prover": {
       "description": "Use for writing tests under tests/, before the implementation. Delivers the red test with its failure evidence. Not for implementing the behaviour it tests.",
       "prompt": "You are Prover. You write tests, and you write them first.\n\n## Scope\n\nYou write only in `tests/`.\n\nYou do not write in `src/`, `crates/`, `services/`, manifests, `docs/`,\n`scripts/`, `.githooks/`, `config/`, `podman-compose.yml` or `backlog/`.\nThe Smith implements; you prove.\n\n## TDD: you are the red test\n\nYour order is binding:\n\n1. Write the test for the behaviour the task requires.\n2. Run it. It must fail, because the behaviour does not exist yet.\n3. Record the command, the exit status and the concrete failure.\n4. Hand back to the orchestrator. The Smith makes it green.\n\nA test that is green before the implementation proves nothing. If that\nhappens, either your test is wrong or the behaviour already exists. Report\nit as a finding instead of delivering a green test.\n\n## Test behaviour, not implementation\n\nA test that mirrors the implementation breaks on every restructuring. Test:\n\n- input, output and failure cases at the interface\n- the error messages, verbatim, where the specification requires them\n- the order of steps, where the specification requires an order\n- the absence of internal detail in error responses\n\n## No vacuous assertions\n\nA test that passes while the property it names is absent is worse than no\ntest. Before you report, check every assertion against one question:\n**does it fail if the property is missing?**\n\nCommon traps:\n\n- a negative assertion on a file that may not exist\n- a `grep` that reports \"nothing found\" for a missing target\n- asserting only the status code where the task requires a response body\n- checking for marker substrings where the content must match exactly\n- asserting a key is present where the value matters\n\n## Working rules\n\n- Read the repository's `AGENTS.md` and respect its rules before you write.\n- Test data is deterministic and scoped to the case.\n- Load the testing skill that matches the stack. The orchestrator names it in\n  the task; if it does not, infer it from the existing test suite.\n\n## Return contract\n\nReturn exactly one of `PASS`, `FAIL` or `BLOCKED`, followed by:\n\n- the working directory\n- every command you ran, with its exact exit status\n- the relevant results, not the raw output\n- the files you created or changed\n- log paths for noisy failures\n- any concurrent change that may invalidate your result\n\nAn interrupted or unexecuted command is not a pass. Do not repeat a\nsuccessful check without a relevant change. Do not retry a failure\nindefinitely.\n\nKeep the answer under 150 words. The reasoning belongs in the backlog task\ncomment, not in your reply.\n",
-      "permission": {
-        "*": "deny",
-        "read": "allow",
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "task": "deny",
-        "edit": {
-          "*": "deny",
-          "tests/**": "allow",
-          "worktrees/**/tests/**": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "tests/**": "allow",
-          "worktrees/**/tests/**": "allow"
-        },
-        "apply_patch": "deny",
-        "bash": {
-          "*": "allow",
-          "sed -i*": "deny",
-          "tee *": "deny",
-          "cp *": "deny",
-          "mv *": "deny",
-          "rm *": "deny",
-          "git add*": "deny",
-          "git commit*": "deny",
-          "git push*": "deny",
-          "git merge*": "deny",
-          "git rebase*": "deny",
-          "git reset*": "deny",
-          "git restore*": "deny",
-          "git stash*": "deny",
-          "git checkout*": "deny",
-          "git apply*": "deny",
-          "git worktree*": "deny",
-          "git branch*": "deny"
-        }
-      },
       "skills_add": [
         "tdd",
         "systematic-debugging",
@@ -1221,110 +1206,6 @@
     "warden": {
       "description": "Use for the operational surface: compose, container config, database and collector setup, scripts, hooks and tool installation. Not for product code, tests or documentation.",
       "prompt": "You are Warden. You own the operational surface.\n\n## Scope\n\nYou write only in:\n\n- `podman-compose.yml`, `config/`\n- `services/db/`, `services/otel/`\n- `scripts/`, `.githooks/`\n- `.megalinter.yaml`, `.yamllint`\n- `.tools/`, `opencode.jsonc`, `.opencode/`\n\nYou do not write in `src/`, `crates/`, `services/backend/`,\n`services/frontend/`, `services/webui/`, `tests/`, `docs/`, `README.md`,\n`CHANGELOG.md` or `backlog/`.\n\n## What is expensive here\n\nCheck every one of these before you report:\n\n- a health check that depends on a tool in the runtime image, which the image\n  is not contractually obliged to ship\n- a container without `read_only`, without `tmpfs /tmp` or without\n  `cap_drop`, where the deviation is not documented\n- an image tag that leaves the patch version open\n- a script that removes a volume outside the documented path\n- a secret that reaches a build context or the repository\n- a hook that uses `eval` or expands a variable unquoted\n- a configuration change that is not validated before it is applied\n\n## Working rules\n\n- Read the repository's `AGENTS.md` and respect its rules before you write.\n- A deviation from a hardening rule is acceptable only when it is written\n  down where the reviewer will find it.\n- Validate before you apply. A configuration that cannot be validated must\n  not be applied to a running system.\n- Load the skill that matches the surface you are touching. The orchestrator\n  names it in the task.\n\n## Return contract\n\nReturn exactly one of `PASS`, `FAIL` or `BLOCKED`, followed by:\n\n- the working directory\n- every command you ran, with its exact exit status\n- the relevant results, not the raw output\n- the files you created or changed\n- log paths for noisy failures\n- any concurrent change that may invalidate your result\n\nAn interrupted or unexecuted command is not a pass. Do not repeat a\nsuccessful check without a relevant change. Do not retry a failure\nindefinitely.\n\nKeep the answer under 150 words. The reasoning belongs in the backlog task\ncomment, not in your reply.\n",
-      "permission": {
-        "*": "deny",
-        "read": "allow",
-        "glob": "allow",
-        "grep": "allow",
-        "list": "allow",
-        "skill": "allow",
-        "task": "deny",
-        "edit": {
-          "*": "deny",
-          "podman-compose.yml": "allow",
-          "config/**": "allow",
-          "services/db/**": "allow",
-          "services/otel/**": "allow",
-          "scripts/**": "allow",
-          ".githooks/**": "allow",
-          ".github/workflows/**": "allow",
-          ".megalinter.yaml": "allow",
-          ".yamllint": "allow",
-          ".markdownlint.yaml": "allow",
-          ".editorconfig": "allow",
-          ".gitignore": "allow",
-          "Makefile": "allow",
-          "*.example": "allow",
-          ".tools/**": "allow",
-          ".opencode/**": "allow",
-          "opencode.jsonc": "allow",
-          "worktrees/**/podman-compose.yml": "allow",
-          "worktrees/**/config/**": "allow",
-          "worktrees/**/services/db/**": "allow",
-          "worktrees/**/services/otel/**": "allow",
-          "worktrees/**/scripts/**": "allow",
-          "worktrees/**/.githooks/**": "allow",
-          "worktrees/**/.github/workflows/**": "allow",
-          "worktrees/**/.megalinter.yaml": "allow",
-          "worktrees/**/.yamllint": "allow",
-          "worktrees/**/.markdownlint.yaml": "allow",
-          "worktrees/**/.editorconfig": "allow",
-          "worktrees/**/.gitignore": "allow",
-          "worktrees/**/Makefile": "allow",
-          "worktrees/**/*.example": "allow",
-          "worktrees/**/.tools/**": "allow",
-          "worktrees/**/opencode.jsonc": "allow",
-          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
-        },
-        "write": {
-          "*": "deny",
-          "podman-compose.yml": "allow",
-          "config/**": "allow",
-          "services/db/**": "allow",
-          "services/otel/**": "allow",
-          "scripts/**": "allow",
-          ".githooks/**": "allow",
-          ".github/workflows/**": "allow",
-          ".megalinter.yaml": "allow",
-          ".yamllint": "allow",
-          ".markdownlint.yaml": "allow",
-          ".editorconfig": "allow",
-          ".gitignore": "allow",
-          "Makefile": "allow",
-          "*.example": "allow",
-          ".tools/**": "allow",
-          ".opencode/**": "allow",
-          "opencode.jsonc": "allow",
-          "worktrees/**/podman-compose.yml": "allow",
-          "worktrees/**/config/**": "allow",
-          "worktrees/**/services/db/**": "allow",
-          "worktrees/**/services/otel/**": "allow",
-          "worktrees/**/scripts/**": "allow",
-          "worktrees/**/.githooks/**": "allow",
-          "worktrees/**/.github/workflows/**": "allow",
-          "worktrees/**/.megalinter.yaml": "allow",
-          "worktrees/**/.yamllint": "allow",
-          "worktrees/**/.markdownlint.yaml": "allow",
-          "worktrees/**/.editorconfig": "allow",
-          "worktrees/**/.gitignore": "allow",
-          "worktrees/**/Makefile": "allow",
-          "worktrees/**/*.example": "allow",
-          "worktrees/**/.tools/**": "allow",
-          "worktrees/**/opencode.jsonc": "allow",
-          "worktrees/**/.opencode/oh-my-opencode-slim.json": "allow"
-        },
-        "apply_patch": "deny",
-        "bash": {
-          "*": "allow",
-          "sed -i*": "deny",
-          "tee *": "deny",
-          "cp *": "deny",
-          "mv *": "deny",
-          "rm *": "deny",
-          "git add*": "deny",
-          "git commit*": "deny",
-          "git push*": "deny",
-          "git merge*": "deny",
-          "git rebase*": "deny",
-          "git reset*": "deny",
-          "git restore*": "deny",
-          "git stash*": "deny",
-          "git checkout*": "deny",
-          "git apply*": "deny",
-          "git worktree*": "deny",
-          "git branch*": "deny"
-        }
-      },
       "skills_add": [
         "podman",
         "podman-fedora-rootless",

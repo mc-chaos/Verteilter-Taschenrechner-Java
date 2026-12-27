@@ -234,28 +234,27 @@ if [ -f skills-lock.json ] && command -v jq >/dev/null 2>&1; then
   fi
 fi
 
-# The project configuration must contain the restriction block for the
-# orchestrator. Without it the project falls back to the plugin's default rule,
-# which permits every uncovered action. opencode.jsonc is JSONC and is therefore
-# stripped of line and block comments before parsing. If python3 is missing, a
-# rough text check is used as a fallback.
+# The project configuration must contain the native permission array for the
+# orchestrator under agents.orchestrator.permissions. Without it the agent falls
+# back to the default rule, which permits every uncovered action. opencode.jsonc
+# is JSONC, so string-aware comment stripping runs before parsing. If python3 is
+# missing, a rough text check is used as a fallback.
 if [ ! -f opencode.jsonc ]; then
   fail "opencode.jsonc missing"
 elif command -v python3 >/dev/null 2>&1; then
   if python3 -c 'import json,re,sys
 src = open("opencode.jsonc", encoding="utf-8").read()
-src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
-src = re.sub(r"(?m)^\s*//.*$", "", src)
-perm = json.loads(src).get("agent", {}).get("orchestrator", {}).get("permission")
-sys.exit(0 if isinstance(perm, dict) else 1)' >/dev/null 2>&1; then
-    ok "opencode.jsonc: restriction block for the orchestrator present"
+src = re.sub(r"(\"(?:\\.|[^\"\\])*\")|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or "", src, flags=re.S)
+perm = json.loads(src).get("agents", {}).get("orchestrator", {}).get("permissions")
+sys.exit(0 if isinstance(perm, list) and len(perm) > 0 else 1)' >/dev/null 2>&1; then
+    ok "opencode.jsonc: agents.orchestrator.permissions present"
   else
-    fail "opencode.jsonc: agent.orchestrator.permission missing or not an object"
+    fail "opencode.jsonc: agents.orchestrator.permissions missing or not a non-empty list"
   fi
-elif grep -q '"orchestrator"' opencode.jsonc && grep -q '"permission"' opencode.jsonc; then
-  ok "opencode.jsonc: restriction block for the orchestrator present (text check)"
+elif grep -q '"orchestrator"' opencode.jsonc && grep -q '"permissions"' opencode.jsonc; then
+  ok "opencode.jsonc: agents.orchestrator.permissions present (text check)"
 else
-  fail "opencode.jsonc: agent.orchestrator.permission missing"
+  fail "opencode.jsonc: agents.orchestrator.permissions missing"
 fi
 
 if [ -n "$repo_root" ]; then
