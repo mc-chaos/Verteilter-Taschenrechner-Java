@@ -1,12 +1,13 @@
 ---
 id: TASK-156.3
 title: '[story] Walking skeleton: one calculation end to end'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T15:48:54Z'
-updated_date: '2026-12-28T15:54:53Z'
+updated_date: '2026-12-28T20:16:16Z'
 field_updated_at:
   content: '2026-12-28T15:54:53.282Z'
+  status: '2026-12-28T20:16:16.980Z'
 labels: []
 milestone: m-7
 dependencies:
@@ -21,6 +22,9 @@ ordinal: 274000
 workflow_history:
   - at: '2026-12-28T15:48:54Z'
     status: To Do
+  - at: '2026-12-28T20:16:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
