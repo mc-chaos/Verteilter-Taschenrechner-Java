@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Linting: shellcheck .githooks/hooks/pre-commit/080-backlog-worktree
+# Testing: bash -n; manual with commits in worktrees
+# Frameworks: git, bash
+#
+# Rejects commits that change backlog/ from a linked worktree. backlog/ is
+# changed only in the main checkout (Git root).
+# Details: docs/task-management.md section 8.
+
+set -euo pipefail
+
+git_dir="$(git rev-parse --path-format=absolute --git-dir)"
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+
+git_dir_abs="$(cd "$git_dir" && pwd -P)"
+common_dir_abs="$(cd "$common_dir" && pwd -P)"
+
+# Main checkout: git-dir and git-common-dir are identical -> allowed.
+if [ "$git_dir_abs" = "$common_dir_abs" ]; then
+  exit 0
+fi
+
+# Linked worktree: check staged paths under backlog/.
+mapfile -t staged_backlog < <(git diff --cached --name-only -- 'backlog/')
+
+if [ "${#staged_backlog[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+echo "[backlog-worktree] ERROR: backlog/ is changed only in the main checkout." >&2
+echo "[backlog-worktree]   Staged paths:" >&2
+printf '  %s\n' "${staged_backlog[@]}" >&2
+echo "[backlog-worktree]   Use scripts/backlog.sh (runs in the main checkout)." >&2
+echo "[backlog-worktree]   Details: docs/task-management.md section 8." >&2
+exit 1

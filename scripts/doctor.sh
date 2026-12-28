@@ -3,7 +3,7 @@
 # Testing: bash -n scripts/doctor.sh; manual
 # Frameworks: git, jq, python3
 
-set -euo pipefail
+set -uo pipefail
 
 oks=0
 failures=0
@@ -25,6 +25,36 @@ warn() {
 fail() {
   echo "[fail] $1"
   failures=$((failures + 1))
+}
+
+# Runs an advisory check script and translates its lines
+# "[prefix] WARN|OK|SKIP|INFO text" into the doctor counters. The exit code
+# of the script does not count - these checks are hints, not gates.
+advisory() {
+  local label="$1" script="$2" output line kind rest
+  if [ ! -f "$script" ]; then
+    na "$label: $script missing"
+    return 0
+  fi
+  output="$(bash "$script" 2>&1 || true)"
+  if [ -z "$output" ]; then
+    na "$label: no output"
+    return 0
+  fi
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    if [[ "$line" =~ ^\[[^]]+\]\ (WARN|OK|SKIP|INFO)\ (.*)$ ]]; then
+      kind="${BASH_REMATCH[1]}"
+      rest="${BASH_REMATCH[2]}"
+      case "$kind" in
+        WARN) warn "$label: $rest" ;;
+        OK) ok "$label: $rest" ;;
+        SKIP | INFO) na "$label: $rest" ;;
+      esac
+    else
+      warn "$label: $line"
+    fi
+  done <<< "$output"
 }
 
 # Always work from the repository root so results do not depend on the
@@ -242,10 +272,44 @@ fi
 if [ ! -f opencode.jsonc ]; then
   fail "opencode.jsonc missing"
 elif command -v python3 >/dev/null 2>&1; then
-  if python3 -c 'import json,re,sys
+  if python3 -c 'import json,sys
 src = open("opencode.jsonc", encoding="utf-8").read()
-src = re.sub(r"(\"(?:\\.|[^\"\\])*\")|//[^\n]*|/\*.*?\*/", lambda m: m.group(1) or "", src, flags=re.S)
-perm = json.loads(src).get("agents", {}).get("orchestrator", {}).get("permissions")
+out = []
+i = 0
+n = len(src)
+in_str = False
+while i < n:
+    c = src[i]
+    if in_str:
+        out.append(c)
+        if c == "\\" and i + 1 < n:
+            out.append(src[i + 1])
+            i += 2
+            continue
+        if c == "\"":
+            in_str = False
+        i += 1
+        continue
+    if c == "\"":
+        in_str = True
+        out.append(c)
+        i += 1
+        continue
+    if c == "/" and i + 1 < n and src[i + 1] == "/":
+        j = src.find("\n", i)
+        if j < 0:
+            break
+        i = j
+        continue
+    if c == "/" and i + 1 < n and src[i + 1] == "*":
+        j = src.find("*/", i + 2)
+        if j < 0:
+            break
+        i = j + 2
+        continue
+    out.append(c)
+    i += 1
+perm = json.loads("".join(out)).get("agents", {}).get("orchestrator", {}).get("permissions")
 sys.exit(0 if isinstance(perm, list) and len(perm) > 0 else 1)' >/dev/null 2>&1; then
     ok "opencode.jsonc: agents.orchestrator.permissions present"
   else
@@ -270,6 +334,135 @@ if [ -d backlog ]; then
   ok "Backlog initialized"
 else
   warn "Backlog not initialized (run backlog init)"
+fi
+
+echo "== Skill review =="
+
+advisory "Skill review" scripts/skills-review-check.sh
+
+echo "== Documentation links =="
+
+advisory "Documentation" scripts/check-docs.sh
+
+echo "== Backlog in worktrees =="
+
+# Report linked worktrees with non-empty backlog/ status (warning only).
+if [ -n "$repo_root" ]; then
+  worktree_paths=()
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*)
+        worktree_paths+=("${line#worktree }")
+        ;;
+    esac
+  done < <(git worktree list --porcelain)
+
+  found_dirty=0
+  for wt in "${worktree_paths[@]}"; do
+    [ -d "$wt" ] || continue
+    # Skip the main checkout.
+    wt_git_dir="$(git -C "$wt" rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
+    wt_common_dir="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    if [ -n "$wt_git_dir" ] && [ -n "$wt_common_dir" ]; then
+      wt_git_abs="$(cd "$wt_git_dir" && pwd -P)"
+      wt_common_abs="$(cd "$wt_common_dir" && pwd -P)"
+      if [ "$wt_git_abs" = "$wt_common_abs" ]; then
+        continue
+      fi
+    fi
+    dirty="$(git -C "$wt" status --porcelain -- backlog 2>/dev/null || true)"
+    if [ -n "$dirty" ]; then
+      warn "Backlog changes in worktree: $wt (use scripts/backlog.sh)"
+      found_dirty=1
+    fi
+  done
+  if [ "$found_dirty" -eq 0 ]; then
+    na "no backlog changes in linked worktrees"
+  fi
+else
+  na "Backlog in worktrees: no Git repository"
+fi
+
+echo "== Backlog hygiene =="
+
+# Include the hygiene check when present. Its warnings count as warnings,
+# not hard errors - the check is a hint, not a gate.
+hygiene_script="scripts/backlog-hygiene.sh"
+if [ ! -f "$hygiene_script" ]; then
+  na "Backlog hygiene: $hygiene_script missing"
+else
+  hygiene_output="$(bash "$hygiene_script" 2>&1 || true)"
+  if [ -z "$hygiene_output" ]; then
+    na "Backlog hygiene: no output"
+  else
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case "$line" in
+        "[backlog-hygiene] WARN "*)
+          warn "Backlog hygiene: ${line#"[backlog-hygiene] WARN "}"
+          ;;
+        "[backlog-hygiene] OK "*)
+          ok "Backlog hygiene: ${line#"[backlog-hygiene] OK "}"
+          ;;
+        "[backlog-hygiene] SKIP "*)
+          na "Backlog hygiene: ${line#"[backlog-hygiene] SKIP "}"
+          ;;
+        "[backlog-hygiene] INFO "*)
+          na "Backlog hygiene: ${line#"[backlog-hygiene] INFO "}"
+          ;;
+        *)
+          warn "Backlog hygiene: $line"
+          ;;
+      esac
+    done <<< "$hygiene_output"
+  fi
+fi
+
+echo "== Project start =="
+
+lib_path="scripts/lib/project-start-checks.sh"
+if [ -f "$lib_path" ]; then
+  # shellcheck source=scripts/lib/project-start-checks.sh
+  . "$lib_path"
+  if [ ! -d backlog ]; then
+    na "Project start not begun yet (backlog/ missing)"
+  elif [ ! -d docs/projekt-start ]; then
+    na "Project start: docs/projekt-start/ absent (project predates the marker check)"
+  else
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case "$line" in
+        "OK "*"(waived:"*)
+          na "Project start: $line"
+          ;;
+        "OK "*)
+          ok "Project start: ${line#OK }"
+          ;;
+        "MISSING "*)
+          fail "Project start: ${line#MISSING } (see docs/project-start.md)"
+          ;;
+        *)
+          warn "Project start: $line"
+          ;;
+      esac
+    done < <(project_start_direct_checks "$repo_root")
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case "$line" in
+        "OK "*)
+          ok "Project start: ${line#OK }"
+          ;;
+        "MISSING "*)
+          fail "Project start: ${line#MISSING } (see docs/project-start.md)"
+          ;;
+        *)
+          warn "Project start: $line"
+          ;;
+      esac
+    done < <(project_start_marker_checks "$repo_root")
+  fi
+else
+  warn "scripts/lib/project-start-checks.sh missing"
 fi
 
 echo "== Result: ${oks} ok, ${warnings} warnings, ${failures} errors, ${skipped} not applicable =="
