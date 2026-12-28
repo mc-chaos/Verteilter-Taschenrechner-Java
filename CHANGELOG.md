@@ -10,6 +10,19 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Missing project rules aligned with the template (TASK-151):
+  `docs/workflow.md` section 7 now requires approval of the human or a
+  majority Council vote before any extension of role or write authority
+  (order: table → hook → host permissions), and the new section 9
+  "Spec before code" fixes the order specification → contract → test →
+  implementation with the spec (or spec delta) named via `--ref`; code
+  without a specification is a process finding. `docs/principles.md`
+  section 6, `docs/project-start.md` (question catalogue with the two
+  language questions, LSP, MCP and skill review status; gates with the spec
+  requirement) and `docs/task-management.md` (Definition of Ready item 9 and
+  the `--ref` link) carry the same rule. `docs/security.md` section 3 ties
+  use of foreign skills to a review entry with the hash from
+  `skills-lock.json`.
 - Adopted 28 missing template skills byte-identically under
   `.agents/skills/` (89 total) and added `docs/skills-review.md` as the skill
   review register covering all installed skills, listed in `docs/index.md`

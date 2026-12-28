@@ -278,6 +278,13 @@ This table is enforced by the hook
 `.githooks/hooks/commit-msg/020-role-write-scope`; if a role's write authority
 changes, this table changes first and then the hook.
 
+Extensions of role or write authority — this table and the role hook — need
+the express approval of the human or a majority Council vote **before**
+implementation; a later approval does not heal the missing prior approval.
+Only after approval does the order apply: table → hook → host permissions.
+This holds even when a subagent performs the change; see
+[AGENTS.md](../AGENTS.md#permission-and-role-extensions-need-approval).
+
 The role `judge` writes only its vote file under `review/judge/`.
 
 A skill change is always two commits: the skill files under `.agents/skills/`
@@ -338,3 +345,19 @@ caught by the test gate. The hard barrier remains the host permission.
 - Never commit `.tmp/`.
 - No writing to `~`, `/var/tmp` or foreign project directories.
 - Exception: harness-provided temp (`{{harness-temp}}`) for tool output.
+
+## 9. Spec before code
+
+Every coding session follows the order specification → contract → test →
+implementation.
+
+- Before the first line of code the specification exists in
+  [docs/SPECS.md](SPECS.md); for a behaviour change the spec delta per
+  [templates/spec-delta.md](templates/spec-delta.md) or a new specification
+  per [templates/spec.md](templates/spec.md).
+- The task names the specification via `--ref`.
+- Only after that come the implementation plan (`--plan`), the red test and
+  the code.
+- Code without a specification is a process finding. The finding is recorded
+  in the task and the work stops; no implementation lane starts without a
+  specification.

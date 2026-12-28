@@ -35,7 +35,23 @@ It does not install it, does not replace it and assumes no version.
 - database and migrations,
 - interfaces and protocols,
 - deployment, containers and target environment,
-- naming and language conventions,
+- naming and language conventions, including two mandatory questions:
+  - **language of the project documentation:** everything written in the
+    project (docs, README, CHANGELOG, backlog tasks, code comments where
+    required). The default of this project is English; another choice is
+    possible and justified.
+  - **language of the chat interface:** the language in which the agent
+    answers the human. The default is German unless the human switches;
+    another choice is possible and justified.
+- language servers (LSP): which languages and servers the project needs,
+  whether they are present and how they are procured project-locally (see
+  [docs/lsp.md](lsp.md); no global installations),
+- MCP integrations: which MCP servers and tools development uses, how they
+  are configured (project configuration such as `opencode.jsonc` or the agent
+  configuration) and which permissions they receive,
+- installed skills and their review status: every skill needs an entry in the
+  skill review register (`docs/skills-review.md`) with the hash from
+  `skills-lock.json`; a skill without an entry is not used,
 - acceptance criteria and definition of done.
 
 **Process:** Questions are asked in summarized blocks, not individually. The
@@ -112,6 +128,11 @@ A silent rewording is drift and a finding.
 ## 5. Gates
 
 Order: **Test → Judge → Devil → Review → Merge.**
+
+Before the gate chain stands **Spec before code**: the specification (or the
+spec delta) exists before the first line of code and is named in the task;
+implementation without a specification is a process finding and is not
+checked ([workflow.md](workflow.md) section 9).
 
 - **Test — Validator agent:** checks formatter, linter and tests and delivers
   commands, exit codes and logs. Does not check whether acceptance criteria

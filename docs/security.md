@@ -24,6 +24,10 @@ The public policy for reporting vulnerabilities is the root
 ## 3. Foreign code and skills
 
 - New skills undergo a security review before use.
+- Every foreign skill under `.agents/skills/` has an entry in the skill
+  review register (`docs/skills-review.md`) with the hash from
+  `skills-lock.json`. If the hash of a skill changes, a new review is
+  required; a skill without an entry is not used.
 - `.agents/` is excluded from the project linters (vendored foreign skills are
   not checked with our configuration).
 

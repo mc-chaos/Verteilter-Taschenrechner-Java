@@ -64,8 +64,12 @@ criteria; nine become twenty-one fragments. Formulate enumerations with
 "and", "—" or ":".
 
 The implementation plan belongs in the backlog field `--plan` or in the
-task, not in `docs/SPECS.md`. Only the orchestrator clarifies open questions
-with the human; subagents do not ask (see [Basic principles](principles.md)).
+task, not in `docs/SPECS.md`: the specification lives in
+[docs/SPECS.md](SPECS.md), the plan in the task. The coding session follows
+the order specification → contract → test → implementation; the task names
+the specification via `--ref` (see [workflow.md](workflow.md) section 9).
+Only the orchestrator clarifies open questions with the human; subagents do
+not ask (see [Basic principles](principles.md)).
 
 The orchestrator maintains the backlog through the `backlog` CLI or
 `scripts/backlog.sh` (create and edit tasks, set status, query status) and
@@ -83,6 +87,9 @@ A task is startable when all points are fulfilled:
 6. Dependencies named and done or marked as precondition.
 7. Test type and evidence named.
 8. No open question that only the human can answer.
+9. Specification existing in [docs/SPECS.md](SPECS.md) and named via `--ref`;
+   for a behaviour change with a spec delta. Pure refactorings justify why no
+   specification is needed.
 
 If a task violates a point, it is broken down. After three unsuccessful
 breakdown attempts: `Blocked` and an analysis task.
