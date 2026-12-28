@@ -283,6 +283,9 @@ SemVer is binding for every project. Version tags use the format
   against the 1800 s proactive refresh threshold. No
   lifetime, threshold or project IdP configuration change
   is decided by this entry.
+- Restart v2 reset (TASK-156.1): CI workflows are secured for the reset
+  state. README and `docs/PROJECT.md` announce the reset and restart from
+  `docs/SPECS.md`.
 
 ### Removed
 
@@ -290,6 +293,12 @@ SemVer is binding for every project. Version tags use the format
   it ran next to GitHub's default setup, so GitHub rejected the workflow
   SARIF uploads and every Analyze check failed on every pull request. The
   default setup stays active.
+- Restart v2 reset (TASK-156.1, Workroot TASK-2, 2026-12-28): removed the
+  calculator software artifacts, including `backend/`, `frontend/`,
+  `contract/`, `operator-service`, `services/`, `tests/`, runtime scripts
+  and configuration, the container stack and build files. Documentation,
+  ADRs, PDRs, README, AGENTS.md, workflow, pipeline and backlog remain.
+  Development restarts from `docs/SPECS.md`.
 
 ### Fixed
 

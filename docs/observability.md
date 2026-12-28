@@ -132,9 +132,9 @@ podman compose -f podman-compose.yml logs -f otel-collector
 ./scripts/compose-up.sh down
 ```
 
-The collector configuration is
-[config/otel-collector.yaml](../config/otel-collector.yaml); the backend is a
-compose service and needs no separate start.
+The former collector configuration, `config/otel-collector.yaml`, was
+removed in Restart v2. In the previous setup, the backend was a compose
+service and needed no separate start.
 
 The backend and operator-service OTLP exporters authenticate against the
 collector with a short-lived bearer token acquired by `client_credentials`

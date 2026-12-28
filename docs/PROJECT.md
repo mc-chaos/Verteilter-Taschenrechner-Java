@@ -7,11 +7,16 @@
 Distributed Calculator: a browser UI, two Spring Boot services, a database
 and a message queue, computing whole-number arithmetic distributively.
 
+> **Restart v2 (2026-12-28):** At the human's direction in Workroot TASK-2,
+> the previous software artifacts were removed. Development starts again
+> from the existing documentation under M7 / TASK-156. The target picture,
+> architecture and stack below remain specification and reference material.
+
 | Field | Value |
 |-------|-------|
 | Project name | `Verteilter-Taschenrechner-Java` |
 | Product name | Distributed Calculator |
-| Status | active (concept approved by the human on 2026-12-11) |
+| Status | Restart v2 in progress (M7 / TASK-156) |
 | Owner | `mc-chaos` |
 | Repository | `https://github.com/mc-chaos/Verteilter-Taschenrechner-Java` |
 | Start date | 2026-12-11 |
@@ -156,8 +161,8 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
   runs behind nginx with only the required OIDC paths exposed.
 - Credentials are used for H2 and Artemis; operator values live only in
   the unversioned `.operator-env`, IdP/step-ca secrets only in the
-  unversioned `secrets/` tree (variable names:
-  [../config/operator-env/README.md](../config/operator-env/README.md)).
+  unversioned `secrets/` tree. Only variable names were documented; the
+  operator-environment README was removed in Restart v2.
 - nginx is the only entry point; frontend and other services are not
   directly reachable. Actuator `health` answers status-only on internal
   management ports (FR-40 interpretation in [SPECS.md](SPECS.md)).
@@ -175,17 +180,20 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 
 ## 11. Milestones
 
-| ID | Milestone | Target date | Status |
-|----|-----------|-------------|--------|
-| M0 | Infrastructure, tools, backlog, spec, concept | none | done (epic TASK-10 Done) |
-| M1 | Development | none | done |
-| M2 | Demo | none | done |
-| M3 | Backend as router for per-operation microservices | none | done |
-| M4 | Authentication and authorization for all components | none | done (epic TASK-34 Done, 2026-12-15) |
-| M5 | Human acceptance of the distributed calculator | none | in progress (epic TASK-40) |
+- **M0 — Infrastructure, tools, backlog, spec and concept:** done
+  (epic TASK-10).
+- **M1 — Development:** done.
+- **M2 — Demo:** done.
+- **M3 — Backend router for per-operation microservices:** done.
+- **M4 — Authentication and authorization:** done (epic TASK-34,
+  2026-12-15).
+- **M5 — Human acceptance:** done (Backlog 32/32).
+- **M6 — Replace SOAP with gRPC:** open (0/5; TASK-155 decision pending).
+- **M7 — Restart v2: reset and rebuild from documentation:** in progress
+  since 2026-12-28 (epic TASK-156).
 
-The M1 to M3 state is recorded in [uebergabe.md](uebergabe.md), the M4
-state in its M4 section.
+M0–M5 describe prior milestones. M6 remains open pending the TASK-155
+decision; M7 tracks the reset and rebuild from the retained documentation.
 
 ## 12. Risks and assumptions
 

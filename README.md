@@ -1,231 +1,34 @@
 # Distributed Calculator
 
-Distributed Calculator is a local multi-user demo: a browser UI served by
-nginx drives a Spring Boot frontend (REST plus async one-way SOAP) and a
-Spring Boot backend that computes whole-number arithmetic. Results are
-stored in H2 and the current result is delivered over ActiveMQ Artemis;
-observability uses OTLP through nginx. Since M4 the only entry point is
-HTTPS on port 8443 (`https://localhost:8443`): nginx terminates TLS with
-short-lived certificates from the local step-ca, and sign-in happens on
-the Rauthy identity provider's login page behind nginx. The WebUI has no
-login form of its own.
+Distributed Calculator is a browser-based demonstration of distributed
+whole-number arithmetic. Its documented target design connects a WebUI and
+services through REST, SOAP and messaging, stores calculation history, and
+supports observability. See the [approved concept](docs/concept.md) and
+[product specification](docs/SPECS.md) for the target behavior.
 
-## Features
+## Status: Restart v2
 
-- Whole-number arithmetic: add, sub, mul, div (BigInteger).
-- Operand length limited to 100 digits; zero is not a valid operand.
-- Integer division truncates toward zero; negative operands allowed.
-- Per-user history: `user1` and `user2` see their own newest 10 entries;
-  the `admin` view follows the union rule decided in
-  [PDR-001](docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md)
-  (no fixed total row count is promised here). Retention is a separate
-  rule: the newest 10 entries are kept for `user1` and `user2`, while
-  `admin` entries are kept in full; the manual cleanup CLI job applies it.
-- Authenticated operation with three users and two roles (see
-  [Multi-user operation](#multi-user-operation)).
-- DE/EN UI toggle persisted in `localStorage`.
-- Horizontally split UI: top input and current result, bottom history.
+On 2026-12-28, at the human's direction in Workroot TASK-2, all previous
+calculator software artifacts were removed. Development is restarting from
+the existing documentation under M7 / epic TASK-156. The concept,
+specification, architecture records and product decisions remain as
+documentation and references; they do not indicate that the removed
+implementation is currently available.
 
-## Architecture
+Work is tracked Backlog-First. Each task uses its own feature branch and
+worktree; behavior changes start with a specification, followed by contract,
+tests and implementation. Changes pass the project gates and CI and reach
+`main` through a pull request.
 
-```text
-browser -> nginx (HTTPS :8443, TLS from step-ca) -> frontend -> (SOAP via Artemis) -> backend (router) -> operator-{add,sub,mul,div} (HTTP/JSON, 1 s timeout)
-browser -> nginx -> IdP login page (only the required OIDC paths are exposed)
-browser -> nginx (/otlp/) -> OTel Collector (authenticated OTLP entry)
-backend -> H2
-step-ca -> short-lived leaf certificates for nginx (renewal reloads nginx)
-```
+## Project documentation
 
-nginx is the sole entry point and TLS terminator; it listens only on 8443
-with TLS and has no plain-HTTP listener. It serves the static WebUI shell
-(which contains no data), proxies `/api/`, `/oauth2/`, `/login/` and
-`/logout` to the frontend, forwards `/otlp/` to the collector, and exposes
-only the required OIDC paths of the IdP; IdP admin paths are rejected by
-nginx and never proxied.
-
-Dispatch: `CALCULATOR_DISPATCH=remote|local` (default `local`). Operator
-services are stateless.
-
-| Path | Purpose |
-|------|---------|
-| `contract/` | Shared SOAP contract (WSDL/JAXB) |
-| `backend/` | Spring Boot SOAP service, router, H2/Artemis writes |
-| `backend/operator-service/` | Stateless per-operator microservice (add/sub/mul/div) |
-| `frontend/` | Spring Boot REST API, validation, SOAP client, reads |
-| `services/webui/` | Static HTML + JS served by nginx |
-| `services/db/` | H2 container image |
-| `config/` | nginx, OTel Collector, IdP (`config/idp/`) and step-ca (`config/step-ca/`) configuration |
-| `config/operator-env/README.md` | Required operator variables of the compose stack (names only, no values) |
-| `tests/` | Unit, integration and E2E tests |
-| `docs/` | Documentation |
-| `backlog/` | Task management (backlog.md) |
-
-## Tech stack
-
-| Area | Technology | Version |
-|------|------------|---------|
-| Language | Java | 25 (LTS) |
-| Build | Maven Wrapper | (parent 4.2.0) |
-| Framework | Spring Boot | 4.2.0 |
-| Web services | Spring Web Services | 5.1.0 |
-| Message broker | ActiveMQ Artemis | 2.57.0 (image 2.44.0) |
-| Database | H2 | 2.5.252 |
-| Containers | podman + podman compose | 6.2.1 |
-| Entry point | nginx (TLS termination) | 1.27.5 (image) |
-| Certificate authority | step-ca (JWK provisioner, no ACME) | 0.28.1 |
-| Identity provider | Rauthy | 0.38.3 |
-| Collector | OpenTelemetry Collector | 0.167.0 |
-| Unit tests | JUnit 5 + AssertJ | 5 |
-| E2E tests | Robot Framework + Browser Library + RESTinstance | latest |
-
-## Getting started
-
-Prerequisites: JDK 25, podman with `podman compose`, and the Maven wrapper
-(included). Robot E2E tests additionally need Python with a virtual
-environment.
-
-Provide the operator values from the local, unversioned `.operator-env`
-(mode 600, listed in `.gitignore`, never committed). This document names
-only the variables, never their values; the full list with defaults is in
-[config/operator-env/README.md](config/operator-env/README.md):
-
-```bash
-set -a; . ./.operator-env; set +a
-```
-
-`scripts/compose-up.sh` requires `H2_PASSWORD`, `ARTEMIS_USER` and
-`ARTEMIS_PASSWORD` (and derives the Spring variables from them); `H2_USER`
-defaults to `sa` in compose. IdP client secrets and the step-ca material
-are not environment variables: they live in the gitignored `secrets/`
-tree, generated by the init scripts named in
-[config/idp/README.md](config/idp/README.md) and
-[config/step-ca/README.md](config/step-ca/README.md).
-
-Start the stack (this builds the combined Java truststores that trust the
-step-ca root, then runs the compose stack):
-
-```bash
-./scripts/compose-up.sh up -d
-```
-
-Open `https://localhost:8443`. The leaf certificate is signed by the
-local step-ca, so a browser or script must trust that dev CA
-(`secrets/step-ca/certs/root_ca.crt`) instead of disabling certificate
-verification.
-
-## Multi-user operation
-
-Sign-in happens on the IdP login page: opening the WebUI shows the static
-shell and a sign-in entry point (no credential form in the WebUI); the
-browser is redirected through nginx to Rauthy, and after sign-in the
-frontend holds the session (Authorization Code with PKCE; RP-initiated
-logout ends the IdP and application sessions). Every `/api/` call without
-a signed-in session is rejected.
-
-| User | Role | History and opening of results |
-|------|------|--------------------------------|
-| `admin` | `admin` | History view follows the union rule in [PDR-001](docs/pdr/PDR-001-multi-user-roles-and-per-user-history.md); may open other users' entries with status `done` or `error`, but not `timeout` entries (uniform 404, as for an unknown ID) |
-| `user1` | `user` | Sees and opens only their own entries |
-| `user2` | `user` | Sees and opens only their own entries |
-
-The owner of a calculation is always derived server-side from the token
-subject, never from request input. Display and retention are different
-rules: display shows the newest 10 entries per user (admin view per
-PDR-001), while retention keeps the newest 10 for `user1`/`user2` and all
-`admin` entries. Existing ownerless entries from M1 to M3 are assigned to
-`admin` by the migration (FR-45 in [docs/SPECS.md](docs/SPECS.md)).
-
-## Demo
-
-Start the stack, then run the end-to-end smoke script against the WebUI:
-
-```bash
-set -a; . ./.operator-env; set +a
-./scripts/compose-up.sh up -d
-# in another shell:
-bash scripts/demo.sh
-```
-
-`scripts/demo.sh` targets `https://localhost:8443` by default and verifies
-the certificate against the step-ca root
-(`secrets/step-ca/certs/root_ca.crt`, overridable with `CA_CERT`); it
-never disables certificate verification. It posts a series of calculations
-(add, sub, mul, div, negatives, truncation, a 40-digit operand, zero
-result) and error cases (zero operand, division by zero, non-numeric,
-over-limit), polls each result, and asserts the stored list for the
-signed-in user's history (all results from this run present). The count
-depends on prior runs and on the per-user display rule, so it is not a
-fixed total.
-Example (shortened):
-
-```text
-=== add: 2 + 3 ===
-Request: {"a":"2","b":"3","operator":"add"}
-  correlationId=b774...6b09
-  polled: status=done result=5 errorCode=
-  -> PASS: add result 5
-...
-=== error: zero operand ===
-  POST HTTP 400 code=INVALID_OPERAND
-  -> PASS: zero operand 400 INVALID_OPERAND
-...
-list count: 10; expected present: True; success this run: 8
-DEMO: all checks passed
-```
-
-## API overview
-
-All `/api/` endpoints require an authenticated session; unauthenticated
-calls are rejected. The owner is always derived from the token subject.
-
-- `POST /api/calculate` — body `{"a","b","operator"}`; `202` with
-  `{"correlationId"}`; `400` on input error.
-- `GET /api/results/{correlationId}` — `202` while pending; `200` with
-  `{"status","result","error"}` once resolved; uniform `404` for an
-  unknown, cleaned-up or not-permitted ID (for `admin`, other users'
-  `timeout` entries are not permitted; see PDR-001 and FR-41/FR-42 in
-  [docs/SPECS.md](docs/SPECS.md)).
-- `GET /api/history` — per-user history rows
-  `{id,a,b,operator,result,status,correlationId,owner}`: `user1`/`user2`
-  see their own newest 10; the `admin` view follows PDR-001 (see
-  [Multi-user operation](#multi-user-operation)).
-- `GET /actuator/health` — status-only health (`{"status":"UP"}`) on
-  every service's internal management port (backend, frontend,
-  operator-service). It is not routed by nginx and not published by
-  compose; `info` is not exposed over the web. The OTel Collector does
-  not query it; it only receives OTLP. See the FR-40 interpretation in
-  [docs/SPECS.md](docs/SPECS.md).
-
-## Manual cleanup
-
-The frontend jar ships a cleanup job that applies the per-user retention
-rule (newest 10 rows kept for `user1`/`user2`; `admin` entries kept in
-full — display and retention are separate rules, see PDR-001):
-
-```bash
-java -jar frontend.jar cleanup          # dry run: prints how many rows would be deleted
-java -jar frontend.jar cleanup --apply  # delete after interactive confirmation
-```
-
-The H2 connection uses `H2_URL`, `H2_USER` and `H2_PASSWORD` (default URL
-`jdbc:h2:tcp://h2:9092/./data/calculator`).
-
-## Testing
-
-```bash
-./mvnw clean verify
-```
-
-Robot Framework E2E tests live under `tests/e2e` and run against a fresh
-compose stack using a Python virtual environment; see
-[docs/testing.md](docs/testing.md) and
-[docs/robotframework-atdd.md](docs/robotframework-atdd.md).
-
-## Documentation and contributing
-
-- Documentation index: [docs/index.md](docs/index.md)
-- Project rules: [AGENTS.md](AGENTS.md)
-- Task management: [backlog/](backlog/) (backlog.md)
+- [Documentation index](docs/index.md)
+- [Project overview](docs/PROJECT.md)
+- [Product specification](docs/SPECS.md)
+- [Approved concept](docs/concept.md)
+- [Workflow](docs/workflow.md)
+- [Architecture decision records](docs/adr/README.md)
+- [Product decision records](docs/pdr/README.md)
+- [Project rules](AGENTS.md)
+- [Backlog](backlog/)
 - Repository: <https://github.com/mc-chaos/Verteilter-Taschenrechner-Java>
-
-All changes go through a feature branch and a pull request against `main`.

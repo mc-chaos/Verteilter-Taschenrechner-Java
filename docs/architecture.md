@@ -212,15 +212,12 @@ Sign-in and telemetry:
 ## 7. Deployment and operation
 
 - **Environments:** local `podman compose` stack and GitHub Actions CI.
-- **Deployment:** [podman-compose.yml](../podman-compose.yml) with the
-  services `frontend`, `cleanup`, `backend`, `operator-add`, `operator-sub`,
+- **Former deployment:** The `podman-compose.yml` stack was removed in
+  Restart v2. Its service inventory is historical, not a current deployment:
+  `frontend`, `cleanup`, `backend`, `operator-add`, `operator-sub`,
   `operator-mul`, `operator-div`, `h2`, `db-init`, `db-init-gate`,
   `artemis`, `otel-collector`, `step-ca`, `idp`, `idp-bootstrap`,
-  `idp-bootstrap-gate` and `webui`, on the network `calc-net`. Only `webui`
-  publishes a port (`8443:8443`); every other service is reachable only
-  inside the network. Operator values come from the unversioned
-  `.operator-env`; IdP and step-ca secrets live in the unversioned
-  `secrets/` tree (names only: `config/operator-env/README.md`).
+  `idp-bootstrap-gate` and `webui`.
 - **Observability:** see [Observability concept](observability.md). The
   entry point is nginx, which injects a trace tag into the initial HTML and
   forwards `/otlp/` to the collector.
@@ -248,9 +245,9 @@ unversioned input: .operator-env (environment), secrets/ (read-only
 otel-collector --OTLP--> host tools (otel-tui / otel-mcp)
 ```
 
-Every service runs on `calc-net`; only `webui` publishes a host
-port. The container hardening per service is in
-[podman-compose.yml](../podman-compose.yml); the security view is in
+In the former deployment, every service ran on `calc-net` and only `webui`
+published a host port. Per-service hardening was configured in
+`podman-compose.yml`, removed in Restart v2. The security view is in
 [Security architecture and threat model](security-architecture.md).
 
 ## 8. Cross-cutting concerns
