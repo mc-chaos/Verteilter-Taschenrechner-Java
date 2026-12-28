@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Linting: shellcheck .githooks/hooks/pre-commit/070-project-start
+# Testing: bash -n; manual in a throwaway repository
+# Frameworks: git, bash
+#
+# Checks the project start: direct prerequisites and marker files.
+# Inactive while backlog/ is missing (pre-project exception).
+#
+# Project-specific adaptation: this project started before the template
+# marker system existed and has no docs/projekt-start/ directory. The
+# check is therefore skipped with a notice while that directory is absent;
+# a project that maintains the markers gets the full check.
+
+set -euo pipefail
+
+bash_major="${BASH_VERSINFO[0]:-0}"
+bash_minor="${BASH_VERSINFO[1]:-0}"
+if [ "$bash_major" -lt 4 ] || { [ "$bash_major" -eq 4 ] && [ "$bash_minor" -lt 4 ]; }; then
+  echo "[project-start] ERROR: Bash 4.4 or newer required (found: $bash_major.$bash_minor)." >&2
+  exit 1
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+
+if [ ! -d "$repo_root/backlog" ]; then
+  exit 0
+fi
+
+if [ "${PROJECT_START_CHECK:-}" = "off" ]; then
+  echo "[project-start] Notice: PROJECT_START_CHECK=off, check skipped."
+  exit 0
+fi
+
+if [ ! -d "$repo_root/docs/projekt-start" ]; then
+  echo "[project-start] Notice: docs/projekt-start/ absent (project predates the marker check); check skipped."
+  exit 0
+fi
+
+lib="$repo_root/scripts/lib/project-start-checks.sh"
+if [ ! -f "$lib" ]; then
+  echo "[project-start] ERROR: library missing: $lib" >&2
+  exit 1
+fi
+# shellcheck source=/dev/null
+. "$lib"
+
+direct_rc=0
+marker_rc=0
+project_start_direct_checks "$repo_root" || direct_rc=$?
+project_start_marker_checks "$repo_root" || marker_rc=$?
+
+if [ "$direct_rc" -ne 0 ] || [ "$marker_rc" -ne 0 ]; then
+  project_start_hint
+  exit 1
+fi
+
+echo "[project-start] all start points covered"
+exit 0

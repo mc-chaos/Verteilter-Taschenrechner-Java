@@ -153,7 +153,7 @@ checkout with `git pull --ff-only origin main`.
 Push is part of the normal workflow and needs no separate human approval.
 Direct pushes to `main` stay forbidden (GitHub branch protection,
 `pre-push/010-prevent-main-push`). Direct commits on `main` are rejected
-locally by `pre-commit/070-prevent-main-commit`; merge commits from `git merge`
+locally by `pre-commit/090-main-commit-guard`; merge commits from `git merge`
 remain allowed.
 
 ## 4. Exception: bypassing a hook

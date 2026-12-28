@@ -1,0 +1,59 @@
+#!/bin/bash
+# Linting: shellcheck -x .githooks/hooks/pre-commit/090-main-commit-guard
+# Testing: bash -n; bats .githooks/tests/090-main-commit-guard.bats
+# Frameworks: git, shellcheck
+#
+# Rejects direct commits on `main` (and on the dynamically determined default
+# branch of origin/HEAD, or on branches listed in PROTECTED_BRANCHES). Merge
+# commits stay allowed: while `git merge` is in progress the repository holds
+# MERGE_HEAD, which this hook honours. The path is resolved worktree-safely
+# via `git rev-parse --path-format=absolute --git-path MERGE_HEAD` (in a
+# worktree `.git` is a file). `pre-push/010-prevent-main-push` keeps blocking
+# pushes to main unchanged.
+#
+# Renamed from 070-prevent-main-commit to align with the template name
+# 090-main-commit-guard; the logic is a superset of the template hook
+# (protected default branch and PROTECTED_BRANCHES stay supported).
+
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD 2> /dev/null || true)"
+# Detached HEAD has no branch and cannot be main.
+[ -n "$branch" ] || exit 0
+
+protected_branches=(main)
+
+if default_ref="$(git symbolic-ref --short refs/remotes/origin/HEAD 2> /dev/null)"; then
+  default_branch="${default_ref#origin/}"
+  if [ -n "$default_branch" ] && [ "$default_branch" != "main" ]; then
+    protected_branches+=("$default_branch")
+  fi
+fi
+
+if [ -n "${PROTECTED_BRANCHES:-}" ]; then
+  IFS=',' read -r -a extra_branches <<< "${PROTECTED_BRANCHES}"
+  for extra in "${extra_branches[@]}"; do
+    extra="${extra//[[:space:]]/}"
+    [ -n "$extra" ] || continue
+    protected_branches+=("$extra")
+  done
+fi
+
+# Merge in progress: `git merge` creates a merge commit on main, which stays
+# allowed.
+merge_head="$(git rev-parse --path-format=absolute --git-path MERGE_HEAD)"
+if [ -e "$merge_head" ]; then
+  exit 0
+fi
+
+for protected in "${protected_branches[@]}"; do
+  if [ "$branch" = "$protected" ]; then
+    echo "[main-commit-guard] ERROR: direct commits on '$protected' are not allowed." >&2
+    echo "[main-commit-guard] Create a feature branch and a pull request." >&2
+    echo "[main-commit-guard] Merge commits from 'git merge' remain allowed." >&2
+    echo "[main-commit-guard] Details: docs/quality.md, docs/workflow.md." >&2
+    exit 1
+  fi
+done
+
+exit 0

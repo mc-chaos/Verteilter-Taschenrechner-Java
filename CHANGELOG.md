@@ -23,7 +23,35 @@ SemVer is binding for every project. Version tags use the format
   the `--ref` link) carry the same rule. `docs/security.md` section 3 ties
   use of foreign skills to a review entry with the hash from
   `skills-lock.json`.
-- Local pre-commit guard `pre-commit/070-prevent-main-commit` rejects direct
+- Adopted 28 missing template skills byte-identically under
+  `.agents/skills/` (89 total) and added `docs/skills-review.md` as the skill
+  review register covering all installed skills, listed in `docs/index.md`
+  (TASK-150). The agent configuration for `chronicler`/`documenter` stays
+  open pending human approval.
+- Template alignment of scripts, git hooks and GitHub files (TASK-149):
+  added `scripts/backlog-hygiene.sh`, `scripts/check-docs.sh`,
+  `scripts/skills-review-check.sh` and
+  `scripts/lib/project-start-checks.sh`; `scripts/doctor.sh` runs the new
+  advisory checks (skill review, documentation links and anchors, backlog
+  hygiene, backlog changes in worktrees, project start) and checks the Java
+  environment; added `pre-commit/070-project-start` and
+  `pre-commit/080-backlog-worktree`; renamed
+  `pre-commit/070-prevent-main-commit` to
+  `pre-commit/090-main-commit-guard` (bats test renamed as well). The
+  template uv hooks are not adopted (Java/Maven project), and
+  `commit-msg/020-role-write-scope` stays in the commit-msg stage because it
+  reads the `Role:` trailer. `.github/copilot-instructions.md` and
+  `.cursorrules` remain open (host permissions/role assignment); the PR
+  template name was verified.
+- Template alignment (TASK-148): added the English project documents
+  `docs/abnahme.md`, `docs/agents.md`,
+  `docs/best-practices-code-dokumentation.md`, `docs/communication.md`,
+  `docs/post-finish.md` and `docs/threat-model.md`, and the English,
+  project-adapted templates under `docs/templates/` (analyse,
+  backlog-config.yml, decision, epic, frage, meilensteine, meilenstein, pdr,
+  planung, release, spike, story, task, votum); `docs/index.md` lists the new
+  documents and templates.
+- Local pre-commit guard `pre-commit/090-main-commit-guard` rejects direct
   commits on `main` while merge commits from `git merge` stay allowed, covered
   by a bats test; local `main` is kept in sync with `origin/main` as a
   mandatory checkpoint before a new milestone, and push is part of the normal
@@ -245,6 +273,10 @@ SemVer is binding for every project. Version tags use the format
 
 ### Fixed
 
+- DevSkim workflow ignores `skills-lock.json` in addition to the existing
+  `.git` and `bin` ignore globs, removing the false-positive DS173237 alerts
+  on lockfile hashes while secret detection stays active across the rest of
+  the repository (TASK-153).
 - Commitlint ignores Dependabot commits (`Signed-off-by: dependabot[bot]`),
   so Dependabot pull requests whose generated bodies exceed the commit
   body line length pass the Commitlint workflow while project commits stay
