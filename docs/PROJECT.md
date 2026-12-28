@@ -188,12 +188,18 @@ step-ca -> leaf certificates for nginx (renewal reloads nginx)
 - **M4 — Authentication and authorization:** done (epic TASK-34,
   2026-12-15).
 - **M5 — Human acceptance:** done (Backlog 32/32).
-- **M6 — Replace SOAP with gRPC:** open (0/5; TASK-155 decision pending).
+- **M6 — Replace SOAP with gRPC:** cancelled and superseded by Restart v2
+  (human decision 2026-12-28, recorded in TASK-155). TASK-134 to TASK-138
+  are closed as superseded without execution; the ADR
+  `docs/adr/ADR-016-replace-soap-with-grpc.md` is missing and gRPC is to
+  be re-planned later, so M6 is not kept as an active old milestone.
 - **M7 — Restart v2: reset and rebuild from documentation:** in progress
   since 2026-12-28 (epic TASK-156).
 
-M0–M5 describe prior milestones. M6 remains open pending the TASK-155
-decision; M7 tracks the reset and rebuild from the retained documentation.
+M0–M5 describe completed prior milestones. M6 is cancelled and superseded
+by Restart v2 and is not an active milestone; its tasks TASK-134 to
+TASK-138 were closed without execution. M7 tracks the reset and rebuild
+from the retained documentation.
 
 ## 12. Risks and assumptions
 
