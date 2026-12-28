@@ -215,6 +215,14 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Read-only access to the template project `_tpl_Project` for the agents
+  configured in `opencode.jsonc` (TASK-154): the `permissions` list of
+  `judge`, `orchestrator`, `smith`, `prover`, `warden`, `chronicler` and
+  `documenter` now ends with an `external_directory` `allow` and `edit`,
+  `write` and `apply_patch` `deny` rules for
+  `~/opencode/opencode-slim-test/_tpl_Project/*` (last rule wins). Writing
+  to the template project stays blocked and the shell rules are unchanged;
+  the effect starts only after a confirmed host reload.
 - OMO agent permissions migrated 1:1 (TASK-144): the per-agent
   `permission` blocks from `.opencode/oh-my-opencode-slim.json` now live
   as native `agents.<id>.permissions` in `opencode.jsonc` (agents `judge`,

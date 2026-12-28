@@ -94,6 +94,13 @@ has `bash` but neither `edit` nor `write`. The host permissions for the agents
 For other agents no project-local permission block is stored there; their
 behavior follows the host configuration.
 
+All seven of these agents have read-only access to the template project
+`_tpl_Project`: their permission list ends with an `external_directory`
+`allow` and `edit`, `write` and `apply_patch` `deny` rules for
+`~/opencode/opencode-slim-test/_tpl_Project/*`, so reading needs no approval
+while writing stays blocked. The rules take effect after a confirmed host
+reload; the template project itself remains unchanged.
+
 **Known gap:** an output redirection such as `./mvnw verify > file` is still
 possible for roles with Bash access. It can create a file, but not bring it
 into the index — the hook checks the staged paths against the role, and an
