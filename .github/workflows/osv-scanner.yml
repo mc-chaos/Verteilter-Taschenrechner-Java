@@ -62,7 +62,12 @@ jobs:
           cache: maven
 
       - name: "Install local contract module for OSV-Scanner Maven resolution"
-        run: ./mvnw -B -ntp -DskipTests -pl contract -am install
+        run: |
+          if [ -f pom.xml ] && [ -x ./mvnw ]; then
+            ./mvnw -B -ntp -DskipTests -pl contract -am install
+          else
+            echo "no pom.xml or executable ./mvnw yet - contract install skipped"
+          fi
 
       - name: "Run scanner"
         id: "scan"
@@ -162,7 +167,12 @@ jobs:
           git submodule update --recursive
 
       - name: "Install local contract module for OSV-Scanner Maven resolution"
-        run: ./mvnw -B -ntp -DskipTests -pl contract -am install
+        run: |
+          if [ -f pom.xml ] && [ -x ./mvnw ]; then
+            ./mvnw -B -ntp -DskipTests -pl contract -am install
+          else
+            echo "no pom.xml or executable ./mvnw yet - contract install skipped"
+          fi
 
       - name: "Run scanner on existing code"
         id: "scan-old"
@@ -184,7 +194,12 @@ jobs:
           git submodule update --recursive
 
       - name: "Install local contract module for OSV-Scanner Maven resolution"
-        run: ./mvnw -B -ntp -DskipTests -pl contract -am install
+        run: |
+          if [ -f pom.xml ] && [ -x ./mvnw ]; then
+            ./mvnw -B -ntp -DskipTests -pl contract -am install
+          else
+            echo "no pom.xml or executable ./mvnw yet - contract install skipped"
+          fi
 
       - name: "Run scanner on new code"
         id: "scan-new"

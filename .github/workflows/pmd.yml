@@ -32,14 +32,28 @@ jobs:
         with:
           java-version: '11'
           distribution: 'temurin'
+      - name: Check for Java sources
+        id: java-sources
+        run: |
+          java_files="$(find . \
+            \( -path ./worktrees -o -path ./.git -o -name target -o -name node_modules \) \
+            -prune -o -name '*.java' -print -quit)"
+          if [ -n "${java_files}" ]; then
+            echo "found=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+            echo "no Java sources yet - PMD skipped"
+          fi
       - name: Run PMD
         id: pmd
+        if: steps.java-sources.outputs.found == 'true'
         uses: pmd/pmd-github-action@d9c1f3c5940cbf5923f1354e83fa858b4496ebaa
         with:
           rulesets: 'rulesets/java/quickstart.xml'
           sourcePath: '.'
           analyzeModifiedFilesOnly: false
       - name: Upload SARIF file
+        if: steps.java-sources.outputs.found == 'true'
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: pmd-report.sarif
