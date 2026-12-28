@@ -106,6 +106,13 @@ Examples:
 ## 3. Workflow commands
 
 ```bash
+# 0. checkpoint before a new milestone: local main must match origin/main
+git fetch origin
+git rev-list --left-right --count origin/main...main   # must print 0 and 0
+# otherwise: bring outstanding commits to origin/main via branch and
+# pull request, then update the local checkout:
+git pull --ff-only origin main
+
 # 1. update main
 git checkout main
 git pull origin main
@@ -136,10 +143,25 @@ git checkout main
 git pull origin main
 ```
 
+Local `main` is synchronised with `origin/main` regularly and at the latest
+before starting a new milestone. Before new work starts
+`git rev-list --left-right --count origin/main...main` must print `0` and `0`
+(tab-separated). If it does not, bring the outstanding commits to
+`origin/main` through a branch and a pull request, then update the local
+checkout with `git pull --ff-only origin main`.
+
+Push is part of the normal workflow and needs no separate human approval.
+Direct pushes to `main` stay forbidden (GitHub branch protection,
+`pre-push/010-prevent-main-push`). Direct commits on `main` are rejected
+locally by `pre-commit/070-prevent-main-commit`; merge commits from `git merge`
+remain allowed.
+
 ## 4. Exception: bypassing a hook
 
-Only when the human user explicitly instructs it may the `pre-push` hook be
-bypassed with `git push --no-verify`. This is the exception, not the rule.
+Only when the human user explicitly instructs it may a hook be bypassed with
+`git push --no-verify` or `git commit --no-verify`. This is the exception, not
+the rule. Bypassing a hook still needs an explicit human instruction; a push
+itself needs no approval (see section 3).
 
 ## 5. SemVer and release rules
 
