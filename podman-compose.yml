@@ -1,0 +1,38 @@
+# Base compose stack for Restart v2 (TASK-156.2).
+# NFR-14: no service publishes a host port; the sole entry point (nginx
+# webui on 8443) and all further services/containerfiles follow in later
+# tasks. Image names below are placeholders until their Containerfiles build.
+name: distributed-calculator
+
+services:
+  backend:
+    image: localhost/distributed-calculator-backend:dev
+    expose:
+      - "8082"
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    image: localhost/distributed-calculator-frontend:dev
+    expose:
+      - "8080"
+    networks:
+      - calc-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  calc-net:
+    driver: bridge
