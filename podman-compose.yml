@@ -2,11 +2,12 @@
 # NFR-14: no service publishes a host port; the sole entry point (nginx
 # webui on 8443) and all further services/containerfiles follow in later
 # tasks. Image names below are placeholders until their Containerfiles build.
+# They intentionally omit any registry prefix (no local registry used).
 name: distributed-calculator
 
 services:
   backend:
-    image: localhost/distributed-calculator-backend:dev
+    image: distributed-calculator-backend:dev
     expose:
       - "8082"
     networks:
@@ -20,7 +21,7 @@ services:
       - no-new-privileges:true
 
   frontend:
-    image: localhost/distributed-calculator-frontend:dev
+    image: distributed-calculator-frontend:dev
     expose:
       - "8080"
     networks:
