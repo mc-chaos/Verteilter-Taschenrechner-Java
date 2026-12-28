@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tests for the pre-commit hook .githooks/hooks/pre-commit/070-prevent-main-commit.
+# Tests for the pre-commit hook .githooks/hooks/pre-commit/090-main-commit-guard.
 #
 # Each test builds a scratch Git repository and invokes the hook directly.
 # All temporary paths live under <worktree>/tmp/ (gitignored); TMPDIR points
@@ -8,7 +8,7 @@
 
 setup() {
   WT_ROOT="$(cd "$BATS_TEST_DIRNAME/../.." && pwd -P)"
-  HOOK="$WT_ROOT/.githooks/hooks/pre-commit/070-prevent-main-commit"
+  HOOK="$WT_ROOT/.githooks/hooks/pre-commit/090-main-commit-guard"
   if [ ! -f "$HOOK" ]; then
     fail "hook not found: $HOOK"
   fi
