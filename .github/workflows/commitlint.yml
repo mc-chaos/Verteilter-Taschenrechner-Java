@@ -17,9 +17,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The project-wide type list lives in config/commitlintrc.yml (it
+      # The project-wide type list lives in config/commitlintrc.mjs (it
       # mirrors docs/workflow.md; config-conventional does not know `bump`).
       - name: Lint commit messages
         uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed  # v6.2.1
         with:
-          configFile: config/commitlintrc.yml
+          configFile: config/commitlintrc.mjs
