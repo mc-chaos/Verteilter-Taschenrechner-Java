@@ -1,9 +1,13 @@
 ---
 id: TASK-150
 title: 'Template alignment: skills, review register and agent configuration'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T12:22:05Z'
+updated_date: '2026-12-28T13:29:44Z'
+field_updated_at:
+  status: '2026-12-28T13:29:44.494Z'
+  content: '2026-12-28T13:29:44.494Z'
 labels: []
 dependencies: []
 priority: high
@@ -12,6 +16,10 @@ ordinal: 265000
 workflow_history:
   - at: '2026-12-28T12:22:06Z'
     status: To Do
+  - at: '2026-12-28T13:29:44Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -22,8 +30,21 @@ Alignment with _tpl_Project (2026-12-28). 28 of 74 template skills are missing i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Missing template skills reviewed and adopted or omitted with a documented project-specific reason
-- [ ] #2 skills-lock.json updated; hashes match the files
-- [ ] #3 docs/skills-review.md review register added and checked with scripts/skills-review-check.sh
+- [x] #1 Missing template skills reviewed and adopted or omitted with a documented project-specific reason
+- [x] #2 skills-lock.json updated; hashes match the files
+- [x] #3 docs/skills-review.md review register added and checked with scripts/skills-review-check.sh
 - [ ] #4 chronicler/documenter agent configuration restored as in the template (permission change approved by the human first)
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T13:29:44Z
+
+---
+
+AC1-3 done via PR #137 (merge 61f9bd0; commits db37e36 warden hook, d9b8292 governance, 4fb7768 warden lock, 4a62d13/bd... merge). 28 template skills byte-identical adopted (89 total), skills-lock.json 89 entries, docs/skills-review.md 89 passed, paladin security review overall PASS; skills-review-check --strict green; check-docs --strict green; devskim green after TASK-153. OPEN AC4: chronicler/documenter agent configuration (opencode.jsonc native permissions and top-level .opencode/oh-my-opencode-slim.json agents/skills) not changed — needs express human approval before implementation (TASK-152).
+
+---
+<!-- COMMENTS:END -->
