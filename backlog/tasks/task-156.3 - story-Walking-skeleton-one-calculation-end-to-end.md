@@ -4,6 +4,9 @@ title: '[story] Walking skeleton: one calculation end to end'
 status: To Do
 assignee: []
 created_date: '2026-12-28T15:48:54Z'
+updated_date: '2026-12-28T15:54:53Z'
+field_updated_at:
+  content: '2026-12-28T15:54:53.282Z'
 labels: []
 milestone: m-7
 dependencies:
@@ -33,3 +36,16 @@ Restart v2 walking skeleton per docs/SPECS.md and docs/concept.md: one calculati
 - [ ] #3 One trace contains frontend and backend spans with the correlation ID
 - [ ] #4 PR is green and merged with main synced 0 0
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T15:54:53Z
+
+---
+
+Planned and split into leaf tasks TASK-156.3.1..TASK-156.3.6 (contract; backend; frontend; WebUI/nginx; compose stack; E2E and trace proof). Implementation of TDD tests under src/test awaits human decision TASK-156.4 or a transitional write-capable role.
+
+---
+<!-- COMMENTS:END -->
