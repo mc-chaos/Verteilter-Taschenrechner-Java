@@ -127,13 +127,15 @@ untouched and alters neither text nor structure.
 trailer of the commit message and rejects every commit whose staged paths lie
 outside the write authority of this role.
 
-`Role: orchestrator` may write exactly one file: `AGENTS.md`. A commit with
-this role that stages another path is rejected. See
+`Role: orchestrator` may write `AGENTS.md`, the codemap artifacts and
+`backlog/` through the `backlog` CLI or `scripts/backlog.sh`. A commit
+with this role that stages another path is rejected. See
 [AGENTS.md, section 0](../AGENTS.md#0-the-orchestrator-does-nothing-itself).
 
 The hook does not replace host permissions. The hard barrier is `deny` on
 all write tools of the orchestrator in the host, except `edit` and `write`
-on `AGENTS.md`, and `deny` on every shell; it must be set up in the
+on `AGENTS.md` and the codemap artifacts, and `deny` on every shell except
+`git log*`, `backlog *` and `*backlog.sh*`; it must be set up in the
 environment, not in the project.
 
 ## 8. Documentation

@@ -67,9 +67,9 @@ The implementation plan belongs in the backlog field `--plan` or in the
 task, not in `docs/SPECS.md`. Only the orchestrator clarifies open questions
 with the human; subagents do not ask (see [Basic principles](principles.md)).
 
-The orchestrator **does not read** task files in order to understand them. It
-queries `backlog task list --plain` and routes. The task file is the working
-basis of the lane.
+The orchestrator maintains the backlog through the `backlog` CLI or
+`scripts/backlog.sh` (create and edit tasks, set status, query status) and
+routes. The technical work in the task file belongs to the lane.
 
 ## 3. Definition of Ready (leaf)
 
@@ -242,8 +242,9 @@ move into the backlog archive.
 - Votes of the review role as **comment in the task**:
   `backlog task edit <task-id> --comment "..." --comment-author <agent>`.
 - Acceptance criteria are checked off by the reviewer with `--check-ac <index>`.
-- The status is set by the lane that finishes the work — not by the
-  orchestrator.
+- The status is maintained through the `backlog` CLI or `scripts/backlog.sh`:
+  the lane that finishes the work reports the result, the orchestrator sets
+  the status.
 - Long evidence lies as a file under `docs/nachweise/<task-id>.md` and is
   linked from the task. A protocol under `tmp/` is not a permanent
   reference; see [Test concept](testing.md#evidence-must-be-versioned).
