@@ -223,6 +223,12 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Milestone M6 "Replace SOAP with gRPC" cancelled and superseded by
+  Restart v2 (TASK-155, human decision 2026-12-28): TASK-134 to TASK-138
+  are closed as superseded without execution; the ADR
+  `docs/adr/ADR-016-replace-soap-with-grpc.md` is missing and gRPC is to
+  be re-planned later. `docs/PROJECT.md` section 11 reflects the
+  cancellation.
 - Prover host permissions aligned with the role table (TASK-156.4, human
   approval 2026-12-28): `edit` and `write` for `prover` in `opencode.jsonc`
   cover `tests/**` and `**/src/test/**` including the worktree paths
