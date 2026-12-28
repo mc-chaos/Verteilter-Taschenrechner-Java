@@ -44,6 +44,7 @@ a file list.
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
 | `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test` over every `tests/unit/webui/**/*.test.mjs` in the index (nested files included), on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); staged WebUI source without any test file in the index, unmerged entries or a failing git query block the commit; a failing test blocks the commit |
+| `pre-commit/070-prevent-main-commit` | Direct commits on `main` | Blocks commits on `main` and the dynamically determined default branch; `PROTECTED_BRANCHES` adds further branches; merge in progress (`MERGE_HEAD`) allowed, detached HEAD allowed |
 
 `pre-commit/020-hygiene`, `pre-commit/060-webui-js-tests` and
 `commit-msg/020-role-write-scope` require Bash 4.4 or newer because they use
@@ -98,7 +99,7 @@ errors.
 
 In the template's delivery state the hooks are not installed. The start probe
 derives three expected hook types from the directories under
-`.githooks/hooks/` and reports the three missing types as errors; ten hook
+`.githooks/hooks/` and reports the three missing types as errors; twelve hook
 scripts lie there in total. It ends with exit 1. This is expected and not a
 defect of the template; after `bash .githooks/autohook.sh install` it runs
 without errors.

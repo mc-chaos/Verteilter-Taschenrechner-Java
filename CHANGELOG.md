@@ -10,6 +10,11 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Local pre-commit guard `pre-commit/070-prevent-main-commit` rejects direct
+  commits on `main` while merge commits from `git merge` stay allowed, covered
+  by a bats test; local `main` is kept in sync with `origin/main` as a
+  mandatory checkpoint before a new milestone, and push is part of the normal
+  workflow without separate human approval (TASK-147).
 - M4 authentication and multi-user operation in the compose stack
   (story 34.7): nginx is the sole HTTPS entry point on port 8443 with
   short-lived step-ca leaf certificates (renewal reloads nginx); sign-in
