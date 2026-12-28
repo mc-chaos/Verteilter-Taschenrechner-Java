@@ -255,6 +255,10 @@ SemVer is binding for every project. Version tags use the format
 
 ### Fixed
 
+- DevSkim workflow ignores `skills-lock.json` in addition to the existing
+  `.git` and `bin` ignore globs, removing the false-positive DS173237 alerts
+  on lockfile hashes while secret detection stays active across the rest of
+  the repository (TASK-153).
 - Commitlint ignores Dependabot commits (`Signed-off-by: dependabot[bot]`),
   so Dependabot pull requests whose generated bodies exceed the commit
   body line length pass the Commitlint workflow while project commits stay
