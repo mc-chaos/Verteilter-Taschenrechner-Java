@@ -12,3 +12,25 @@ management:
     health:
       show-details: never
       show-components: never
+  health:
+    jms:
+      enabled: false
+
+spring:
+  application:
+    name: backend
+  datasource:
+    url: "${BACKEND_DATASOURCE_URL:jdbc:h2:mem:calculator;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}"
+    username: "${BACKEND_DATASOURCE_USERNAME:sa}"
+    password: "${BACKEND_DATASOURCE_PASSWORD:}" # empty env placeholder default
+  sql:
+    init:
+      mode: always
+  artemis:
+    mode: "${ARTEMIS_MODE:native}"
+    broker-url: "${ARTEMIS_BROKER_URL:tcp://localhost:61616}"
+    user: "${ARTEMIS_USER:}"
+    password: "${ARTEMIS_PASSWORD:}" # empty env placeholder default
+  jms:
+    template:
+      time-to-live: 4s
