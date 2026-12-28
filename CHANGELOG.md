@@ -10,6 +10,11 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Adopted 28 missing template skills byte-identically under
+  `.agents/skills/` (89 total) and added `docs/skills-review.md` as the skill
+  review register covering all installed skills, listed in `docs/index.md`
+  (TASK-150). The agent configuration for `chronicler`/`documenter` stays
+  open pending human approval.
 - Template alignment of scripts, git hooks and GitHub files (TASK-149):
   added `scripts/backlog-hygiene.sh`, `scripts/check-docs.sh`,
   `scripts/skills-review-check.sh` and
