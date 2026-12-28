@@ -255,7 +255,12 @@
           "ponytail",
           "caveman",
           "documentation-writer",
-          "writing-plans"
+          "writing-plans",
+          "breakdown-epic-pm",
+          "breakdown-feature-prd",
+          "create-architectural-decision-record",
+          "prd",
+          "architecture-blueprint-generator"
         ]
       },
       "validator": {
@@ -327,7 +332,12 @@
           "ponytail",
           "caveman",
           "documentation-writer",
-          "writing-plans"
+          "writing-plans",
+          "breakdown-epic-pm",
+          "breakdown-feature-prd",
+          "create-architectural-decision-record",
+          "prd",
+          "architecture-blueprint-generator"
         ]
       },
       "fast-generic": {
@@ -556,7 +566,12 @@
           "ponytail",
           "caveman",
           "documentation-writer",
-          "writing-plans"
+          "writing-plans",
+          "breakdown-epic-pm",
+          "breakdown-feature-prd",
+          "create-architectural-decision-record",
+          "prd",
+          "architecture-blueprint-generator"
         ]
       },
       "validator": {
@@ -622,7 +637,12 @@
           "ponytail",
           "caveman",
           "documentation-writer",
-          "writing-plans"
+          "writing-plans",
+          "breakdown-epic-pm",
+          "breakdown-feature-prd",
+          "create-architectural-decision-record",
+          "prd",
+          "architecture-blueprint-generator"
         ]
       },
       "fast-generic": {
@@ -1224,6 +1244,30 @@
         "project-manager-backlog",
         "ponytail",
         "caveman"
+      ]
+    },
+    "documenter": {
+      "skills_add": [
+        "project-manager-backlog",
+        "documentation-writer",
+        "writing-plans",
+        "breakdown-epic-pm",
+        "breakdown-feature-prd",
+        "create-architectural-decision-record",
+        "prd",
+        "architecture-blueprint-generator"
+      ]
+    },
+    "chronicler": {
+      "skills_add": [
+        "project-manager-backlog",
+        "documentation-writer",
+        "writing-plans",
+        "breakdown-epic-pm",
+        "breakdown-feature-prd",
+        "create-architectural-decision-record",
+        "prd",
+        "architecture-blueprint-generator"
       ]
     }
   },
