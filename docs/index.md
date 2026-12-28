@@ -23,6 +23,7 @@ index and to `docs/PROJECT.md`.
 | Architecture decisions | [adr/README.md](adr/README.md) | ADR directory, template and process |
 | Product decisions | [pdr/README.md](pdr/README.md) | PDR directory, template and process |
 | Recommended skills | [suggested_skills.md](suggested_skills.md) | Recommended agent skills and installation |
+| Skill review register | [skills-review.md](skills-review.md) | Review record for all installed agent skills |
 | Workflow | [workflow.md](workflow.md) | Branches, commits, workflow commands |
 | Agent overview | [agents.md](agents.md) | Roles, write authority, agent catalog and gates |
 | Communication | [communication.md](communication.md) | Agent bus, context and handover |
@@ -101,6 +102,7 @@ README.md  ->  docs/index.md  ->  docs/adr/README.md
 README.md  ->  docs/index.md  ->  docs/pdr/README.md
 README.md  ->  docs/index.md  ->  docs/SPECS.md
 README.md  ->  docs/index.md  ->  docs/suggested_skills.md
+README.md  ->  docs/index.md  ->  docs/skills-review.md
 README.md  ->  docs/index.md  ->  docs/best-practices-code-dokumentation.md
 README.md  ->  docs/index.md  ->  docs/workflow.md
 README.md  ->  docs/index.md  ->  docs/agents.md
