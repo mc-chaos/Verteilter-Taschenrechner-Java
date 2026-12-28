@@ -1,10 +1,13 @@
 ---
 id: TASK-135
 title: Replace the SOAP service with a gRPC service
-status: To Do
+status: Done
 assignee: []
-created_date: '2026-12-21 20:29'
-updated_date: '2026-12-21 20:29'
+created_date: '2026-12-21T20:29:00Z'
+updated_date: '2026-12-28T19:58:59Z'
+field_updated_at:
+  status: '2026-12-28T19:58:59.820Z'
+  content: '2026-12-28T19:58:59.820Z'
 labels: []
 milestone: m-6
 dependencies:
@@ -14,6 +17,10 @@ references:
   - docs/adr/ADR-016-replace-soap-with-grpc.md
 type: feature
 ordinal: 250000
+workflow_history:
+  - at: '2026-12-28T19:58:59Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -29,3 +36,16 @@ Directive of the human (2026-12-21): replace the SOAP service with a gRPC servic
 - [ ] #3 The gRPC contract is versioned in the repository and covered by contract tests
 - [ ] #4 All existing checks and tests are green after the migration
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T19:58:59Z
+
+---
+
+Superseded and cancelled under Restart v2 (Workroot TASK-2, human decision 2026-12-28 via TASK-155): milestone m-6 Replace SOAP with gRPC is cancelled/superseded. This gRPC migration was never executed; docs/adr/ADR-016-replace-soap-with-grpc.md does not exist. The Restart v2 walking skeleton uses SOAP per docs/SPECS.md; gRPC will be re-planned later. Closed with status Done per project convention for superseded tasks (TASK-50 option A).
+
+---
+<!-- COMMENTS:END -->
