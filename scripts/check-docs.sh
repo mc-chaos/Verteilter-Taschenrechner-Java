@@ -177,7 +177,8 @@ while IFS= read -r file; do
   while IFS= read -r target; do
     [ -n "$target" ] || continue
     case "$target" in
-      http://* | https://* | ftp://* | mailto:* | tel:* | data:*) continue ;;
+      mailto:* | tel:* | data:*) continue ;;
+      *://*) continue ;;
     esac
 
     target="${target#<}"
