@@ -231,6 +231,10 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Project skill `project-manager-backlog` refreshed to the backlog CLI
+  2.0.4 version from the template `_tpl_Project` (ee06eb6) (TASK-157,
+  Workroot TASK-5): adds the `scripts/backlog.sh` wrapper rule for
+  worktrees and states that `--ac` values must not contain commas.
 - Milestone M6 "Replace SOAP with gRPC" cancelled and superseded by
   Restart v2 (TASK-155, human decision 2026-12-28): TASK-134 to TASK-138
   are closed as superseded without execution; the ADR

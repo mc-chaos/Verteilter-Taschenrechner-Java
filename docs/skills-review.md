@@ -109,7 +109,7 @@ As of 2026-12-28: 89 entries, 89 `passed` and 0 `pending`.
 | `ponytail` | DietrichGebert/ponytail | MIT | `56d72677aca0` | passed | 2026-12-22 | locally modified |
 | `postgresql-code-review` | github/awesome-copilot | MIT | `a847ed08b9b1` | passed | 2026-12-22 | — |
 | `prd` | github/awesome-copilot | MIT | `424b3e518d54` | passed | 2026-12-24 | frontmatter MIT |
-| `project-manager-backlog` | local | MIT | — | passed | 2026-12-22 | project skill, no upstream; not in `skills-lock.json`; license confirmed by the human |
+| `project-manager-backlog` | local | MIT | — | passed | 2026-12-28 | project skill, no upstream; refreshed from `_tpl_Project` ee06eb6; listed in `skills-lock.json` with local source and null computed hash; license confirmed by the human |
 | `repo-standardizer` | github/awesome-copilot | MIT | `617dc57f3522` | passed | 2026-12-24 | documentation instructs gh calls and Git write commands; templates harmless |
 | `rf-browser` | manykarim/robotframework-agentskills | Apache-2.0 | `753d41ee82f6` | passed | 2026-12-22 | — |
 | `rf-language` | manykarim/robotframework-agentskills | Apache-2.0 | `9f82f4c4a6c0` | passed | 2026-12-22 | — |
