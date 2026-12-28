@@ -212,6 +212,14 @@ SemVer is binding for every project. Version tags use the format
   (`OtlpLoggingConfig`); the exporters authenticate with a collector token
   obtained via `client_credentials`, the frontend reuses the browser token
   through `OtlpTokenHolder` / `OtlpTokenController`.
+- Restart v2 project scaffold (TASK-156.2): recreated the Maven
+  multi-module project with the `contract`, `backend` and `frontend`
+  modules (Java 25, Spring Boot 4.2.0, Maven Wrapper 3.10.3). The
+  Spring Boot applications expose status-only `/actuator/health` on a
+  separate internal management port (FR-40 interpretation: no details
+  or info, no `/health` controller). Added a minimal
+  `podman-compose.yml` base stack without published host ports and
+  unit tests for the contract constants and the health behavior.
 
 ### Changed
 
