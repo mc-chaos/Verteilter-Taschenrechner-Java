@@ -38,6 +38,10 @@ Always use `python -m pip`, not bare `pip`, so the pip belongs to the venv's int
 ```text
 robotframework>=7.3
 robotframework-requests>=0.9.7
+requests>=2.33.0
+docutils>=0.23.1
+certifi>=2026.10.18
+idna>=3.15
 robotcode[all]>=2.8
 ```
 

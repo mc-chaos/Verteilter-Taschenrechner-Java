@@ -157,6 +157,18 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- OMO agent permissions migrated 1:1 (TASK-144): the per-agent
+  `permission` blocks from `.opencode/oh-my-opencode-slim.json` now live
+  as native `agents.<id>.permissions` in `opencode.jsonc` (agents `judge`,
+  `orchestrator`, `smith`, `prover` and `warden`). The `permission` key is
+  removed from the plugin config; the ineffective `governance` entry is
+  dropped. `scripts/doctor.sh` checks `agents.orchestrator.permissions`.
+- Orchestrator backlog access (TASK-142): the orchestrator may run the
+  `backlog` CLI, the wrapper `scripts/backlog.sh` and `git log`; role
+  `orchestrator` may write `backlog/` through the CLI. The hook
+  `.githooks/hooks/commit-msg/020-role-write-scope`, `opencode.jsonc` and
+  the role rules in `docs/workflow.md`, `docs/quality.md` and
+  `docs/task-management.md` are aligned.
 - Security documentation completed for the M4 acceptance (TASK-40.12):
   `docs/architecture.md` gains an infrastructure view and a services
   view; the new `docs/security-architecture.md` describes the security
@@ -215,6 +227,10 @@ SemVer is binding for every project. Version tags use the format
 
 ### Fixed
 
+- Commitlint ignores Dependabot commits (`Signed-off-by: dependabot[bot]`),
+  so Dependabot pull requests whose generated bodies exceed the commit
+  body line length pass the Commitlint workflow while project commits stay
+  checked (`config/commitlintrc.mjs`, TASK-145).
 - SPECS.md section 9 traceability: mapped five previously unlisted
   requirements to criteria and listed the rest as not tied to a
   criterion.
