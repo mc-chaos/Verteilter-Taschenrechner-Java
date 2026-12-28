@@ -227,6 +227,10 @@ SemVer is binding for every project. Version tags use the format
 
 ### Fixed
 
+- Commitlint ignores Dependabot commits (`Signed-off-by: dependabot[bot]`),
+  so Dependabot pull requests whose generated bodies exceed the commit
+  body line length pass the Commitlint workflow while project commits stay
+  checked (`config/commitlintrc.mjs`, TASK-145).
 - SPECS.md section 9 traceability: mapped five previously unlisted
   requirements to criteria and listed the rest as not tied to a
   criterion.
