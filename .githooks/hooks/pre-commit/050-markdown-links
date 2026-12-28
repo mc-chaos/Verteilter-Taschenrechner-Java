@@ -3,9 +3,11 @@
 # Testing: bash -n; manually with a dead link
 # Frameworks: lychee (optional, local or podman)
 #
-# Checks only staged *.md files. If lychee is neither locally nor as a
-# podman image available, the check is skipped with a clear notice
-# (exit 0) instead of silently reporting success.
+# Checks only staged *.md files, excluding .agents/** (vendored foreign
+# skill docs, whose relative links do not resolve in this repository).
+# If lychee is neither locally nor as a podman image available, the check
+# is skipped with a clear notice (exit 0) instead of silently reporting
+# success.
 
 set -euo pipefail
 
@@ -26,7 +28,8 @@ cd "$repo_root"
 # NUL separated: without -z git quotes non-ASCII paths (core.quotePath),
 # so a file like "würdig.md" would reach lychee as an octal-escaped quoted
 # name and fail with "Cannot parse inputs from arguments".
-mapfile -d '' -t files < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.md')
+# Excluded from the check: vendored skill files under .agents/**.
+mapfile -d '' -t files < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.md' ':(exclude).agents/**')
 if [ "${#files[@]}" -eq 0 ]; then
   echo "[pre-commit] No staged Markdown files, link check skipped."
   exit 0
