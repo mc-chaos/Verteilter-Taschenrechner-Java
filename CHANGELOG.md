@@ -231,6 +231,15 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Warden host permissions aligned with the role table (TASK-158, Workroot
+  TASK-5 follow-up, human approval 2026-12-28): `edit` and `write` for
+  `warden` in `opencode.jsonc` cover `skills-lock.json` and the worktree
+  paths (`worktrees/**/skills-lock.json`), placed before the closing
+  `_tpl_Project` rules; all other permission rules are unchanged. They take
+  effect only after a confirmed host reload; until then no runtime claim is
+  made. The alignment of the `project-manager-backlog` license field in
+  `skills-lock.json` to MIT stays pending because the edit is still
+  host-denied in the current session.
 - Project skill `project-manager-backlog` refreshed to the backlog CLI
   2.0.4 version from the template `_tpl_Project` (ee06eb6) (TASK-157,
   Workroot TASK-5): adds the `scripts/backlog.sh` wrapper rule for
