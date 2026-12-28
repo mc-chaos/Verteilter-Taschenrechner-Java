@@ -1,5 +1,6 @@
 package io.github.mcchaos.distributedcalculator.backend;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -18,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         properties = {"management.server.port=0"})
 class ActuatorHealthTest {
 
+    private static final String LOOPBACK_HOST = InetAddress.getLoopbackAddress().getHostAddress();
+
     @LocalServerPort
     private int serverPort;
 
@@ -30,7 +33,7 @@ class ActuatorHealthTest {
 
     private HttpResponse<String> get(int port, String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + path))
+                .uri(URI.create("http://" + LOOPBACK_HOST + ":" + port + path))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();
