@@ -1,0 +1,9 @@
+# Backlog configuration: status list for backlog/config.yml
+#
+# After `scripts/backlog.sh init` copy the two settings below into
+# backlog/config.yml or replace the existing lines there. `statuses` cannot be
+# set via the CLI (`scripts/backlog.sh config set statuses ...` is rejected);
+# maintain the list directly in the file. The list mirrors this project's
+# backlog/config.yml and follows the task lifecycle from open to closed.
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Done"]
