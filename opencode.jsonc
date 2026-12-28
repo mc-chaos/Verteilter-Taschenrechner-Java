@@ -2160,16 +2160,6 @@
         },
         {
           "action": "edit",
-          "resource": "**/src/tests/**",
-          "effect": "allow"
-        },
-        {
-          "action": "edit",
-          "resource": "**/worktrees/**/src/tests/**",
-          "effect": "allow"
-        },
-        {
-          "action": "edit",
           "resource": "**/worktrees/**/tests/**",
           "effect": "allow"
         },
@@ -2177,6 +2167,16 @@
           "action": "edit",
           "resource": "*",
           "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "**/src/test/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "**/worktrees/**/src/test/**",
+          "effect": "allow"
         },
         {
           "action": "edit",
@@ -2192,6 +2192,16 @@
           "action": "write",
           "resource": "*",
           "effect": "deny"
+        },
+        {
+          "action": "write",
+          "resource": "**/src/test/**",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "**/worktrees/**/src/test/**",
+          "effect": "allow"
         },
         {
           "action": "write",
