@@ -3253,6 +3253,344 @@
           "effect": "deny"
         }
       ]
+    },
+    "chronicler": {
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "ast_grep_search",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "apply_patch",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "project-manager-backlog",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "ponytail",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "caveman",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "documentation-writer",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "writing-plans",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "breakdown-epic-pm",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "breakdown-feature-prd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "create-architectural-decision-record",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "prd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "architecture-blueprint-generator",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "bus_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "browser",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "browser",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "context7_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "gh_grep_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "bash",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add*",
+          "effect": "allow"
+        },
+        {
+          "action": "bash",
+          "resource": "git add*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "bash",
+          "resource": "git commit*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "scripts/backlog.sh*",
+          "effect": "allow"
+        },
+        {
+          "action": "bash",
+          "resource": "scripts/backlog.sh*",
+          "effect": "allow"
+        }
+      ]
+    },
+    "documenter": {
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "ast_grep_search",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "apply_patch",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "project-manager-backlog",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "ponytail",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "caveman",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "documentation-writer",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "writing-plans",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "breakdown-epic-pm",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "breakdown-feature-prd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "create-architectural-decision-record",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "prd",
+          "effect": "allow"
+        },
+        {
+          "action": "skill",
+          "resource": "architecture-blueprint-generator",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "ask"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.example",
+          "effect": "allow"
+        },
+        {
+          "action": "bus_*",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "browser",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "browser",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "bash",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
     }
   }
 }
