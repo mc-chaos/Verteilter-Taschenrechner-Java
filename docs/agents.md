@@ -108,6 +108,15 @@ paths (`worktrees/**/tests/**` and `worktrees/**/src/test/**`): `edit` and
 all other rules are unchanged. The new patterns take effect only after a
 confirmed host reload; until then no runtime claim is made about them.
 
+The host permissions for `warden` in `opencode.jsonc` are aligned with the
+role table write area `skills-lock.json`, including the worktree paths
+(`worktrees/**/skills-lock.json`), via `edit` and `write` `allow` rules
+placed before the closing `_tpl_Project` rules; all other rules are
+unchanged. Human-approved on 2026-12-28; the rules take effect only after a
+confirmed host reload. Until then no runtime claim is made about them, and
+the `project-manager-backlog` license field in `skills-lock.json` remains
+`unbekannt` pending the reload.
+
 **Known gap:** an output redirection such as `./mvnw verify > file` is still
 possible for roles with Bash access. It can create a file, but not bring it
 into the index — the hook checks the staged paths against the role, and an
