@@ -3383,6 +3383,26 @@
           "effect": "deny"
         },
         {
+          "action": "edit",
+          "resource": "skills-lock.json",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "worktrees/**/skills-lock.json",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "skills-lock.json",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "worktrees/**/skills-lock.json",
+          "effect": "allow"
+        },
+        {
           "action": "external_directory",
           "resource": "~/opencode/opencode-slim-test/_tpl_Project/*",
           "effect": "allow"
