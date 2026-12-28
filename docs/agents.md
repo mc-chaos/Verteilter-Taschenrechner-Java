@@ -89,10 +89,10 @@ The orchestrator has a restricted shell. The host permissions in
 that it only queries the backlog, reads the history and maintains the backlog
 and the project rules. Every other command runs through `fast-generic`, which
 has `bash` but neither `edit` nor `write`. The host permissions for the agents
-`judge`, `orchestrator`, `smith`, `prover` and `warden` are stored under
-`agents.<id>.permissions` in `opencode.jsonc`. For other agents no
-project-local permission block is stored there; their behavior follows the host
-configuration.
+`judge`, `orchestrator`, `smith`, `prover`, `warden`, `chronicler` and
+`documenter` are stored under `agents.<id>.permissions` in `opencode.jsonc`.
+For other agents no project-local permission block is stored there; their
+behavior follows the host configuration.
 
 **Known gap:** an output redirection such as `./mvnw verify > file` is still
 possible for roles with Bash access. It can create a file, but not bring it
@@ -113,7 +113,8 @@ empty.
 
 The per-agent permissions are not in this file, but natively in
 `opencode.jsonc` under `agents.<id>.permissions`. For the agents `judge`,
-`orchestrator`, `smith`, `prover` and `warden` they are stored there in full.
+`orchestrator`, `smith`, `prover`, `warden`, `chronicler` and `documenter`
+they are stored there in full.
 The `opencode-go` preset also lists `marketplace`; it is not an agent.
 
 | Agent | Task | Use | Return/vote |
@@ -159,8 +160,8 @@ described in [suggested_skills.md](suggested_skills.md).
 | `fixer` | `simplify`, `systematic-debugging`, `bash-defensive-patterns`, `bats-testing-patterns`, `podman-fedora-rootless`, `opentelemetry`, `playwright-best-practices`, `fastapi-python`, `nodejs-backend-patterns`, `typescript-best-practices`, `vitest`, `project-manager-backlog`, `ponytail`, `caveman` |
 | `observer` | `project-manager-backlog`, `ponytail`, `caveman` |
 | `paladin` | `project-manager-backlog`, `ponytail`, `caveman`, `ai-agent-security`, `linux-hardening`, `container-hardening`, `container-scanning`, `mcp-server-security`, `secrets-management`, `secret-hygiene`, `k8s-security-policies`, `sql-code-review`, `postgresql-code-review` |
-| `documenter` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans` |
-| `chronicler` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans` |
+| `documenter` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans`, `breakdown-epic-pm`, `breakdown-feature-prd`, `create-architectural-decision-record`, `prd`, `architecture-blueprint-generator` |
+| `chronicler` | `project-manager-backlog`, `ponytail`, `caveman`, `documentation-writer`, `writing-plans`, `breakdown-epic-pm`, `breakdown-feature-prd`, `create-architectural-decision-record`, `prd`, `architecture-blueprint-generator` |
 | `validator` | `podman-fedora-rootless`, `playwright-best-practices`, `bats-testing-patterns`, `vitest`, `project-manager-backlog`, `ponytail`, `caveman` |
 | `judge` | `judge`, `project-manager-backlog`, `ponytail`, `caveman` |
 | `skeptic` | `project-manager-backlog`, `ponytail`, `caveman`, `step-back`, `code-review-excellence`, `deanchor` |

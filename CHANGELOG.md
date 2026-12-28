@@ -10,6 +10,15 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Restored the `chronicler` and `documenter` agents from the template
+  `_tpl_Project` (`abe742`) (TASK-150, TASK-152): native permissions in
+  `opencode.jsonc` with default deny and a skill whitelist of ten skills,
+  `chronicler` additionally with `context7_*`/`gh_grep_*` and a shell
+  limited to `git add*`, `git commit*` and `scripts/backlog.sh*`,
+  `documenter` without shell; top-level `agents.documenter` and
+  `agents.chronicler` with `skills_add` in `.opencode/oh-my-opencode-slim.json`,
+  and the five missing skills added to both presets. Runtime availability of
+  `chronicler` and `documenter` depends on a host reload.
 - Missing project rules aligned with the template (TASK-151):
   `docs/workflow.md` section 7 now requires approval of the human or a
   majority Council vote before any extension of role or write authority
@@ -26,8 +35,7 @@ SemVer is binding for every project. Version tags use the format
 - Adopted 28 missing template skills byte-identically under
   `.agents/skills/` (89 total) and added `docs/skills-review.md` as the skill
   review register covering all installed skills, listed in `docs/index.md`
-  (TASK-150). The agent configuration for `chronicler`/`documenter` stays
-  open pending human approval.
+  (TASK-150).
 - Template alignment of scripts, git hooks and GitHub files (TASK-149):
   added `scripts/backlog-hygiene.sh`, `scripts/check-docs.sh`,
   `scripts/skills-review-check.sh` and
