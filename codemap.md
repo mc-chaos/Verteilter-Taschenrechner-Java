@@ -18,7 +18,9 @@ existing documentation (backlog milestone M7, epic TASK-156). Development
 restarted with the project scaffold (TASK-156.2): Maven multi-module project
 with `contract`, `backend` and `frontend`, Spring Boot health endpoints on
 internal management ports, Maven Wrapper 3.10.3 and a base
-`podman-compose.yml`. Product functionality is added in later tasks.
+`podman-compose.yml`. Product functionality is added in later tasks. Task
+TASK-156.3.1 added the SOAP contract DTOs and the hand-maintained WSDL
+(`contract/src/main/resources/ws/calculator.wsdl`).
 
 ## Root assets
 
@@ -40,7 +42,7 @@ internal management ports, Maven Wrapper 3.10.3 and a base
 
 | Directory | Responsibility | Link |
 |-----------|----------------|------|
-| `contract/` | Shared contract module with protocol constants (`CalculationContract`). | [contract/codemap.md](contract/codemap.md) |
+| `contract/` | Shared contract module with protocol constants, SOAP message DTOs and hand-maintained WSDL. | [contract/codemap.md](contract/codemap.md) |
 | `backend/` | Spring Boot backend application scaffold with status-only health on internal management port 9082. | [backend/codemap.md](backend/codemap.md) |
 | `frontend/` | Spring Boot frontend application scaffold with status-only health on internal management port 9080. | [frontend/codemap.md](frontend/codemap.md) |
 | `docs/` | Project documentation, specifications, ADRs, PDRs and workflow rules. | [docs/codemap.md](docs/codemap.md) |

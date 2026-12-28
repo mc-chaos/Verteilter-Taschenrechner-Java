@@ -154,7 +154,10 @@ this picture is in
 
 The shared SOAP contract lives in
 `contract/src/main/java/io/github/mcchaos/distributedcalculator/contract/`
-(`CalculationContract`, `CalculationRequest`, `CalculationResponse`).
+(`CalculationContract`, `CalculationRequest`, `CorrelationHeader`), with the
+hand-maintained WSDL at
+`contract/src/main/resources/ws/calculator.wsdl` (namespace
+`urn:mcchaos:calculator`, one-way operation `calculate`).
 
 ## Data flow (end to end)
 

@@ -27,4 +27,14 @@ class CalculationContractTest {
                 .hasSize(4)
                 .containsExactlyInAnyOrder("add", "sub", "mul", "div");
     }
+
+    @Test
+    void operationIsCalculate() {
+        assertThat(CalculationContract.OPERATION).isEqualTo("calculate");
+    }
+
+    @Test
+    void correlationHeaderIsCorrelationId() {
+        assertThat(CalculationContract.CORRELATION_HEADER).isEqualTo("correlationId");
+    }
 }

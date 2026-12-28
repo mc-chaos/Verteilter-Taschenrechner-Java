@@ -10,6 +10,14 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Shared SOAP contract slice (TASK-156.3.1): `CalculationContract` gains
+  `OPERATION = "calculate"` and `CORRELATION_HEADER = "correlationId"`, plus
+  the JAXB-annotated DTOs `CalculationRequest` (`a`, `b`, `operator`) and
+  `CorrelationHeader`; the hand-maintained WSDL lives at
+  `contract/src/main/resources/ws/calculator.wsdl` (namespace
+  `urn:mcchaos:calculator`, one-way operation `calculate`, correlation ID as
+  SOAP header); `contract/pom.xml` adds `jakarta.xml.bind-api`; unit tests
+  cover the constants, the DTOs and the WSDL consistency.
 - Restored the `chronicler` and `documenter` agents from the template
   `_tpl_Project` (`abe742`) (TASK-150, TASK-152): native permissions in
   `opencode.jsonc` with default deny and a skill whitelist of ten skills,
