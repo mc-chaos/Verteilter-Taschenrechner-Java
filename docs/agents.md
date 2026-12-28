@@ -101,6 +101,13 @@ All seven of these agents have read-only access to the template project
 while writing stays blocked. The rules take effect after a confirmed host
 reload; the template project itself remains unchanged.
 
+The host permissions for `prover` in `opencode.jsonc` are aligned with the
+role table write area `tests/` and `**/src/test/**`, including the worktree
+paths (`worktrees/**/tests/**` and `worktrees/**/src/test/**`): `edit` and
+`write` cover these paths, replacing the earlier `src/tests` typo patterns;
+all other rules are unchanged. The new patterns take effect only after a
+confirmed host reload; until then no runtime claim is made about them.
+
 **Known gap:** an output redirection such as `./mvnw verify > file` is still
 possible for roles with Bash access. It can create a file, but not bring it
 into the index — the hook checks the staged paths against the role, and an

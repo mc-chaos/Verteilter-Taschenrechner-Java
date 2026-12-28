@@ -223,6 +223,12 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Prover host permissions aligned with the role table (TASK-156.4, human
+  approval 2026-12-28): `edit` and `write` for `prover` in `opencode.jsonc`
+  cover `tests/**` and `**/src/test/**` including the worktree paths
+  (`worktrees/**/tests/**`, `worktrees/**/src/test/**`), replacing the
+  `src/tests` typo patterns; all other permission rules are unchanged. The
+  change takes effect only after a confirmed host reload.
 - Read-only access to the template project `_tpl_Project` for the agents
   configured in `opencode.jsonc` (TASK-154): the `permissions` list of
   `judge`, `orchestrator`, `smith`, `prover`, `warden`, `chronicler` and
