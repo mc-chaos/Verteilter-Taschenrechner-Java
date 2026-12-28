@@ -1,9 +1,13 @@
 ---
 id: TASK-149
 title: 'Template alignment: align scripts, git hooks and GitHub files'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T12:22:05Z'
+updated_date: '2026-12-28T13:29:44Z'
+field_updated_at:
+  status: '2026-12-28T13:29:44.494Z'
+  content: '2026-12-28T13:29:44.494Z'
 labels: []
 dependencies: []
 priority: high
@@ -12,6 +16,10 @@ ordinal: 264000
 workflow_history:
   - at: '2026-12-28T12:22:05Z'
     status: To Do
+  - at: '2026-12-28T13:29:44Z'
+    from: To Do
+    status: In Progress
+    checked: {ac: [1, 2, 4]}
 ---
 
 ## Description
@@ -22,8 +30,21 @@ Alignment with _tpl_Project (2026-12-28). Missing scripts: scripts/backlog-hygie
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Missing scripts adopted or omitted with a documented project-specific reason
-- [ ] #2 Hooks checked against the template and aligned (main guard naming, project-start, backlog-worktree)
+- [x] #1 Missing scripts adopted or omitted with a documented project-specific reason
+- [x] #2 Hooks checked against the template and aligned (main guard naming, project-start, backlog-worktree)
 - [ ] #3 GitHub files (.github/copilot-instructions.md, .cursorrules) added; PR template naming verified
-- [ ] #4 Docs (hook table, quality.md) and CHANGELOG updated, gates green
+- [x] #4 Docs (hook table, quality.md) and CHANGELOG updated, gates green
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T13:29:44Z
+
+---
+
+Partial completion via PR #136 (merge e9a004f; commits 00cb3ef warden, 9baaada governance, d7044c2 merge, 90fd7f3 SC2337 fix, 107098c DevSkim fix). AC1: scripts backlog-hygiene.sh, check-docs.sh, skills-review-check.sh, lib/project-start-checks.sh adopted; doctor extended; clean-tmp/normalize reviewed as superset. AC2: hooks aligned (070-prevent-main-commit -> 090-main-commit-guard, new 070-project-start, 080-backlog-worktree; role-write-scope stays commit-msg/020 with documented reason; uv hooks omitted Java/Maven). AC4: docs/quality.md, docs/workflow.md, CHANGELOG updated; gates green (bats 15/15, shellcheck, check-docs). OPEN AC3: PR template naming verified (pull_request_template.md), but .github/copilot-instructions.md and .cursorrules not added — blocked by host permission/role assignment pending human approval (TASK-152). Also hook 050-markdown-links .agents exclusion fixed in PR #137.
+
+---
+<!-- COMMENTS:END -->
