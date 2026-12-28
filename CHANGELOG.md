@@ -10,7 +10,22 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
-- Local pre-commit guard `pre-commit/070-prevent-main-commit` rejects direct
+- Template alignment of scripts, git hooks and GitHub files (TASK-149):
+  added `scripts/backlog-hygiene.sh`, `scripts/check-docs.sh`,
+  `scripts/skills-review-check.sh` and
+  `scripts/lib/project-start-checks.sh`; `scripts/doctor.sh` runs the new
+  advisory checks (skill review, documentation links and anchors, backlog
+  hygiene, backlog changes in worktrees, project start) and checks the Java
+  environment; added `pre-commit/070-project-start` and
+  `pre-commit/080-backlog-worktree`; renamed
+  `pre-commit/070-prevent-main-commit` to
+  `pre-commit/090-main-commit-guard` (bats test renamed as well). The
+  template uv hooks are not adopted (Java/Maven project), and
+  `commit-msg/020-role-write-scope` stays in the commit-msg stage because it
+  reads the `Role:` trailer. `.github/copilot-instructions.md` and
+  `.cursorrules` remain open (host permissions/role assignment); the PR
+  template name was verified.
+- Local pre-commit guard `pre-commit/090-main-commit-guard` rejects direct
   commits on `main` while merge commits from `git merge` stay allowed, covered
   by a bats test; local `main` is kept in sync with `origin/main` as a
   mandatory checkpoint before a new milestone, and push is part of the normal

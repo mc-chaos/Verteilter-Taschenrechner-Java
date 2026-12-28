@@ -44,13 +44,16 @@ a file list.
 | `pre-commit/040-typos` | Staged text files of many extensions | Hint only, no blocker |
 | `pre-commit/050-markdown-links` | Markdown links | Local `lychee`, then Podman image, otherwise clear message "skipped" |
 | `pre-commit/060-webui-js-tests` | WebUI JavaScript unit tests, only if staged changes touch `services/webui/**` or `tests/unit/webui/**`: `node --test` over every `tests/unit/webui/**/*.test.mjs` in the index (nested files included), on the index state exported to a scratch directory | Missing `node`: hint, no blocker; Node older than 18: blocks the commit (`node --test` requires 18); staged WebUI source without any test file in the index, unmerged entries or a failing git query block the commit; a failing test blocks the commit |
-| `pre-commit/070-prevent-main-commit` | Direct commits on `main` | Blocks commits on `main` and the dynamically determined default branch; `PROTECTED_BRANCHES` adds further branches; merge in progress (`MERGE_HEAD`) allowed, detached HEAD allowed |
+| `pre-commit/070-project-start` | Project-start prerequisites (`git-repo`, `backlog`, `milestone-m1`, `gh`, `lsp-config`, `mcp-config`) and marker files under `docs/projekt-start/` (`<key>.ok`, waivers `<key>-entfaellt.ok`) | Inactive while `backlog/` is missing or `PROJECT_START_CHECK=off`; skipped with a notice while `docs/projekt-start/` is absent (this project predates the marker system); a missing item blocks the commit; requires Bash 4.4 |
+| `pre-commit/080-backlog-worktree` | Staged paths under `backlog/` | Blocks commits that stage `backlog/` changes from a linked worktree; the main checkout is allowed |
+| `pre-commit/090-main-commit-guard` | Direct commits on `main` | Blocks commits on `main` and the dynamically determined default branch; `PROTECTED_BRANCHES` adds further branches; merge in progress (`MERGE_HEAD`) allowed, detached HEAD allowed; renamed from `pre-commit/070-prevent-main-commit` |
 
 `pre-commit/020-hygiene`, `pre-commit/060-webui-js-tests` and
 `commit-msg/020-role-write-scope` require Bash 4.4 or newer because they use
-`mapfile -d`. The other hooks with `mapfile` — `010-lint-and-format`,
-`040-typos` and `050-markdown-links` — use `mapfile -t` and run from Bash
-4.0.
+`mapfile -d`. `pre-commit/070-project-start` checks Bash 4.4 explicitly. The
+other hooks with `mapfile` — `010-lint-and-format`, `040-typos`,
+`050-markdown-links` and `080-backlog-worktree` — use `mapfile -t` and run
+from Bash 4.0.
 
 The secret scan uses the pinned container version
 `ghcr.io/gitleaks/gitleaks:v8.30.1`; the link check uses
@@ -97,11 +100,32 @@ the affected paths. Entries with `skillPathScope: "upstream"` point to the
 upstream repository and are not checked. Exit 1 is returned only on real
 errors.
 
+Since TASK-149 the start probe also runs advisory checks. Their lines
+`[prefix] WARN|OK|SKIP|INFO text` are mapped to the doctor counters, and the
+exit code of the script does not count:
+
+- `scripts/skills-review-check.sh` compares `skills-lock.json` with
+  `docs/skills-review.md`. While the register is missing it prints an info
+  line and exits 0, also with `--strict`.
+- `scripts/check-docs.sh` checks that every top-level document is linked in
+  `docs/index.md`, that relative links point to existing files and that
+  anchors exist as headings (anchors need `python3`).
+- `scripts/backlog-hygiene.sh` runs its checks A to F (see section 10).
+- Linked worktrees with non-empty `backlog/` status are reported as a
+  warning.
+- `scripts/lib/project-start-checks.sh` feeds the project-start check. While
+  `backlog/` or `docs/projekt-start/` is absent, the check is reported as not
+  applicable.
+
+The `opencode.jsonc` check strips comments string-aware before it parses
+`agents.orchestrator.permissions`; the probe also checks the Java
+environment (`java`, `javac`, `mvnw`).
+
 In the template's delivery state the hooks are not installed. The start probe
 derives three expected hook types from the directories under
-`.githooks/hooks/` and reports the three missing types as errors; twelve hook
-scripts lie there in total. It ends with exit 1. This is expected and not a
-defect of the template; after `bash .githooks/autohook.sh install` it runs
+`.githooks/hooks/` and reports the three missing types as errors; fourteen
+hook scripts lie there in total. It ends with exit 1. This is expected and not
+a defect of the template; after `bash .githooks/autohook.sh install` it runs
 without errors.
 
 ## 6. Normalize Markdown indentation
@@ -178,7 +202,57 @@ MD038, …).
 excluded by path, so a new finding or a shifted line still fails the
 check; fixing the baselined findings belongs to their owners.
 
-## 10. Further documents
+## 10. Helper scripts
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/doctor.sh` | Start probe; runs the advisory checks listed in section 5 and checks the Java environment (`java`, `javac`, `mvnw`) |
+| `scripts/backlog-hygiene.sh` | Backlog hygiene checks A to F: stale `In Progress` tasks (`BACKLOG_STALE_DAYS`, default 7), open PRs whose task is not `In Review`/`Done` (needs authenticated `gh`), open tasks without a milestone, more than one active milestone, active milestone without a `Planning-Gate: PASS` marker on its `[epic]` task, open `[epic]` tasks without child tasks. Exit 0 by default, 1 with `--strict` on warnings |
+| `scripts/check-docs.sh` | Checks that every existing top-level document is linked in `docs/index.md`, relative links and anchors resolve. Documents that do not exist yet are not required. Exit 0 by default, 1 with `--strict` on findings |
+| `scripts/skills-review-check.sh` | Compares `skills-lock.json` with `docs/skills-review.md` (missing skill, differing hash prefix, rejected status). While the register is missing it prints an info line and exits 0, also with `--strict` |
+| `scripts/lib/project-start-checks.sh` | Shared project-start check logic, sourced by `pre-commit/070-project-start` and `scripts/doctor.sh`; prints `OK`/`MISSING` per item and honours waivers `docs/projekt-start/<key>-entfaellt.ok` |
+| `scripts/normalize-markdown.sh` | Normalizes Markdown indentation (see section 6) |
+| `scripts/clean-tmp.sh` | Removes orphaned scratch entries older than a threshold (dry-run by default, `--apply` to delete); never touches git-tracked paths, symlinks or gate evidence directories (`judge/`, `validator/`) |
+
+`scripts/backlog-hygiene.sh` is adapted to this project's backlog: checks C
+and F report only open tasks, and check F recognises both `parent_task_id`
+(this project's schema) and the template key `parent`.
+
+## 11. Template alignment and deviations
+
+The hooks and scripts were aligned with `_tpl_Project` in TASK-149. The
+remaining differences are intentional:
+
+- `commit-msg/020-role-write-scope` stays in the `commit-msg` stage instead
+  of the template's `pre-commit/060-role-write-scope`: the hook reads the
+  `Role:` trailer from the commit message, which only exists at commit-msg
+  time. The number 060 is used by `pre-commit/060-webui-js-tests`.
+- The template's uv hooks (`post-checkout/010-uv-sync`,
+  `post-merge/010-uv-sync`, `pre-push/030-uv-lock-check`) are not adopted.
+  This is a Java/Maven project without `uv`, `pyproject.toml` or `uv.lock`.
+- `pre-commit/090-main-commit-guard` is the renamed
+  `pre-commit/070-prevent-main-commit`. Its logic is a superset of the
+  template hook (default branch from `origin/HEAD`, `PROTECTED_BRANCHES`);
+  the bats test is `.githooks/tests/090-main-commit-guard.bats`.
+- `pre-commit/070-project-start` skips with a notice while
+  `docs/projekt-start/` is absent, because this project predates the marker
+  system; once the directory exists the full check runs.
+- `scripts/doctor.sh` checks the Java environment instead of the template's
+  Python/uv block, runs the advisory checks from section 5, and strips
+  comments from `opencode.jsonc` string-aware before parsing.
+- `scripts/clean-tmp.sh` protects gate evidence directories (`judge/`,
+  `validator/`) from deletion. `scripts/clean-tmp.sh` and
+  `scripts/normalize-markdown.sh` use English messages; behaviour matches
+  the template otherwise.
+- The PR template is present as `.github/pull_request_template.md`; the
+  file name was checked and no rename was needed.
+
+Still open: `.github/copilot-instructions.md` and `.cursorrules` are not in
+the repository yet. They could not be added in TASK-149 because of host
+permissions and the role write assignment; they are documented here as
+outstanding, not as done.
+
+## 12. Further documents
 
 - [Test concept](testing.md)
 - [Observability concept](observability.md)
