@@ -278,6 +278,17 @@ content stays with the lanes.
 - Every piece of work — even the smallest — goes on its own **feature
   branch**.
 - The way to `main` leads **exclusively** through a **pull request (PR)**.
+- **Push is part of the normal workflow.** No separate human approval is
+  needed to push; only direct pushes to `main` stay forbidden (GitHub branch
+  protection and `pre-push/010-prevent-main-push`). A local pre-commit hook
+  (`.githooks/hooks/pre-commit/070-prevent-main-commit`) rejects direct
+  commits on `main`; merge commits from `git merge` remain allowed.
+- **Keep the local `main` in sync with `origin/main`.** Synchronise regularly
+  and at the latest before starting a new milestone: `git fetch origin` and
+  `git rev-list --left-right --count origin/main...main` must print `0\t0`.
+  Otherwise bring outstanding commits to `origin/main` through a branch and a
+  pull request, then update the local checkout with
+  `git pull --ff-only origin main` before new work starts.
 - Development happens in a **git worktree**; the main checkout stays on
   `main`. Worktrees live under `worktrees/` (gitignored).
 
