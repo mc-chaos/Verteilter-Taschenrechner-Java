@@ -247,10 +247,12 @@ remaining differences are intentional:
 - The PR template is present as `.github/pull_request_template.md`; the
   file name was checked and no rename was needed.
 
-Still open: `.github/copilot-instructions.md` and `.cursorrules` are not in
-the repository yet. They could not be added in TASK-149 because of host
-permissions and the role write assignment; they are documented here as
-outstanding, not as done.
+`.github/copilot-instructions.md` and `.cursorrules` are present and refer to
+`AGENTS.md`; `warden` writes both. The host permissions for
+`worktrees/**/.github/**`, `.cursorrules` and `worktrees/**/.cursorrules`
+are set in `opencode.jsonc`, and `.cursorrules` is assigned to `warden` in
+the role table in [workflow.md](workflow.md) section 7 and in the role hook
+`commit-msg/020-role-write-scope` (TASK-152 B).
 
 ## 12. Further documents
 

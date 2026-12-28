@@ -48,9 +48,13 @@ SemVer is binding for every project. Version tags use the format
   `pre-commit/090-main-commit-guard` (bats test renamed as well). The
   template uv hooks are not adopted (Java/Maven project), and
   `commit-msg/020-role-write-scope` stays in the commit-msg stage because it
-  reads the `Role:` trailer. `.github/copilot-instructions.md` and
-  `.cursorrules` remain open (host permissions/role assignment); the PR
-  template name was verified.
+  reads the `Role:` trailer. Added `.github/copilot-instructions.md` and
+  `.cursorrules`, both pointing to `AGENTS.md`; the PR template name was
+  verified. `warden` writes both: `opencode.jsonc` grants the warden host
+  permissions for `worktrees/**/.github/**`, `.cursorrules` and
+  `worktrees/**/.cursorrules`, and `.cursorrules` is assigned to `warden` in
+  `docs/workflow.md` section 7 and in the role hook
+  `commit-msg/020-role-write-scope` (TASK-152 B).
 - Template alignment (TASK-148): added the English project documents
   `docs/abnahme.md`, `docs/agents.md`,
   `docs/best-practices-code-dokumentation.md`, `docs/communication.md`,

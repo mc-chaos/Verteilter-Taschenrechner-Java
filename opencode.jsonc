@@ -2604,6 +2604,26 @@
         },
         {
           "action": "edit",
+          "resource": ".cursorrules",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": ".github/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "worktrees/**/.cursorrules",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "worktrees/**/.github/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
           "resource": "podman-compose.yml",
           "effect": "allow"
         },
@@ -2811,6 +2831,26 @@
           "action": "write",
           "resource": "*",
           "effect": "deny"
+        },
+        {
+          "action": "write",
+          "resource": ".cursorrules",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": ".github/**",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "worktrees/**/.cursorrules",
+          "effect": "allow"
+        },
+        {
+          "action": "write",
+          "resource": "worktrees/**/.github/**",
+          "effect": "allow"
         },
         {
           "action": "write",
