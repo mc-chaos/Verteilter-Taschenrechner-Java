@@ -10,6 +10,14 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Template alignment (TASK-148): added the English project documents
+  `docs/abnahme.md`, `docs/agents.md`,
+  `docs/best-practices-code-dokumentation.md`, `docs/communication.md`,
+  `docs/post-finish.md` and `docs/threat-model.md`, and the English,
+  project-adapted templates under `docs/templates/` (analyse,
+  backlog-config.yml, decision, epic, frage, meilensteine, meilenstein, pdr,
+  planung, release, spike, story, task, votum); `docs/index.md` lists the new
+  documents and templates.
 - Local pre-commit guard `pre-commit/070-prevent-main-commit` rejects direct
   commits on `main` while merge commits from `git merge` stay allowed, covered
   by a bats test; local `main` is kept in sync with `origin/main` as a
