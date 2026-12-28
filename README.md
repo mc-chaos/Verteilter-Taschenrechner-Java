@@ -13,16 +13,37 @@ calculator software artifacts were removed. Development restarted from
 the existing documentation under M7 / epic TASK-156 with the initial
 Maven scaffold: the modules `contract`, `backend` and `frontend`, each
 Spring Boot application with a status-only health endpoint on its
-internal management port. No product functionality exists yet. The
-concept, specification, architecture records and product decisions
-remain as documentation and references; they are authoritative for the
-upcoming work and do not indicate that the removed implementation is
-currently available.
+internal management port. The backend walking-skeleton slice
+(TASK-156.3.2) adds a one-way SOAP `calculate` endpoint at `/ws`,
+`BigInteger` calculation, an H2 `calculation` table and an Artemis reply
+on `calculator.results` (4 s TTL); the frontend has no product
+functionality yet. The concept, specification, architecture records and
+product decisions remain as documentation and references; they are
+authoritative for the upcoming work and do not indicate that the removed
+implementation is currently available.
 
 Work is tracked Backlog-First. Each task uses its own feature branch and
 worktree; behavior changes start with a specification, followed by contract,
 tests and implementation. Changes pass the project gates and CI and reach
 `main` through a pull request.
+
+## Backend walking skeleton
+
+The backend starts on port 8082 (management port 9082) and accepts the
+one-way SOAP operation `calculate` at `POST /ws`. It uses an H2 database
+and an Artemis broker, configured through environment variables:
+
+- `BACKEND_DATASOURCE_URL` (default in-memory
+  `jdbc:h2:mem:calculator;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE`),
+  `BACKEND_DATASOURCE_USERNAME` (default `sa`) and
+  `BACKEND_DATASOURCE_PASSWORD` (default empty).
+- `ARTEMIS_MODE` (default `native`), `ARTEMIS_BROKER_URL` (default
+  `tcp://localhost:61616`), `ARTEMIS_USER` and `ARTEMIS_PASSWORD` (both
+  default empty).
+
+The schema is created from `backend/src/main/resources/schema.sql` on
+startup and the reply is published to `calculator.results` with a 4 s
+TTL.
 
 ## Project documentation
 
