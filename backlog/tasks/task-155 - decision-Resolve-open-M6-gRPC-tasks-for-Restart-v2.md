@@ -1,10 +1,14 @@
 ---
 id: TASK-155
 title: '[decision] Resolve open M6 gRPC tasks for Restart v2'
-status: To Do
+status: Done
 assignee:
   - Mensch
 created_date: '2026-12-28T15:20:35Z'
+updated_date: '2026-12-28T19:58:59Z'
+field_updated_at:
+  status: '2026-12-28T19:58:59.567Z'
+  content: '2026-12-28T19:58:59.567Z'
 labels: []
 milestone: m-7
 dependencies: []
@@ -13,6 +17,10 @@ ordinal: 270000
 workflow_history:
   - at: '2026-12-28T15:20:36Z'
     status: To Do
+  - at: '2026-12-28T19:58:59Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -23,6 +31,19 @@ Restart v2 (Workroot TASK-2 approved by the human on 2026-12-28) deletes all cal
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Human decision on m-6 and TASK-134..138 is recorded in this task
-- [ ] #2 m-6 and the affected tasks are updated according to the decision or explicitly kept open
+- [x] #1 Human decision on m-6 and TASK-134..138 is recorded in this task
+- [x] #2 m-6 and the affected tasks are updated according to the decision or explicitly kept open
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: orchestrator
+created: 2026-12-28T19:58:59Z
+
+---
+
+Human decision 2026-12-28 via Workroot TASK-2: milestone m-6 Replace SOAP with gRPC is cancelled and superseded by Restart v2; TASK-134..138 are closed with status Done as superseded and not executed, each comment names the missing docs/adr/ADR-016-replace-soap-with-grpc.md and that gRPC will be re-planned later. Milestone m-6 archived via backlog CLI so it is no longer an active old milestone; docs/PROJECT.md and CHANGELOG record the cancellation.
+
+---
+<!-- COMMENTS:END -->
