@@ -3,13 +3,14 @@ id: TASK-152
 title: >-
   Human approval: chronicler/documenter agent configuration (TASK-150) and
   .cursorrules role assignment (TASK-149)
-status: To Do
+status: Done
 assignee:
   - Mensch
 created_date: '2026-12-28T12:35:20Z'
-updated_date: '2026-12-28T13:31:06Z'
+updated_date: '2026-12-28T14:46:52Z'
 field_updated_at:
-  content: '2026-12-28T13:31:06.534Z'
+  content: '2026-12-28T14:46:52.948Z'
+  status: '2026-12-28T14:46:52.948Z'
 labels: []
 dependencies: []
 priority: high
@@ -18,6 +19,9 @@ ordinal: 267000
 workflow_history:
   - at: '2026-12-28T12:35:21Z'
     status: To Do
+  - at: '2026-12-28T14:46:52Z'
+    from: To Do
+    status: Done
 ---
 
 ## Description
@@ -45,6 +49,15 @@ B) TASK-149 AC3 - add .github/copilot-instructions.md and .cursorrules:
 - Role authority: assign .cursorrules to warden in docs/workflow.md section 7 and in .githooks/hooks/commit-msg/020-role-write-scope path list (currently no role owns .cursorrules; commit would be rejected).
 
 After approval: implement both via worktrees/PRs, update TASK-149/150, then final Workroot-TASK-1 report. Until then TASK-149 and TASK-150 stay In Progress.
+
+---
+
+author: orchestrator
+created: 2026-12-28T14:46:52Z
+
+---
+
+TASK-152 Done: human express approval A and B received via workroot (2026-12-28) and implemented before/after in PRs #141 (A: chronicler/documenter, merge dc6e14a) and #142 (B: warden permissions + .cursorrules + workflow table/hook, merge bf8317e). TASK-149 and TASK-150 set to Done. Reload gate respected: no runtime claim for chronicler/documenter or new host permissions before confirmed host reload.
 
 ---
 <!-- COMMENTS:END -->
