@@ -301,7 +301,7 @@ fi
 if [ ! -x "$backlog_wrapper" ]; then
   skip "scripts/backlog.sh not executable - check D skipped"
 elif milestone_output="$("$backlog_wrapper" milestone list --plain 2> /dev/null)"; then
-  if ! printf '%s\n' "$milestone_output" | grep -q '^Active milestones'; then
+  if ! grep -q '^Active milestones' <<< "$milestone_output"; then
     skip "unknown milestone format - check D skipped"
   else
     active_names="$(printf '%s\n' "$milestone_output" | active_milestone_names)"
@@ -325,7 +325,7 @@ if [ ! -d "$tasks_dir" ]; then
 elif [ ! -x "$backlog_wrapper" ]; then
   skip "scripts/backlog.sh not executable - check E skipped"
 elif e_output="$("$backlog_wrapper" milestone list --plain 2> /dev/null)" &&
-  printf '%s\n' "$e_output" | grep -q '^Active milestones'; then
+  grep -q '^Active milestones' <<< "$e_output"; then
   active_entries="$(printf '%s\n' "$e_output" | active_milestone_entries)"
   active_total="$(printf '%s\n' "$active_entries" | grep -c . || true)"
   if [ "$active_total" -eq 0 ]; then
