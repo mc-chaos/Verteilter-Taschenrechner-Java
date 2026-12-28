@@ -70,15 +70,19 @@ orchestrator write files with `echo > file` or `sed -i` and bypass the
 permission admits only the named patterns; the `backlog` CLI and
 `scripts/backlog.sh` change only `backlog/**`.
 
-### Permission changes need approval
+### Permission and role extensions need approval
 
 Changes to host permissions and approval patterns — the native
-`agents.<id>.permissions` arrays in a project's `opencode.jsonc` — need
-the express approval of the human.
+`agents.<id>.permissions` arrays in a project's `opencode.jsonc` — and
+extensions of role or write authority (the role table in
+[docs/workflow.md](docs/workflow.md) section 7 and the role hook) need the
+express approval of the human or a majority Council vote **before
+implementation**.
 
 This holds even when a subagent performs the change. The orchestrator does
 not decide such an order itself. It proposes it, names the affected
-patterns and their effect, and waits for the answer.
+patterns and their effect, and waits for the answer. A later approval does
+not heal the finding.
 
 The reason: an orchestrator that delegates such a change can widen its own
 barrier. A widening affects every project below the session root, not only
@@ -281,7 +285,7 @@ content stays with the lanes.
 - **Push is part of the normal workflow.** No separate human approval is
   needed to push; only direct pushes to `main` stay forbidden (GitHub branch
   protection and `pre-push/010-prevent-main-push`). A local pre-commit hook
-  (`.githooks/hooks/pre-commit/070-prevent-main-commit`) rejects direct
+  (`.githooks/hooks/pre-commit/090-main-commit-guard`) rejects direct
   commits on `main`; merge commits from `git merge` remain allowed.
 - **Keep the local `main` in sync with `origin/main`.** Synchronise regularly
   and at the latest before starting a new milestone: `git fetch origin` and
@@ -389,11 +393,24 @@ Details: [docs/security.md](docs/security.md).
   session having to be started in another one or a human relaying. A
   message with the subject "Ping" is always answered with the subject
   "Pong", with a short confirmation that the bus is reachable. A "Pong" is
-  not answered: the round trip ends with the Pong.
+  not answered: the round trip ends with the Pong. The orchestrator checks
+  the bus at the start and end of each round with `bus_recv`. Details:
+  [docs/communication.md](docs/communication.md).
+- **Skill review:** foreign skills are only used with a review record.
+  Every skill has an entry in [docs/skills-review.md](docs/skills-review.md)
+  with the hash from `skills-lock.json`. If the hash changes, a new review
+  is required.
 
 ## 5. Quality and task management
 
 - No commit with red checks; no merge without green checks.
+- **Spec before code:** every coding session follows the order
+  specification → contract → test → implementation. Before the first line
+  of code the specification exists in [docs/SPECS.md](docs/SPECS.md) — for
+  a behaviour change the spec delta — and the task names it via `--ref`.
+  No implementation lane starts without a specification; code without a
+  specification is a process finding. Details:
+  [docs/workflow.md](docs/workflow.md) section 9.
 - Quality and tools: [docs/quality.md](docs/quality.md).
 - Task management: [docs/task-management.md](docs/task-management.md).
 - Write authority of the roles: [docs/workflow.md](docs/workflow.md)
@@ -465,6 +482,9 @@ folder's `codemap.md`.
 - [docs/task-management.md](docs/task-management.md) — task management
 - [docs/project-start.md](docs/project-start.md) — project start and gates
 - [docs/testing.md](docs/testing.md) — test strategy and proofs
+- [docs/communication.md](docs/communication.md) — agent-bus communication
+  and handover
+- [docs/skills-review.md](docs/skills-review.md) — skill review register
 - [docs/observability.md](docs/observability.md) — observability
 - [docs/pdr/README.md](docs/pdr/README.md) — product decision records
 - [docs/lsp.md](docs/lsp.md) — language server and OpenCode configuration
