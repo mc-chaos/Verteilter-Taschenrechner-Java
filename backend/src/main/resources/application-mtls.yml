@@ -1,6 +1,0 @@
-app:
-  operators:
-    add: https://operator-add:8082
-    sub: https://operator-sub:8082
-    mul: https://operator-mul:8082
-    div: https://operator-div:8082
