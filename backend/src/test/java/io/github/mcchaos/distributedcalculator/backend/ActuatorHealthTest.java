@@ -1,34 +1,79 @@
 package io.github.mcchaos.distributedcalculator.backend;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
+import org.springframework.boot.test.web.server.LocalManagementPort;
+import org.springframework.boot.test.web.server.LocalServerPort;
 
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:actuator-health-backend;DB_CLOSE_DELAY=-1",
-        "spring.datasource.username=sa",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "management.health.jms.enabled=false",
-        "management.tracing.enabled=false"
-})
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {"management.server.port=0"})
 class ActuatorHealthTest {
 
-    @Autowired
-    private WebApplicationContext context;
+    private static final String LOOPBACK_HOST = InetAddress.getLoopbackAddress().getHostAddress();
+
+    @LocalServerPort
+    private int serverPort;
+
+    @LocalManagementPort
+    private int managementPort;
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .build();
+
+    private HttpResponse<String> get(int port, String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://" + LOOPBACK_HOST + ":" + port + path))
+                .timeout(Duration.ofSeconds(5))
+                .GET()
+                .build();
+        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    }
 
     @Test
-    void actuatorHealthIsUp() throws Exception {
-        MockMvc mockMvc = MockMvcBuilders.webAppContextSetup(context).build();
+    void managementPortDiffersFromApplicationPort() {
+        assertThat(managementPort).isNotZero().isNotEqualTo(serverPort);
+    }
 
-        mockMvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+    @Test
+    void healthOnManagementPortReturnsStatusOnlyUp() throws Exception {
+        HttpResponse<String> response = get(managementPort, "/actuator/health");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("\"status\":\"UP\"")
+                .doesNotContain("\"details\"")
+                .doesNotContain("\"components\"");
+    }
+
+    @Test
+    void infoIsNotExposedOnManagementPort() throws Exception {
+        HttpResponse<String> response = get(managementPort, "/actuator/info");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void actuatorIsNotExposedOnApplicationPort() throws Exception {
+        HttpResponse<String> response = get(serverPort, "/actuator/health");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void noHandwrittenHealthEndpointOnApplicationPort() throws Exception {
+        HttpResponse<String> response = get(serverPort, "/health");
+
+        assertThat(response.statusCode()).isEqualTo(404);
     }
 }

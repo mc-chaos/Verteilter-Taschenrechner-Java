@@ -62,9 +62,9 @@ The public policy for reporting vulnerabilities is the root
 - The compose stack reads its operator values from the process
   environment, usually loaded from `.operator-env` in the project root:
   unversioned, mode 600, listed in `.gitignore`, never committed and
-  never copied into documentation. Only variable names are documented
-  ([../config/operator-env/README.md](../config/operator-env/README.md));
-  agents do not read the file's values.
+  never copied into documentation. Only variable names were documented;
+  the operator-env README was removed in Restart v2. Agents do not read
+  the file's values.
 - IdP client secrets, the IdP admin API key and the step-ca material
   (CA password, provisioner key) are not environment variables: they
   live in the gitignored `secrets/` tree and reach containers only

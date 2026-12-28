@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.1</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -17,87 +17,16 @@
     <packaging>pom</packaging>
 
     <name>distributed-calculator</name>
+    <description>Distributed Calculator</description>
 
     <modules>
         <module>contract</module>
         <module>backend</module>
         <module>frontend</module>
-        <module>backend/operator-service</module>
     </modules>
 
     <properties>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
-        <spring-boot.version>4.2.1</spring-boot.version>
-        <!-- Bridges Logback events into the OpenTelemetry log SDK provided by
-             Spring Boot, so exported log records carry the active trace. -->
-        <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
-        <jacoco.version>0.8.16</jacoco.version>
     </properties>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>io.github.mcchaos</groupId>
-                <artifactId>contract</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-web</artifactId>
-                <version>${spring-boot.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-test</artifactId>
-                <version>${spring-boot.version}</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>io.opentelemetry.instrumentation</groupId>
-                <artifactId>opentelemetry-logback-appender-1.0</artifactId>
-                <version>${opentelemetry-logback-appender.version}</version>
-            </dependency>
-            <!-- The logback appender pulls an old api-incubator; it must match
-                 the OpenTelemetry API/SDK version managed by Spring Boot. -->
-            <dependency>
-                <groupId>io.opentelemetry</groupId>
-                <artifactId>opentelemetry-api-incubator</artifactId>
-                <version>${opentelemetry.version}-alpha</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-                <version>${jacoco.version}</version>
-                <executions>
-                    <execution>
-                        <id>prepare-agent</id>
-                        <goals>
-                            <goal>prepare-agent</goal>
-                        </goals>
-                    </execution>
-                    <execution>
-                        <id>report</id>
-                        <phase>test</phase>
-                        <goals>
-                            <goal>report</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-        </plugins>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-maven-plugin</artifactId>
-                </plugin>
-            </plugins>
-        </pluginManagement>
-    </build>
 </project>

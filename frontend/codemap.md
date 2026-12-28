@@ -1,20 +1,14 @@
-# frontend/
+# frontend/ - Spring Boot frontend
 
-## Responsibility
-Maven module of the frontend service: a Spring Boot web application that exposes the REST API for the WebUI, forwards calculation requests one-way over SOAP to the backend, consumes the asynchronous reply from Artemis and reads the stored calculations from H2.
+Maven module `frontend` (artifactId `frontend`) for the frontend service of the Distributed Calculator. In the Restart v2 scaffold it contains the Spring Boot application with a status-only actuator health endpoint on a separate internal management port.
 
-## Design
-- Spring Boot application (`FrontendApplication`) with component scanning over the `frontend` package tree.
-- Layered packages: `api` (REST controllers, JSON models, error mapping), `validation` (input rules), `soap` (outbound SOAP client), `reply` (JMS reply consumer), `pending` (in-memory correlation store), `history` (JDBC read access), `cleanup` (manual maintenance CLI), `config` (servlet filter).
-- Asynchronous request/response pattern: `POST /api/calculate` returns a correlation ID immediately; the result is polled via `GET /api/results/{correlationId}`.
-- The `contract` module supplies shared SOAP/JMS constants.
+## Contents
 
-## Flow
-- WebUI JSON in → `CalculationController` → `CalculationInputValidator` → `ReplyConsumer.arm` + `SoapCalculationClient.send` (SOAP to backend) → correlation ID out.
-- Backend reply → Artemis queue `calculator.results` → `ReplyConsumer` → `PendingResults.complete` → polled by `CalculationController.result`.
-- H2 `calculation` table → `HistoryRepository` → `GET /api/history`.
+- `pom.xml` - module POM with dependencies on `contract`, Spring Web, Actuator and the Spring Boot test starter.
+- `src/main/java/io/github/mcchaos/distributedcalculator/frontend/FrontendApplication.java` - Spring Boot application entry point.
+- `src/main/resources/application.yml` - application port 8080, management port 9080, only `health` exposed, `show-details: never` and `show-components: never`.
+- `src/test/java/io/github/mcchaos/distributedcalculator/frontend/ActuatorHealthTest.java` - tests that health answers status-only on the management port and that `/actuator/info`, `/actuator/health` on the application port and `/health` are not exposed.
 
-## Integration
-- Depends on the `contract` module, Spring Web MVC, Actuator, Web Services (SAAJ), Artemis JMS, Data JDBC, H2 and Micrometer/OTLP tracing.
-- Packaged as an executable Spring Boot jar (`spring-boot-maven-plugin`); configuration in `src/main/resources/application.yml`.
-- Consumed by the WebUI; depends on the backend SOAP endpoint, Artemis broker, H2 database and OTLP collector.
+## Boundaries
+
+REST API, validation, SOAP client, session handling and history reads follow in later tasks.

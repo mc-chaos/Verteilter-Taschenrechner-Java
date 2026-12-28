@@ -38,7 +38,13 @@ jobs:
       - name: WebUI JavaScript tests
         run: |
           node --version
-          node --test tests/unit/webui/*.test.mjs
+          shopt -s nullglob
+          tests=(tests/unit/webui/*.test.mjs)
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "no WebUI JavaScript tests yet - skipped"
+          else
+            node --test "${tests[@]}"
+          fi
 
       - name: Upload JaCoCo coverage report
         if: always()
