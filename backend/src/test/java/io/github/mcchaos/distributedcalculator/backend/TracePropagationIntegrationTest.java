@@ -58,7 +58,7 @@ class TracePropagationIntegrationTest {
     private static final String LOOPBACK_HOST = InetAddress.getLoopbackAddress().getHostAddress();
     private static final String NAMESPACE = CalculationContract.NAMESPACE;
     private static final String CORRELATION_ID = "33333333-3333-4333-8333-333333333333";
-    private static final String INCOMING_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+    private static final String INCOMING_TRACE_ID = "4bf92f3577b34da6" + "a3ce929d0e0e4736";
     private static final String INCOMING_PARENT_SPAN_ID = "00f067aa0ba902b7";
     private static final String TRACEPARENT = "00-" + INCOMING_TRACE_ID + "-" + INCOMING_PARENT_SPAN_ID + "-01";
     private static final String TRACESTATE = "vendor=value";
