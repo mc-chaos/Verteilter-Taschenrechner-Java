@@ -20,7 +20,10 @@ with `contract`, `backend` and `frontend`, Spring Boot health endpoints on
 internal management ports, Maven Wrapper 3.10.3 and a base
 `podman-compose.yml`. Product functionality is added in later tasks. Task
 TASK-156.3.1 added the SOAP contract DTOs and the hand-maintained WSDL
-(`contract/src/main/resources/ws/calculator.wsdl`).
+(`contract/src/main/resources/ws/calculator.wsdl`). Task TASK-156.3.2
+added the backend walking skeleton: one-way SOAP endpoint `/ws`,
+calculation rules, H2 persistence, Artemis reply and W3C trace
+propagation.
 
 ## Root assets
 
@@ -43,7 +46,7 @@ TASK-156.3.1 added the SOAP contract DTOs and the hand-maintained WSDL
 | Directory | Responsibility | Link |
 |-----------|----------------|------|
 | `contract/` | Shared contract module with protocol constants, SOAP message DTOs and hand-maintained WSDL. | [contract/codemap.md](contract/codemap.md) |
-| `backend/` | Spring Boot backend application scaffold with status-only health on internal management port 9082. | [backend/codemap.md](backend/codemap.md) |
+| `backend/` | Spring Boot backend walking skeleton: one-way SOAP endpoint `/ws`, calculation rules, H2 persistence, Artemis reply and trace propagation. | [backend/codemap.md](backend/codemap.md) |
 | `frontend/` | Spring Boot frontend application scaffold with status-only health on internal management port 9080. | [frontend/codemap.md](frontend/codemap.md) |
 | `docs/` | Project documentation, specifications, ADRs, PDRs and workflow rules. | [docs/codemap.md](docs/codemap.md) |
 | `backlog/` | Backlog tasks and milestones. | `backlog/` |

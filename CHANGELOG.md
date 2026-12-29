@@ -10,6 +10,27 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Backend walking-skeleton slice (TASK-156.3.2): one-way SOAP endpoint
+  `calculate` at `/ws` serving the hand-maintained WSDL; the contract
+  gains `CalculationResponse` and constants for the reply queue,
+  operators, W3C trace headers, the `error` flag and the generic error
+  codes `INVALID_OPERAND` and `DIVISION_BY_ZERO`. `CalculationService`
+  computes with `BigInteger`, truncates integer division toward zero,
+  rejects zero operands with `INVALID_OPERAND`, keeps the defensive
+  divisor guard with `DIVISION_BY_ZERO` and does not enforce an operand
+  length (FR-34). An H2 `calculation` table initialised on startup stores
+  `done` and `error` rows with a unique correlation ID and a nullable
+  `owner` until M4 authentication; the backend persists before it
+  publishes the XML reply `calculationResponse` to the Artemis queue
+  `calculator.results` with `JMSCorrelationID`, a boolean `error`
+  property and a 4 s TTL. The `calculate` span continues an incoming W3C
+  `traceparent`/`tracestate` with the `correlationId` attribute and
+  publishes the reply inside the span. SOAP faults stay generic: a
+  protocol error before acceptance yields a client fault, an unexpected
+  endpoint error a server fault, both without internals and with no
+  write or reply on the protocol path. The server SAAJ message factory
+  is capped at 1 MB with XXE, parameter-entity and XInclude guards
+  covered by tests.
 - Shared SOAP contract slice (TASK-156.3.1): `CalculationContract` gains
   `OPERATION = "calculate"` and `CORRELATION_HEADER = "correlationId"`, plus
   the JAXB-annotated DTOs `CalculationRequest` (`a`, `b`, `operator`) and

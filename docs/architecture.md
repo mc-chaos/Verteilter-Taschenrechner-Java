@@ -12,9 +12,16 @@ to the Rauthy identity provider, whose login page is the sign-in page. The
 frontend exposes the REST API, validates input, sends the calculation
 one-way over SOAP (correlation ID in the SOAP header) to the backend, and
 reads the current result from Artemis and the per-user history from H2. The
-backend computes, writes H2 and Artemis, and since M3 dispatches each
-calculation to a stateless per-operator microservice over an internal
-HTTP/JSON hop.
+backend computes, writes H2 and Artemis; the earlier M3 design adds a
+dispatch to stateless per-operator microservices over an internal
+HTTP/JSON hop, which is not part of the current Restart v2 slice.
+
+**Restart v2 status.** All calculator software was removed on 2026-12-28
+and rebuilt from the specification. The only implemented product slice so
+far is the backend walking skeleton (TASK-156.3.2) with its contract; the
+frontend, operator services, IdP, TLS termination and collector described
+in sections 3 to 8 are target architecture from the earlier milestones
+and are not present in the current checkout.
 
 It is a Java 25 Maven multi-module project (modules `contract`, `backend`,
 `frontend` and `backend/operator-service`) built on Spring Boot 4.2.0. The
@@ -71,7 +78,7 @@ otel-collector --> otel-tui / otel-mcp (host)
 | step-ca | CA with a JWK provisioner (no ACME); issues about 24 h leaf certificates | step-ca 0.28.1 |
 | IdP | Login page, OIDC endpoints, three users, two roles | Rauthy 0.38.3 |
 | frontend | REST API, input validation, SOAP client, JMS reply consumer, H2 reader, BFF session, token exchange, OTLP token endpoint | Spring Boot 4.2.0 |
-| backend | SOAP endpoint `calculate`, computation, H2/Artemis writes, router to the operator services, owner enforcement | Spring Boot 4.2.0 |
+| backend | One-way SOAP endpoint `calculate` at `/ws`, `BigInteger` computation, H2 persistence, Artemis reply publish; router and owner enforcement are target design | Spring Boot 4.2.0 |
 | `operator-add/sub/mul/div` | One stateless operator per instance, selected by `CALCULATOR_OPERATOR` | Spring Boot 4.2.0 |
 | H2 | Calculation history in TCP server mode with a restricted frontend role | H2 2.5.252 |
 | Artemis | Broker carrying the current result on the reply queue | ActiveMQ Artemis 2.57.0 |
@@ -83,9 +90,9 @@ Component packages (from the generated codemaps):
 - `frontend`: `api` (REST layer), `validation`, `soap` (outbound client and
   token exchange), `reply` (JMS consumer), `pending` (in-memory in-flight
   store), `history` (H2 read access), `cleanup`, `config`, `session`, `otlp`.
-- `backend`: `ws` (SOAP endpoint and servlet/WSDL configuration),
-  `calculation` (validation, arithmetic, persistence, local/remote
-  dispatch), `reply` (JMS publish).
+- `backend`: `ws` (SOAP endpoint, one-way dispatcher servlet, WSDL
+  configuration, generic fault resolver), `calculation` (arithmetic and
+  H2 persistence), `reply` (JMS reply publisher).
 - `contract`: protocol constants and the exchanged request/response DTOs.
 
 ### Services view
@@ -107,6 +114,46 @@ The WebUI is static and makes no authorization decision; every
 this picture is in
 [Security architecture and threat model](security-architecture.md).
 
+### Backend walking skeleton (Restart v2)
+
+The implemented backend slice (TASK-156.3.2) covers the SOAP contract and
+the local calculation path:
+
+- **Endpoint:** one-way operation `calculate` at `POST /ws` (SOAP 1.1,
+  namespace `urn:mcchaos:calculator`, element `calculationRequest`). The
+  hand-maintained WSDL is served from
+  `contract/src/main/resources/ws/calculator.wsdl`. An accepted request
+  answers HTTP `200` with no SOAP response element; the Spring WS default
+  `202` is mapped to `200`.
+- **Protocol headers:** `correlationId` is required in the SOAP header; a
+  missing or blank value is rejected before any write. Optional
+  `traceparent` and `tracestate` headers continue the incoming W3C trace.
+- **Calculation rules:** `CalculationService` parses the operands as
+  `BigInteger`; operands must match `-?[0-9]+` and the operator must be
+  one of `add`, `sub`, `mul`, `div`. Integer division truncates toward
+  zero. A zero operand is rejected with `INVALID_OPERAND`; the defensive
+  divisor guard returns `DIVISION_BY_ZERO`. The backend does not enforce
+  an operand length limit (FR-34).
+- **Persistence and reply:** the endpoint computes, writes the row and
+  only then publishes the reply, so a failed insert never produces a
+  reply. `CalculationRepository` stores `done` or `error` rows in the H2
+  `calculation` table (schema initialised on startup) with a unique
+  `correlation_id` and `owner = null` until M4 authentication. The reply
+  is a JMS `TextMessage` with the XML root `calculationResponse` in the
+  contract namespace (either `result` or `errorCode`), sent to
+  `calculator.results` with `JMSCorrelationID` set to the correlation ID,
+  the boolean property `error` and a 4 s TTL.
+- **SOAP faults:** a `ProtocolException` (missing or blank correlation
+  ID, non-SOAP request) becomes a generic client fault `Invalid request`;
+  any other endpoint exception becomes a generic server fault
+  `Internal error`. Neither exposes internals; a protocol error writes
+  nothing and publishes no reply.
+- **Message hardening:** `WebServiceConfig` installs a
+  `SaajSoapMessageFactory` with a 1 MB maximum message size; SAAJ
+  rejects DOCTYPE and external entities and leaves XInclude unprocessed.
+  `WebServiceConfigMessageFactoryTest` covers the size limit, external
+  general and parameter entities, XInclude and a small-message control.
+
 ## 5. Data model
 
 **Entities:** one table, `calculation`
@@ -118,18 +165,21 @@ this picture is in
 | `a`, `b` | `VARCHAR(255)` | operands as decimal strings, not null |
 | `operator` | `VARCHAR(8)` | `add`, `sub`, `mul`, `div` |
 | `result` | `VARCHAR(255)` | nullable, `null` for an `error` row |
-| `created_at` | `TIMESTAMP` | default current timestamp |
-| `owner` | `VARCHAR(255)` | token `sub`, not null |
-| `status` | `VARCHAR(255)` | `done`, `error` or `timeout` |
+| `created_at` | `TIMESTAMP` | write time set on insert |
+| `owner` | `VARCHAR(255)` | nullable; `null` until M4 authentication binds the token `sub` |
+| `status` | `VARCHAR(255)` | `done`, `error` (backend slice) or `timeout` (frontend) |
 | `correlation_id` | `VARCHAR(255)` | not null, unique |
 | `error_code` | `VARCHAR(255)` | generic code for error rows |
 | `resolved_at` | `TIMESTAMP` | stamps the resolution decision |
 
 - **Relationships:** no foreign keys; the per-user view is derived from
   `owner`, the admin union from the admin flag of the caller.
-- **Persistence:** H2 in TCP server mode; the backend owns the schema, the
-  frontend uses the restricted `FRONTEND_CALC` role and may write only
-  timeout rows. Details and the read rule:
+- **Persistence:** the backend owns the schema and initialises it from
+  `backend/src/main/resources/schema.sql` on startup. In the Restart v2
+  slice the default datasource is in-memory H2
+  (`jdbc:h2:mem:calculator`); H2 in TCP server mode with the restricted
+  `FRONTEND_CALC` role and timeout-row writes by the frontend is target
+  design. Details and the read rule:
   [per-user history design](design-per-user-history-and-test-design.md).
 - **Retention:** the newest 10 entries per non-admin owner, all admin
   entries; the cleanup job is a dry-run by default and deletes only with
@@ -146,16 +196,16 @@ this picture is in
 | `GET /api/csrf` | HTTP/JSON | CSRF header name, parameter name and token |
 | `POST /logout` | HTTP | Ends the application session and redirects to the IdP end-session endpoint with `id_token_hint` |
 | `POST /api/otlp-token` | HTTP/JSON | Short-lived OTLP browser token with its own audience |
-| `calculate` | SOAP/XML, one-way | frontend to backend, namespace `urn:mcchaos:calculator`, element `calculationRequest`, correlation ID in the SOAP header |
-| Reply message | JMS | Queue `calculator.results`, selector on the correlation ID, 4 s TTL |
+| `calculate` | SOAP/XML, one-way | frontend to backend at `/ws`, namespace `urn:mcchaos:calculator`, element `calculationRequest`, `correlationId` and optional `traceparent`/`tracestate` in the SOAP header |
+| Reply message | JMS | Queue `calculator.results`, XML `calculationResponse`, selector on `JMSCorrelationID`, boolean `error` property, 4 s TTL |
 | `POST /calculate` | HTTP/JSON | backend to operator service, payload `{a,b,operator}`, 1 s connect and read timeout |
 | `/otlp/` | OTLP/HTTP | browser to collector via nginx with a Bearer token for the collector audience |
 | OIDC endpoints | HTTP | browser and services to Rauthy through nginx, only the required paths exposed |
 
 The shared SOAP contract lives in
 `contract/src/main/java/io/github/mcchaos/distributedcalculator/contract/`
-(`CalculationContract`, `CalculationRequest`, `CorrelationHeader`), with the
-hand-maintained WSDL at
+(`CalculationContract`, `CalculationRequest`, `CalculationResponse`,
+`CorrelationHeader`), with the hand-maintained WSDL at
 `contract/src/main/resources/ws/calculator.wsdl` (namespace
 `urn:mcchaos:calculator`, one-way operation `calculate`).
 

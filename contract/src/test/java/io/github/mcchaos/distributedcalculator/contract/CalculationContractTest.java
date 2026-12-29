@@ -37,4 +37,34 @@ class CalculationContractTest {
     void correlationHeaderIsCorrelationId() {
         assertThat(CalculationContract.CORRELATION_HEADER).isEqualTo("correlationId");
     }
+
+    @Test
+    void responseElementIsCalculationResponse() {
+        assertThat(CalculationContract.RESPONSE_ELEMENT).isEqualTo("calculationResponse");
+    }
+
+    @Test
+    void errorFlagPropertyIsError() {
+        assertThat(CalculationContract.ERROR_FLAG_PROPERTY).isEqualTo("error");
+    }
+
+    @Test
+    void traceparentHeaderIsFixed() {
+        assertThat(CalculationContract.TRACEPARENT_HEADER).isEqualTo("traceparent");
+    }
+
+    @Test
+    void tracestateHeaderIsFixed() {
+        assertThat(CalculationContract.TRACESTATE_HEADER).isEqualTo("tracestate");
+    }
+
+    @Test
+    void invalidOperandErrorCodeIsFixed() {
+        assertThat(CalculationContract.ERROR_INVALID_OPERAND).isEqualTo("INVALID_OPERAND");
+    }
+
+    @Test
+    void divisionByZeroErrorCodeIsFixed() {
+        assertThat(CalculationContract.ERROR_DIVISION_BY_ZERO).isEqualTo("DIVISION_BY_ZERO");
+    }
 }

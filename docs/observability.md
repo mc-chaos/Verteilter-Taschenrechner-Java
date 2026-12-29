@@ -88,6 +88,13 @@ records carry the trace and span IDs of the active request; the `traceId` and
 `spanId` MDC keys are kept as attributes as well. A log entry is thus
 assignable to its trace without logging request content.
 
+The backend applies the same rule to the SOAP hop: `calculate` reads the
+optional W3C `traceparent` and `tracestate` SOAP headers, continues the
+incoming trace as a server span named `calculate` with the `correlationId`
+attribute, and persists and publishes the Artemis reply inside that span.
+Without a valid `traceparent` the span starts a new trace
+(`TracePropagationIntegrationTest`).
+
 ## 7. Observability-driven testing
 
 Observability-driven testing treats produced telemetry as a test quantity.
