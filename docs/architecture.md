@@ -17,11 +17,12 @@ dispatch to stateless per-operator microservices over an internal
 HTTP/JSON hop, which is not part of the current Restart v2 slice.
 
 **Restart v2 status.** All calculator software was removed on 2026-12-28
-and rebuilt from the specification. The only implemented product slice so
-far is the backend walking skeleton (TASK-156.3.2) with its contract; the
-frontend, operator services, IdP, TLS termination and collector described
-in sections 3 to 8 are target architecture from the earlier milestones
-and are not present in the current checkout.
+and rebuilt from the specification. The implemented product slices are
+the backend walking skeleton (TASK-156.3.2) and the frontend walking
+skeleton (TASK-156.3.3); the WebUI, operator services, IdP, TLS
+termination, collector and compose stack described in sections 3 to 8 are
+target architecture from the earlier milestones and are not present in
+the current checkout.
 
 It is a Java 25 Maven multi-module project (modules `contract`, `backend`,
 `frontend` and `backend/operator-service`) built on Spring Boot 4.2.0. The
@@ -154,6 +155,59 @@ the local calculation path:
   `WebServiceConfigMessageFactoryTest` covers the size limit, external
   general and parameter entities, XInclude and a small-message control.
 
+### Frontend walking skeleton (Restart v2)
+
+The implemented frontend slice (TASK-156.3.3) adds the REST API, the
+outbound SOAP client, the JMS reply consumer, the in-memory pending store
+and the H2 reader and timeout-row writer:
+
+- **REST validation:** `InputValidator` reads `a`, `b` and `operator` as
+  JSON strings from an object body. Operators are allow-listed (`add`,
+  `sub`, `mul`, `div`); operands must match `-?[0-9]+`, contain at most
+  100 digits and must not be zero. Errors are `400` with `{code,
+  message}` and the generic codes `INVALID_REQUEST`, `UNKNOWN_OPERATOR`,
+  `INVALID_OPERAND` and `OPERAND_TOO_LONG`; nothing is sent, written or
+  published. Accepted requests get a UUID correlation ID and
+  `202 {correlationId}`.
+- **SOAP client:** `SoapClient` builds a SOAP 1.1 envelope with SAAJ
+  against the contract namespace (`calculationRequest`, `a`, `b`,
+  `operator`) and posts it to the backend base URI plus `/ws` with the
+  `correlationId` header and optional `traceparent`/`tracestate`
+  headers. It uses a 2 s connect and 5 s request timeout and requires
+  HTTP `200`. A non-200 response or transport failure aborts the armed
+  reply consumer, removes the pending entry and answers a generic `503`
+  without writing a row.
+- **Reply consumer:** `ReplyConsumer` opens one JMS connection, session
+  and consumer per request before the SOAP send. The consumer selects on
+  `JMSCorrelationID` on `calculator.results` and waits on a daemon
+  executor until the reply arrives or the deadline expires. The reply
+  must be a `TextMessage` whose XML root is `calculationResponse` in the
+  contract namespace; `ReplyXmlParser` disables DTD, XXE and external
+  entities, caps the message at 1 MB and treats malformed content as no
+  reply.
+- **Timeout and persistence:** the deadline is `calculator.reply-timeout`
+  (default `4s`). On expiry the in-memory entry becomes `TIMEOUT` and
+  `HistoryRepository.saveTimeout` inserts a `timeout` row (`result` and
+  `owner` null, `error_code` `TIMEOUT`, `resolved_at` set); an existing
+  row for the same correlation ID is superseded to `timeout`. Late
+  replies are ignored. A `timeout` entry stays readable for the 60 s grace
+  period, a sweep removes resolved in-memory entries every 5 s, and after
+  the grace period `GET /api/results/{correlationId}` answers `404` for a
+  timeout entry. Stored `done` and `error` rows remain readable.
+- **Results and history:** `GET /api/results/{correlationId}` answers
+  from the in-memory snapshot first (`202` pending, `200` with
+  `{status, result, errorCode}` resolved) and then from the stored row.
+  `GET /api/history` returns the newest 10 rows ordered by `id`
+  descending with `{id,a,b,operator,result,status,correlationId,owner}`.
+  H2 read failures answer a generic `503`.
+- **Schema and scope:** the frontend does not initialise a schema in
+  production (`spring.sql.init.mode: never`);
+  `frontend/src/test/resources/schema.sql` is a test copy of the backend
+  schema. The slice has no authentication, session, owner filter or
+  token exchange yet, no WebUI and no compose services. Open for later
+  slices: M4 session and token propagation, owner-aware reads, the WebUI
+  and compose integration.
+
 ## 5. Data model
 
 **Entities:** one table, `calculation`
@@ -169,7 +223,7 @@ the local calculation path:
 | `owner` | `VARCHAR(255)` | nullable; `null` until M4 authentication binds the token `sub` |
 | `status` | `VARCHAR(255)` | `done`, `error` (backend slice) or `timeout` (frontend) |
 | `correlation_id` | `VARCHAR(255)` | not null, unique |
-| `error_code` | `VARCHAR(255)` | generic code for error rows |
+| `error_code` | `VARCHAR(255)` | generic code for error and timeout rows |
 | `resolved_at` | `TIMESTAMP` | stamps the resolution decision |
 
 - **Relationships:** no foreign keys; the per-user view is derived from
@@ -177,9 +231,11 @@ the local calculation path:
 - **Persistence:** the backend owns the schema and initialises it from
   `backend/src/main/resources/schema.sql` on startup. In the Restart v2
   slice the default datasource is in-memory H2
-  (`jdbc:h2:mem:calculator`); H2 in TCP server mode with the restricted
-  `FRONTEND_CALC` role and timeout-row writes by the frontend is target
-  design. Details and the read rule:
+  (`jdbc:h2:mem:calculator`). The frontend keeps only a test copy of the
+  schema (`frontend/src/test/resources/schema.sql`), leaves
+  `spring.sql.init.mode` at `never` in production and writes timeout rows
+  into the same table. H2 in TCP server mode with the restricted
+  `FRONTEND_CALC` role is target design. Details and the read rule:
   [per-user history design](design-per-user-history-and-test-design.md).
 - **Retention:** the newest 10 entries per non-admin owner, all admin
   entries; the cleanup job is a dry-run by default and deletes only with
@@ -201,6 +257,10 @@ the local calculation path:
 | `POST /calculate` | HTTP/JSON | backend to operator service, payload `{a,b,operator}`, 1 s connect and read timeout |
 | `/otlp/` | OTLP/HTTP | browser to collector via nginx with a Bearer token for the collector audience |
 | OIDC endpoints | HTTP | browser and services to Rauthy through nginx, only the required paths exposed |
+
+Only `POST /api/calculate`, `GET /api/results/{correlationId}` and
+`GET /api/history` are implemented in the Restart v2 frontend skeleton;
+they run without authentication, session or owner filter.
 
 The shared SOAP contract lives in
 `contract/src/main/java/io/github/mcchaos/distributedcalculator/contract/`

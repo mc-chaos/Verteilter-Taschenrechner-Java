@@ -23,7 +23,30 @@ TASK-156.3.1 added the SOAP contract DTOs and the hand-maintained WSDL
 (`contract/src/main/resources/ws/calculator.wsdl`). Task TASK-156.3.2
 added the backend walking skeleton: one-way SOAP endpoint `/ws`,
 calculation rules, H2 persistence, Artemis reply and W3C trace
-propagation.
+propagation. Task TASK-156.3.3 added the frontend walking skeleton: REST
+API (`POST /api/calculate`, `GET /api/results/{correlationId}`,
+`GET /api/history`), input validation, outbound one-way SOAP client,
+per-request Artemis reply consumer, in-memory pending store with timeout
+handling and H2 reads plus timeout-row writes; authentication, WebUI and
+compose integration follow in later slices.
+
+## Data flow (Restart v2 slices)
+
+- **Calculate:** browser/client calls `frontend` `POST /api/calculate`
+  (REST validation); frontend SOAP client calls `backend` one-way SOAP
+  endpoint `/ws`; backend inserts the H2 `calculation` row and publishes
+  an Artemis reply to `calculator.results` (`JMSCorrelationID`); the
+  frontend per-request reply consumer completes the in-memory pending
+  store.
+- **Result polling:** browser/client calls `frontend`
+  `GET /api/results/{correlationId}`; the frontend checks the pending
+  store first (`pending`/`done`/`error`/`timeout`), then the stored H2
+  row; timeout expiry persists a `timeout` row.
+- **Stored rows listing:** browser/client calls `frontend`
+  `GET /api/history`; the frontend reads the newest 10 H2 rows.
+- **Trace:** W3C `traceparent`/`tracestate` propagate from the REST
+  request through the frontend spans (`calculate`, `soap-send`) as SOAP
+  headers into the backend span.
 
 ## Root assets
 
@@ -47,7 +70,7 @@ propagation.
 |-----------|----------------|------|
 | `contract/` | Shared contract module with protocol constants, SOAP message DTOs and hand-maintained WSDL. | [contract/codemap.md](contract/codemap.md) |
 | `backend/` | Spring Boot backend walking skeleton: one-way SOAP endpoint `/ws`, calculation rules, H2 persistence, Artemis reply and trace propagation. | [backend/codemap.md](backend/codemap.md) |
-| `frontend/` | Spring Boot frontend application scaffold with status-only health on internal management port 9080. | [frontend/codemap.md](frontend/codemap.md) |
+| `frontend/` | Spring Boot frontend walking skeleton: REST API (`/api/calculate`, `/api/results/{correlationId}`, `/api/history`), validation, SOAP client, Artemis reply consumer, pending store, H2 read and timeout-row write, health on internal management port 9080. | [frontend/codemap.md](frontend/codemap.md) |
 | `docs/` | Project documentation, specifications, ADRs, PDRs and workflow rules. | [docs/codemap.md](docs/codemap.md) |
 | `backlog/` | Backlog tasks and milestones. | `backlog/` |
 | `.github/` | CI workflows and repository templates. | `.github/` |

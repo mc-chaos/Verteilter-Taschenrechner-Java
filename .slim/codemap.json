@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "1.0.0",
-    "last_run": "2026-12-28T15:45:00.000Z",
+    "last_run": "2026-12-29T14:00:00.000Z",
     "root": "/home/sbrechmann/opencode/opencode-slim-test/Verteilter-Taschenrechner-Java",
     "include_patterns": [
       "**/*.java",
@@ -18,6 +18,150 @@
       "**/node_modules/**"
     ],
     "exceptions": []
+  },
+  "modules": {
+    "contract": {
+      "codemap": "contract/codemap.md",
+      "purpose": "Shared protocol constants, SOAP message DTOs and hand-maintained WSDL.",
+      "packages": [],
+      "files": {
+        "src/main/java/io/github/mcchaos/distributedcalculator/contract": [
+          "CalculationContract",
+          "CalculationRequest",
+          "CalculationResponse",
+          "CorrelationHeader"
+        ]
+      },
+      "resources": [
+        "src/main/resources/ws/calculator.wsdl"
+      ]
+    },
+    "backend": {
+      "codemap": "backend/codemap.md",
+      "purpose": "Spring Boot backend walking skeleton: one-way SOAP endpoint /ws, calculation rules, H2 persistence, Artemis reply and trace propagation.",
+      "entry_point": "src/main/java/io/github/mcchaos/distributedcalculator/backend/BackendApplication.java",
+      "packages": {
+        "calculation": [
+          "CalculationService",
+          "CalculationRepository"
+        ],
+        "reply": [
+          "ReplyPublisher"
+        ],
+        "ws": [
+          "CalculationEndpoint",
+          "WebServiceConfig",
+          "OneWayMessageDispatcherServlet",
+          "GenericFaultResolver",
+          "ProtocolException"
+        ]
+      },
+      "resources": [
+        "src/main/resources/application.yml",
+        "src/main/resources/schema.sql"
+      ]
+    },
+    "frontend": {
+      "codemap": "frontend/codemap.md",
+      "purpose": "Spring Boot frontend walking skeleton: REST API, validation, SOAP client, Artemis reply consumer, pending store, H2 reads and timeout-row writes.",
+      "entry_point": "src/main/java/io/github/mcchaos/distributedcalculator/frontend/FrontendApplication.java",
+      "packages": {
+        "api": [
+          "ApiModels",
+          "CalculationController",
+          "HistoryController"
+        ],
+        "config": [
+          "FrontendProperties"
+        ],
+        "history": [
+          "HistoryRepository",
+          "HistoryRow",
+          "StoredResult"
+        ],
+        "pending": [
+          "PendingResults"
+        ],
+        "reply": [
+          "ReplyConsumer",
+          "ReplyUnavailableException",
+          "ReplyXmlParser"
+        ],
+        "soap": [
+          "SoapClient",
+          "SoapClientException"
+        ],
+        "validation": [
+          "InputValidator",
+          "InvalidRequestException",
+          "ValidCalculation"
+        ]
+      },
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/api/calculate",
+          "status": [202, 400, 503]
+        },
+        {
+          "method": "GET",
+          "path": "/api/results/{correlationId}",
+          "status": [200, 202, 404, 503]
+        },
+        {
+          "method": "GET",
+          "path": "/api/history",
+          "status": [200, 503]
+        }
+      ],
+      "resources": [
+        "src/main/resources/application.yml"
+      ],
+      "test_resources": [
+        "src/test/resources/schema.sql"
+      ],
+      "config": {
+        "application_port": 8080,
+        "management_port": 9080,
+        "datasource_default": "jdbc:h2:mem:frontend",
+        "sql_init_mode": "never",
+        "artemis_mode_default": "native",
+        "artemis_queue": "calculator.results",
+        "backend_uri_property": "calculator.backend.uri",
+        "reply_timeout_property": "calculator.reply-timeout"
+      },
+      "data_flow": [
+        "REST POST /api/calculate -> InputValidator -> ReplyConsumer arm -> SoapClient send to backend /ws",
+        "backend reply on Artemis calculator.results -> ReplyConsumer -> ReplyXmlParser -> PendingResults",
+        "GET /api/results/{correlationId} -> PendingResults -> HistoryRepository fallback",
+        "GET /api/history reads HistoryRepository newest 10 rows",
+        "reply timeout -> PendingResults TIMEOUT -> HistoryRepository.saveTimeout"
+      ],
+      "tests": {
+        "root": [
+          "ActuatorHealthTest",
+          "TracePropagationIntegrationTest"
+        ],
+        "api": [
+          "CalculationApiIntegrationTest",
+          "CalculationShortTimeoutIntegrationTest",
+          "CalculationTimeoutIntegrationTest",
+          "CalculationTransportFailureIntegrationTest",
+          "MalformedReplyIntegrationTest"
+        ],
+        "reply": [
+          "ReplyXmlParserTest"
+        ],
+        "support": [
+          "ApiAssertions",
+          "FakeSoapBackend",
+          "JmsProbe",
+          "JmsReplies",
+          "SoapXml",
+          "TestHttp"
+        ]
+      }
+    }
   },
   "file_hashes": {},
   "folder_hashes": {}

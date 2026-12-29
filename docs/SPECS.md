@@ -140,7 +140,7 @@ All REST endpoints require an authenticated user context
   with error object `{"code":str,"message":str}`.
 - `GET /api/results/{correlationId}` — returns `202` while pending;
   `200` with `{"status":"done|error|timeout",`
-  `"result":str|null,"error":obj|null}` once resolved; `404`
+  `"result":str|null,"errorCode":str|null}` once resolved; `404`
   for an unknown or already cleaned-up ID.
   Polling endpoint. The read rule of FR-41 and FR-42 applies:
   `owner = sub` is enforced server-side; `admin` may open other
@@ -149,8 +149,9 @@ All REST endpoints require an authenticated user context
   refusal is the same uniform `404` as for an unknown ID, so the
   caller cannot tell a forbidden timeout entry from an unknown
   ID (FR-30). For an entry with status `error`, `result` is
-  `null` and the error object carries only the generic code
-  (FR-38, FR-39, FR-42).
+  `null` and `errorCode` carries only the generic code
+  (FR-38, FR-39, FR-42); an entry with status `timeout` has
+  `result` as `null` and `errorCode` `TIMEOUT`.
 - `GET /api/history` — returns, per row,
   `{id,a,b,operator,result,status,correlationId,owner}`:
   `user1` and `user2` see their own newest 10 entries; `admin`

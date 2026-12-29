@@ -95,6 +95,16 @@ attribute, and persists and publishes the Artemis reply inside that span.
 Without a valid `traceparent` the span starts a new trace
 (`TracePropagationIntegrationTest`).
 
+In the Restart v2 frontend skeleton the REST-to-SOAP hop continues the
+trace: `POST /api/calculate` reads optional W3C `traceparent` and
+`tracestate` HTTP headers, continues the trace as a server span named
+`calculate` with the `correlationId` attribute, and sends the child
+client span `soap-send` as SOAP `traceparent`/`tracestate` headers.
+Without a valid incoming `traceparent` the frontend span starts a new
+trace (`TracePropagationIntegrationTest`). The per-request JMS reply
+consumer runs on its own thread without a dedicated span, persists a
+`timeout` row on expiry and logs reply failures at debug level.
+
 ## 7. Observability-driven testing
 
 Observability-driven testing treats produced telemetry as a test quantity.

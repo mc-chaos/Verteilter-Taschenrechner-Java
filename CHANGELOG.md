@@ -10,6 +10,33 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Frontend walking-skeleton slice (TASK-156.3.3): the frontend exposes
+  the REST endpoints `POST /api/calculate`,
+  `GET /api/results/{correlationId}` and `GET /api/history` without
+  authentication, session or owner checks (M4). Input validation
+  rejects malformed bodies, non-textual fields, unknown operators,
+  non-digit and zero operands and more than 100 digits with `400` and a
+  generic `{code, message}` error (`INVALID_REQUEST`,
+  `UNKNOWN_OPERATOR`, `INVALID_OPERAND`, `OPERAND_TOO_LONG`) without
+  writing. An accepted request gets a UUID correlation ID, a `202`
+  response and a one-way SOAP request built with SAAJ to `/ws` carrying
+  `correlationId` plus optional W3C `traceparent`/`tracestate` headers.
+  Each request opens its own JMS connection, session and
+  correlation-ID selector consumer on `calculator.results` before the
+  send and waits up to `calculator.reply-timeout` (default `4s`, ENV
+  `CALCULATOR_REPLY_TIMEOUT`). Replies are parsed as XML with DTD and
+  XXE disabled and a 1 MB cap; a timeout persists a `timeout` row with
+  `TIMEOUT` and supersedes an existing row for the correlation ID, late
+  or malformed replies are ignored, resolved entries are swept after
+  60 s and a failed SOAP send removes the pending entry and writes no
+  row. The frontend has only a test copy of the H2 schema
+  (`frontend/src/test/resources/schema.sql`); production SQL init stays
+  off. `POST /api/calculate` continues an incoming W3C trace as a
+  `calculate` server span with the `correlationId` attribute and sends a
+  child `soap-send` client span as the SOAP trace headers. The history
+  endpoint returns the newest 10 rows with
+  `{id,a,b,operator,result,status,correlationId,owner}`; backend, broker
+  or H2 outages yield a generic `503`.
 - Backend walking-skeleton slice (TASK-156.3.2): one-way SOAP endpoint
   `calculate` at `/ws` serving the hand-maintained WSDL; the contract
   gains `CalculationResponse` and constants for the reply queue,
