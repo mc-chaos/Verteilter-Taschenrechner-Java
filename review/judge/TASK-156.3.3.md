@@ -38,7 +38,8 @@ Walking skeleton: frontend REST API with SOAP client and Artemis reply consumer
   `/tmp/opencode/task-156.3.3-markdownlint.log` meldet
   `Summary: 0 issues in 0 files`.
 - Keine neuen `TODO`/`FIXME`/`XXX`-Kommentare ohne Task:
-  `grep -rnE "TODO|FIXME|XXX" frontend/src backend/src contract/src docs CHANGELOG.md README.md`
+  `grep -rnE "TODO|FIXME|XXX" frontend/src backend/src contract/src docs
+  CHANGELOG.md README.md`
   → nur Regel-/Doku-Treffer in `docs/abnahme.md:93`, `docs/index.md:60`,
   `docs/project-start.md:269`, keine Code-Treffer.
 - `git diff --check` → Exit 0; keine Platzhalter `{{…}}` in den neuen
@@ -65,7 +66,7 @@ Walking skeleton: frontend REST API with SOAP client and Artemis reply consumer
 | 3 | `GET /api/results/{correlationId}` liefert 202 solange pending und 200 mit Status und Ergebnis oder Fehler, sobald aufgelöst | ja | `CalculationController.java:86-119`: pending → 202 `{"status":"pending"}` `:91-94`, aufgelöst → 200 `ResultResponse(status,result,errorCode)` `:95-98`, unbekannt → 404 `{"code":"NOT_FOUND","message":"Not found"}` `:107-108,126-129`, Timeout außerhalb 60-s-Grace → 404 `:110-113`, H2-Fehler → generisch 503 `:101-106,121-124`. Tests: `CalculationApiIntegrationTest.java:200-220` (202 pending bis Reply, dann 200 done), `:177-198` (error → 200, `result=null`, `errorCode`), `:237-242` (unbekannt 404), `:244-284` (gespeichert done/error/recent timeout 200, alter timeout 404), `:342-354` (H2-Ausfall 503). Spec-Abgleich: `docs/SPECS.md:141-154`, FR-30/31/38/39 `docs/SPECS.md:106,107,114,115`. |
 | 4 | Frontend konsumiert Artemis-Replies per Correlation-ID mit 4-s-Timeout und persistiert Timeout-Zeilen | ja | `ReplyConsumer.java:57-75` (eigene JMS-Connection/Session/Selector-Consumer auf `calculator.results` mit `JMSCorrelationID = '…'` vor SOAP-Send `:62-67`), `:82-112` (Warteschleife bis Deadline, Abbruch/Consumer-Close `:106-111`), `:114-131` (nur `TextMessage`, XML-Parser, Fehler/Malformed ignoriert), `:133-141` (`expire` persistiert Timeout-Zeile), `:195-199` (`abort` entfernt Pending und schließt Consumer); `ReplyXmlParser.java:19,24-71` (1-MB-Cap, DTD/XXE/XInclude/externe Entities aus, Namespace/Element-Prüfung, `errorCode`/`result`); `PendingResults.java:51-98` (atomares `complete`/`expire`, PENDING-Guard), `:100-105` (60-s-Grace), `:107-116` (5-s-Sweep), `@EnableScheduling` `FrontendApplication.java:10`; `HistoryRepository.java:56-82` (Insert `timeout`/`TIMEOUT`/`result=NULL`/`owner=NULL`/`resolved_at`, Unique-Konflikt → Update auf `timeout`), `frontend/src/test/resources/schema.sql:11` (`correlation_id … UNIQUE`); Default `CALCULATOR_REPLY_TIMEOUT:4s` `application.yml:35-38` / `FrontendProperties.java:13`. Tests: `CalculationTimeoutIntegrationTest.java:96-149` (Default-4-s-Fenster 3500–8000 ms `:114-116`, Timeout-Zeile alle Felder `:122-132`, Late Reply ignoriert `:134-148`), `CalculationShortTimeoutIntegrationTest.java:101-149` (konfigurierbarer 300-ms-Timeout), `MalformedReplyIntegrationTest.java:106-180` (BytesMessage, kaputtes XML, DOCTYPE/External Entity → Timeout-Zeile; bestehende done-Zeile wird zu timeout überschrieben), `ReplyXmlParserTest.java:30-179` (gültige Result-/Error-Reply, Malformed, XXE/DTD/XInclude/Billion Laughs, 1-MB-Grenze), `CalculationShortTimeoutIntegrationTest.java:151-180` (SOAP-Client-/Server-Fault → generisch 503, Pending bereinigt, keine Zeile), `CalculationTransportFailureIntegrationTest.java:84-102` (Backend nicht erreichbar → 503, keine Zeile, kein Verbleib). Red→Green: `red-f1.log:147-188` → `fix-green.log:150-161`. |
 | 5 | `GET /api/history` liefert die neuesten gespeicherten Einträge aus H2 | ja | `HistoryController.java:24-33` (200 Liste, H2-Fehler → generisch 503), `HistoryRepository.java:28-41` (`SELECT … ORDER BY id DESC LIMIT 10`), `HistoryRow.java:6-14` (Felder `id,a,b,operator,result,status,correlationId,owner`). Test `CalculationApiIntegrationTest.java:286-332` (12 Zeilen → 10, Reihenfolge id DESC, exakte Keys `:312-313`, `owner=null`, neueste/älteste Werte `:323-331`), `:334-340` (leere Historie → `[]`), `:342-354` (H2-Ausfall → generisch 503). Scope-Abgleich (global newest 10, owner/null bis M4): Task-Plan und `docs/architecture.md:190-204`. |
-| 6 | Unit- und Integrationstests grün und PR mit `main` gemerged, Sync `0 0` | teilweise | Tests grün: eigener `./mvnw -B -ntp verify` Lauf oben (33/48/70, 0 Fehler, Exit 0). `origin/main...main` druckt aktuell `0	0`. **Offen:** die Änderungen sind im Worktree uncommittet (`git status --porcelain`: 11 geänderte, 30 neue Dateien), Branch/PR nicht vorhanden, damit weder Commit noch PR-Merge belegt (Prozessschritt nach Judge/Review/Doku, kein Code-Mangel — Auflage 1). |
+| 6 | Unit- und Integrationstests grün und PR mit `main` gemerged, Sync `0 0` | teilweise | Tests grün: eigener `./mvnw -B -ntp verify` Lauf oben (33/48/70, 0 Fehler, Exit 0). `origin/main...main` druckt aktuell `0 0`. **Offen:** die Änderungen sind im Worktree uncommittet (`git status --porcelain`: 11 geänderte, 30 neue Dateien), Branch/PR nicht vorhanden, damit weder Commit noch PR-Merge belegt (Prozessschritt nach Judge/Review/Doku, kein Code-Mangel — Auflage 1). |
 
 ## Befunde
 
@@ -123,9 +124,9 @@ Keine offenen Code-, Test- oder Doku-Mängel zu AC1–AC5 gefunden.
 - [ ] **A1 (zu AC6):** Änderungen sind auf dem Feature-Branch committet,
   ein PR gegen `main` ist mit grünen Checks gemerged und `main` ist mit
   `origin/main` synchron (`git rev-list --left-right --count origin/main...main`
-  druckt `0	0`); danach AC6 in der Task-Datei abhaken. Erfüllt, wenn
+  druckt `0 0`); danach AC6 in der Task-Datei abhaken. Erfüllt, wenn
   Commit auf `M7/task-156.3.3-frontend-rest`, PR-Nummer/Merge-Commit und
-  der Sync-Befehl mit `0	0` belegt sind.
+  der Sync-Befehl mit `0 0` belegt sind.
 
 ## Merge-Empfehlung
 
