@@ -1,4 +1,6 @@
-# Judge-Votum TASK-156.3.2 — Walking skeleton: backend SOAP service with H2 persistence and Artemis reply
+# Judge-Votum TASK-156.3.2
+
+Walking skeleton: backend SOAP service with H2 persistence and Artemis reply
 
 - **Task-ID:** `TASK-156.3.2`
 - **Gate:** `judge`
@@ -27,7 +29,8 @@
   `OK all checked links (564) and anchors valid`;
   `/tmp/opencode/task-156.3.2-markdownlint.log` ist leer (Exit 0).
 - Keine neuen `TODO`/`FIXME`/`XXX`-Kommentare ohne Task:
-  `grep -rn "TODO\|FIXME\|XXX" backend/src contract/src docs/architecture.md docs/observability.md CHANGELOG.md README.md`
+  `grep -rn "TODO\|FIXME\|XXX" backend/src contract/src
+  docs/architecture.md docs/observability.md CHANGELOG.md README.md`
   → keine Treffer.
 - Dokumentation im selben Task aktualisiert (uncommitted im Worktree):
   `CHANGELOG.md` (TASK-156.3.2-Eintrag), `README.md`
@@ -59,7 +62,8 @@ Keine offenen Code-, Test- oder Doku-Mängel zu AC1–AC4 gefunden.
   Internals — `GenericFaultResolver.java:22-35`
   (`addClientOrSenderFault` vs. `addServerOrReceiverFault`),
   `SoapCalculationIntegrationTest.java:187-255` prüft beide Pfade
-  (`faultcode` Client bzw. Server, keine Stacktrace-Pfade, keine Writes/Replies).
+  (`faultcode` Client bzw. Server, keine Stacktrace-Pfade, keine
+  Writes/Replies).
 - **F3 (Review, geschlossen):** FR-34, keine Längenvalidierung im Backend —
   `CalculationService.java:17-46` prüft nur `-?[0-9]+`, kein Längenlimit;
   `CalculationServiceTest.java:104-116` weist 101-stelligen Operanden als
