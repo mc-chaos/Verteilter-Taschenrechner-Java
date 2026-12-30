@@ -279,6 +279,7 @@ SemVer is binding for every project. Version tags use the format
 
 ### Changed
 
+- Approved OpenAI agent routing for the slim preset (TASK-159.1).
 - Warden host permissions aligned with the role table (TASK-158, Workroot
   TASK-5 follow-up, human approval 2026-12-28): `edit` and `write` for
   `warden` in `opencode.jsonc` cover `skills-lock.json` and the worktree
