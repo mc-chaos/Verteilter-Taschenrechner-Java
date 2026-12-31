@@ -20,6 +20,12 @@
       "bus": {
         "type": "local",
         "command": ["python3", "../scripts/bus_mcp.py"]
+      },
+      "otel": {
+        "type": "local",
+        "command": ["scripts/run-otel-mcp.sh"],
+        "cwd": "..",
+        "protocol": "legacy"
       }
     }
   },
