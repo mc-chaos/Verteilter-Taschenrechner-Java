@@ -159,6 +159,22 @@ for the `otlp-collector` audience (`OtlpExporterAuthConfig`); the frontend
 reuses the browser token minted at `POST /api/otlp-token` through
 `OtlpTokenHolder`. Without a valid token the collector drops the telemetry.
 
+### OpenCode MCP access
+
+The configuration change for canonical nested project roots adds a local
+`otel` MCP server to `opencode.jsonc`, using
+`scripts/run-otel-mcp.sh`, `cwd: ".."` and the legacy protocol. The launcher
+waits briefly for a previous process to release port 4319, then starts
+`otel-mcp` bound to `127.0.0.1:4319`.
+
+Workroot reports live `otel connected` entries from the canonical Java
+project root and `_tpl_Project`. These observations do not establish which
+configuration file supplied the effective settings. The debug-config result
+for the TASK-159 worktree confirms that worktree's `otel` entry, but does not
+attribute either live connection to it. Direct OpenCode launches from
+feature-worktree roots are not confirmed. See the
+[TASK-159 configuration and runtime evidence](nachweise/TASK-159.md).
+
 ## 9. SLOs and alerts
 
 A project should define service objectives (SLOs) once availability,

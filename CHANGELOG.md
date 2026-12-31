@@ -10,6 +10,12 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Documented the canonical nested-project OpenTelemetry MCP setup
+  (`scripts/run-otel-mcp.sh`, `cwd: ".."`, legacy protocol) and live
+  `otel connected` reports from the Java root and `_tpl_Project`; the
+  effective config source and direct feature-worktree launches remain
+  unconfirmed. Added `docs/nachweise/TASK-159.md` with the sanitized
+  debug-config and runtime status evidence.
 - Frontend walking-skeleton slice (TASK-156.3.3): the frontend exposes
   the REST endpoints `POST /api/calculate`,
   `GET /api/results/{correlationId}` and `GET /api/history` without
