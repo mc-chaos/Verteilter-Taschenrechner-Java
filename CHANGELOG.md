@@ -10,6 +10,11 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Workflow documentation distinguishes the Backlog CLI 2.1.1 probe settings
+  from committed defaults and requires commit-by-commit role/path review plus
+  aggregate PR-diff review. [TASK-160 evidence](docs/nachweise/TASK-160.md)
+  records the probe and its limits; it does not claim universal CI enforcement
+  of role/path scope.
 - Frontend walking-skeleton slice (TASK-156.3.3): the frontend exposes
   the REST endpoints `POST /api/calculate`,
   `GET /api/results/{correlationId}` and `GET /api/history` without

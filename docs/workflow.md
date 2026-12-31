@@ -163,6 +163,29 @@ Only when the human user explicitly instructs it may a hook be bypassed with
 the rule. Bypassing a hook still needs an explicit human instruction; a push
 itself needs no approval (see section 3).
 
+An explicitly approved isolated probe used Backlog CLI 2.1.1 with
+`auto_commit: true` and `bypass_git_hooks: true` in its disposable repository.
+Those were probe settings, not the committed defaults: at the TASK-160.1 base,
+the tracked `backlog/config.yml` has both settings `false`. Creating a task in
+the probe committed successfully without running its failing `pre-commit`
+hook; a control with `bypass_git_hooks: false` ran the hook and failed. The
+evidence and scope are recorded in [TASK-160](nachweise/TASK-160.md).
+
+The investigated `commitChanges` flow appends Git's `--no-verify` option when
+`bypass_git_hooks` is enabled; this skips `pre-commit` and `commit-msg` for
+that flow. Inspection also found a separate selected-path flow that uses a
+temporary index and `git commit-tree`: it skips its manual `pre-commit` and
+`commit-msg` calls but still invokes `prepare-commit-msg` and `post-commit`.
+These findings do not establish that every Backlog CLI auto-commit uses either
+flow or that every CLI commit is restricted to `backlog/**`.
+
+Because local hook enforcement can therefore be absent on a Backlog CLI commit,
+reviewers must inspect each PR commit's changed paths against the authorized
+role/path scope and verify its `Role:` trailer. They must also check the
+aggregate PR diff against that scope: a net diff alone can omit an intermediate
+change that was later reverted. Do not treat a successful local commit or the
+role/path hook as proof that all commits and paths are in scope.
+
 ## 5. SemVer and release rules
 
 SemVer and release apply to every project.
