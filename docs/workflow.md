@@ -163,20 +163,30 @@ Only when the human user explicitly instructs it may a hook be bypassed with
 the rule. Bypassing a hook still needs an explicit human instruction; a push
 itself needs no approval (see section 3).
 
-An explicitly approved isolated probe used Backlog CLI 2.1.1 with
-`auto_commit: true` and `bypass_git_hooks: true` in its disposable repository.
-Those were probe settings, not the committed defaults: at the TASK-160.1 base,
-the tracked `backlog/config.yml` has both settings `false`. Creating a task in
+An isolated disposable probe used Backlog CLI 2.1.1 with
+`auto_commit: true` and `bypass_git_hooks: true`; approval provenance for
+those probe settings is not independently evidenced here. Separately, on
+2027-01-01 the human confirmed making the Workroot configuration change and
+authorized recording it as their decision. In the Workroot repository
+`opencode-slim-test`, tracked `backlog/config.yml` has
+`auto_commit: true` and `bypass_git_hooks: true` at HEAD
+`3be9e85212bd8cafe58a362b8e78e7565b5a1110`; the latest commit touching the
+file is `ea5215125dde7af079e1a7887c6bde5cf3fef4df`. This decision applies to
+that Workroot configuration only, not to the disposable probe or the Java
+project's separate tracked defaults. At the TASK-160.1 base, the Java
+project's `backlog/config.yml` has both settings `false`. Creating a task in
 the probe committed successfully without running its failing `pre-commit`
-hook; a control with `bypass_git_hooks: false` ran the hook and failed. The
-evidence and scope are recorded in [TASK-160](nachweise/TASK-160.md).
+hook; a control with `bypass_git_hooks: false` ran the hook and failed. See
+[TASK-160 evidence](nachweise/TASK-160.md).
 
-The investigated `commitChanges` flow appends Git's `--no-verify` option when
-`bypass_git_hooks` is enabled; this skips `pre-commit` and `commit-msg` for
-that flow. Inspection also found a separate selected-path flow that uses a
-temporary index and `git commit-tree`: it skips its manual `pre-commit` and
+Read-only inspection of the installed Backlog CLI 2.1.1 binary found that the
+`commitChanges` flow appends Git's `--no-verify` option when
+`bypass_git_hooks` is enabled. For that flow, `--no-verify` skips
+`pre-commit` and `commit-msg`; it does not mean that every Git hook is
+bypassed. A separate selected-path flow filters supplied paths and uses a
+temporary index with `git commit-tree`; it skips its manual `pre-commit` and
 `commit-msg` calls but still invokes `prepare-commit-msg` and `post-commit`.
-These findings do not establish that every Backlog CLI auto-commit uses either
+These findings do not establish that every auto-commit entry point uses either
 flow or that every CLI commit is restricted to `backlog/**`.
 
 Because local hook enforcement can therefore be absent on a Backlog CLI commit,
