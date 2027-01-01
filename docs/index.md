@@ -43,6 +43,7 @@ index and to `docs/PROJECT.md`.
 | Acceptance log M4 | [nachweise/TASK-34.8.md](nachweise/TASK-34.8.md) | M4 acceptance protocol with evidence per criterion (TASK-34.8) |
 | Milestone metrics M4 | [nachweise/TASK-34.8-metriken.md](nachweise/TASK-34.8-metriken.md) | Captured M4 metrics and open metric fields (TASK-34.8) |
 | Retro M4 | [nachweise/TASK-34.8-retro.md](nachweise/TASK-34.8-retro.md) | Retro for M4 from the recorded evidence (TASK-34.8) |
+| Backlog CLI hook bypass evidence | [nachweise/TASK-160.md](nachweise/TASK-160.md) | Isolated Backlog CLI 2.1.1 probe, binary inspection and limits (TASK-160) |
 | Walking skeleton proof | [nachweise/TASK-20.md](nachweise/TASK-20.md) | Evidence for the M1 walking skeleton (TASK-20) |
 | mTLS runtime proof | [nachweise/TASK-34.7.20.md](nachweise/TASK-34.7.20.md) | Runtime proof for mutual TLS between services (TASK-34.7.20) |
 | Task management | [task-management.md](task-management.md) | Backlog and tasks |
@@ -122,6 +123,7 @@ README.md  ->  docs/index.md  ->  docs/fein-konzept-m4-historie-und-tests.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-metriken.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.8-retro.md
+README.md  ->  docs/index.md  ->  docs/nachweise/TASK-160.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-20.md
 README.md  ->  docs/index.md  ->  docs/nachweise/TASK-34.7.20.md
 README.md  ->  docs/index.md  ->  docs/task-management.md

@@ -10,6 +10,18 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
+- Workflow documentation distinguishes the Backlog CLI 2.1.1 probe settings
+  from the reported tracked Workroot settings and the Java project's defaults,
+  records the human-confirmed Workroot configuration decision, and leaves
+  probe approval provenance unverified.
+  It documents that `--no-verify` skips
+  `pre-commit` and `commit-msg` in the inspected flow, and that the
+  selected-path flow still invokes `prepare-commit-msg` and `post-commit`;
+  neither flow proves all CLI commits are restricted to `backlog/**`.
+  [TASK-160 evidence](docs/nachweise/TASK-160.md)
+  records the probe and these limits. Workflow review requires commit-by-commit
+  role/path checks plus aggregate PR-diff review; universal CI enforcement is
+  not claimed.
 - Frontend walking-skeleton slice (TASK-156.3.3): the frontend exposes
   the REST endpoints `POST /api/calculate`,
   `GET /api/results/{correlationId}` and `GET /api/history` without
