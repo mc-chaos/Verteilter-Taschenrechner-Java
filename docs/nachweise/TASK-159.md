@@ -74,11 +74,23 @@ run from the named worktree root. In each command, `<filter below>` denotes
 the complete Python program in the following block:
 
 - Candidate `worktrees/M7/task-159-otel-config-pr`:
-  `set -o pipefail; /home/omos/bin/opencode2 debug config | python3 -c '<filter below>'`
-  (exit 0).
+
+  ```sh
+  set -o pipefail
+  /home/omos/bin/opencode2 debug config |
+    python3 -c '<filter below>'
+  ```
+
+  Exit 0.
 - Base `worktrees/M7/task-160-backlog-state`:
-  `set -o pipefail; /home/omos/bin/opencode2 debug config | python3 -c '<filter below>'`
-  (exit 0).
+
+  ```sh
+  set -o pipefail
+  /home/omos/bin/opencode2 debug config |
+    python3 -c '<filter below>'
+  ```
+
+  Exit 0.
 
 ```python
 import json,sys,re
