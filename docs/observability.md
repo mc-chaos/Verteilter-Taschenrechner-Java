@@ -167,14 +167,23 @@ Machine-verified runtime evidence is narrower: a signed, read-only GET for
 the canonical Java root returned HTTP 200, a response location matching
 that root, and `otel=connected`. Separately, the candidate-worktree GET
 returned HTTP 200 with a matching location, but its `otel` status was
-`null`/not determined; this does not mean disconnected. The in-memory
-`opencode debug config` filter exited 0 but did not show a native candidate
-`otel` entry or verify its effective `cwd`. Those results conflict with the
-candidate file's static declaration, which contains `otel` with
-`cwd: ".."` and the legacy protocol. The discrepancy is unresolved, so
-effective configuration and connected status for the candidate worktree
-were not established. The user-reported clean starts for both Java roots
-remain separate from this machine evidence. See the
+`null`/not determined; this does not mean disconnected. Source-attributed
+`opencode2 debug config` output on candidate HEAD
+`7411237229ab1ccb817332cd926c9edc6d099e21` (OpenCode v2.7.0; exit 0 for
+each source) shows that the candidate's direct `opencode.jsonc` contributes
+the local `otel` server (`scripts/run-otel-mcp.sh`, `cwd: ".."`, legacy
+protocol), while the base worktree's direct `opencode.jsonc` has no such
+entry. Both worktrees also inherit the same entry from the shared Java-root
+`opencode.jsonc`; workspace `.opencode/opencode.json` supplies an additional
+OTel-style entry. These shared sources contaminate an overall A/B config
+comparison. This corrects the earlier aggregate filter result, which lost
+source attribution and incorrectly reported the candidate entry absent.
+Source-attributed configuration output does not establish which entry
+resolves for a live connection or explain the candidate GET's `otel=null`
+result. The user's report that both roots start cleanly remains separate from
+machine evidence. No `mcp list`, MCP launch, service/API runtime test, or
+behavior red/green test has been performed; candidate runtime status remains
+unresolved. See the
 [TASK-159 configuration and runtime evidence](nachweise/TASK-159.md).
 
 ## 9. SLOs and alerts
