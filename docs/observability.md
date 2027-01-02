@@ -161,18 +161,23 @@ reuses the browser token minted at `POST /api/otlp-token` through
 
 ### OpenCode MCP access
 
-The configuration change for canonical nested project roots adds a local
-`otel` MCP server to `opencode.jsonc`, using
-`scripts/run-otel-mcp.sh`, `cwd: ".."` and the legacy protocol. The launcher
-waits briefly for a previous process to release port 4319, then starts
-`otel-mcp` bound to `127.0.0.1:4319`.
+PR #162 adds a local `otel` MCP server to the Java project's root
+`opencode.jsonc`, using `scripts/run-otel-mcp.sh`, `cwd: ".."` and the
+legacy protocol. The user reports that both Java roots use this working
+directory and start the MCP cleanly.
 
-Workroot reports live `otel connected` entries from the canonical Java
-project root and `_tpl_Project`. These observations do not establish which
-configuration file supplied the effective settings. The debug-config result
-for the TASK-159 worktree confirms that worktree's `otel` entry, but does not
-attribute either live connection to it. Direct OpenCode launches from
-feature-worktree roots are not confirmed. See the
+Machine-verified runtime evidence is narrower: a signed, read-only GET for
+the canonical Java root returned HTTP 200, a response location matching
+that root, and `otel=connected`. Separately, the candidate-worktree GET
+returned HTTP 200 with a matching location, but its `otel` status was
+`null`/not determined; this does not mean disconnected. The in-memory
+`opencode debug config` filter exited 0 but did not show a native candidate
+`otel` entry or verify its effective `cwd`. Those results conflict with the
+candidate file's static declaration, which contains `otel` with
+`cwd: ".."` and the legacy protocol. The discrepancy is unresolved, so
+effective configuration and connected status for the candidate worktree
+were not established. The user-reported clean starts for both Java roots
+remain separate from this machine evidence. See the
 [TASK-159 configuration and runtime evidence](nachweise/TASK-159.md).
 
 ## 9. SLOs and alerts

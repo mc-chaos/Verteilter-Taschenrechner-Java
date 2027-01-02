@@ -10,12 +10,17 @@ SemVer is binding for every project. Version tags use the format
 
 ### Added
 
-- Documented the canonical nested-project OpenTelemetry MCP setup
-  (`scripts/run-otel-mcp.sh`, `cwd: ".."`, legacy protocol) and live
-  `otel connected` reports from the Java root and `_tpl_Project`; the
-  effective config source and direct feature-worktree launches remain
-  unconfirmed. Added `docs/nachweise/TASK-159.md` with the sanitized
-  debug-config and runtime status evidence.
+- Added the local `otel` MCP configuration for the Java project
+  (`scripts/run-otel-mcp.sh`, `cwd: ".."`, legacy protocol; PR #162).
+  A signed, read-only GET for the canonical Java root returned HTTP 200,
+  a matching response location and `otel=connected`. The user reports
+  that both Java roots use `cwd: ".."` and start the MCP cleanly; the
+  candidate-worktree diagnostic returned HTTP 200 with a matching
+  location but `otel=null`; its config filter exited 0 without verifying
+  the effective `otel` entry. The filter conflicts with the candidate
+  file's static declaration, so effective configuration and connected
+  status remain inconclusive. Added `docs/nachweise/TASK-159.md` with
+  sanitized configuration and runtime evidence.
 - Frontend walking-skeleton slice (TASK-156.3.3): the frontend exposes
   the REST endpoints `POST /api/calculate`,
   `GET /api/results/{correlationId}` and `GET /api/history` without
