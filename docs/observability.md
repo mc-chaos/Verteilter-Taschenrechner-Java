@@ -81,12 +81,9 @@ should not be used as high-cardinality metric dimensions for this.
 Correlation must make it possible to assign an error in logs and metrics to a
 flow without transmitting unnecessary or personal data.
 
-In this project the backend, operator-service and frontend add an
-OpenTelemetry appender to their logback configuration. `OtlpLoggingConfig`
-installs it with the SDK once the Spring context is up, so exported log
-records carry the trace and span IDs of the active request; the `traceId` and
-`spanId` MDC keys are kept as attributes as well. A log entry is thus
-assignable to its trace without logging request content.
+The current source does not configure a custom OpenTelemetry logback appender
+in the backend or frontend. This document therefore makes no claim that
+application log records are exported with trace or span IDs.
 
 The backend applies the same rule to the SOAP hop: `calculate` reads the
 optional W3C `traceparent` and `tracestate` SOAP headers, continues the
